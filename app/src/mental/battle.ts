@@ -1192,7 +1192,7 @@ class BattleScene extends Phaser.Scene {
     this.physics.add.overlap(this.bullets, this.enemies, (b, e) => {
       const bullet = b as Bullet
       const enemy = e as Enemy
-      if (!bullet.active || !enemy.active || enemy.dying || !bullet.body) {
+      if (!bullet.active || !enemy.active || enemy.dying || !bullet.body || !enemy.body) {
         return
       }
       if (bullet.hitList.includes(enemy) || this.beyondWall(enemy)) {
@@ -1204,7 +1204,9 @@ class BattleScene extends Phaser.Scene {
       const [vx, vy] = [bullet.body.velocity.x, bullet.body.velocity.y]
       const angle = Math.atan2(vy, vx)
       const [bx, by] = [bullet.x, bullet.y]
-      if (!this.isVaultGuardian(enemy)) this.impact(bx, by, bullet.power, bullet.grade)
+      const contactX = Phaser.Math.Clamp(bullet.body.center.x, enemy.body.left, enemy.body.right)
+      const contactY = Phaser.Math.Clamp(bullet.body.center.y, enemy.body.top, enemy.body.bottom)
+      this.impact(contactX, contactY, bullet.power, bullet.grade)
       // 무기마다 다른 효과 (376번): 소총은 뚫고 지나가고, 리볼버는 치명타, 기관단총은 맞은 적을 느리게 한다.
       bullet.hitList.push(enemy)
       // 매도벽은 뚫고 지나가지 못한다 (457번): 소총도 벽 칸에서 멈춘다.
@@ -5899,10 +5901,10 @@ class BattleScene extends Phaser.Scene {
     this.tweens.killTweensOf(effect)
     // 명중 모양도 그 탄의 등급 것이다 (512번).
     effect.setTexture(`impact-${grade}`)
-    const size = TEX * (0.45 + Math.min(power, 5) * 0.1)
+    const size = TEX * (0.8 + Math.min(power, 5) * 0.08)
     effect
       .setPosition(x, y)
-      .setScale(size * 0.3)
+      .setScale(size * 0.7)
       .setAlpha(1)
       .setRotation(Math.random() * Math.PI)
       .setVisible(true)
@@ -5911,8 +5913,8 @@ class BattleScene extends Phaser.Scene {
       targets: effect,
       scale: size,
       alpha: 0,
-      duration: 160,
-      ease: 'Cubic.easeOut',
+      duration: 200,
+      ease: 'Quad.easeIn',
       onComplete: () => effect.setVisible(false),
     })
   }
