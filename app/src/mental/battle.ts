@@ -209,6 +209,7 @@ import {
 } from './spellbook'
 import { wallOffset } from './stageArt'
 import { wallBoss } from './wallBoss'
+import { type BossShot, bossAttackArt, bossShotMotion } from './wallBossAttack'
 import { WallFlight } from './wallFlight'
 import {
   IDLE_RAID,
@@ -444,6 +445,7 @@ type Enemy = Phaser.Physics.Arcade.Image & {
   kbx: number
   kby: number
   born: number
+  bossShot?: BossShot
   wallBoss: ReturnType<typeof wallBoss>
   stageVariant: boolean
   walkOffset: number
@@ -1845,6 +1847,7 @@ class BattleScene extends Phaser.Scene {
       .setAlpha(1)
       .setAngle(0)
       .setDepth(2.5)
+    e.bossShot = undefined
     e.kind = 'cell'
     e.blocker = false
     e.boss = false
@@ -2325,6 +2328,26 @@ class BattleScene extends Phaser.Scene {
   private whaleSummon(boss: Enemy) {
     const { w } = this.view()
     const count = Math.round(ASSAULT_BOSS.summonCount * this.countScale)
+    if (boss.wallBoss || this.bossMid) {
+      const name = boss.wallBoss?.name ?? '매도고래'
+      const art = bossAttackArt(this, name)
+      const total = count + Number(boss.hp <= this.bossMax / 2)
+      for (let i = 0; i < total; i++) {
+        const y = boss.y + 26 + (i % 3) * 8
+        const shot = this.spawn(i === count ? 'bulk' : 'market', [boss.x, y])
+        if (!shot) continue
+        shot.setTexture(art.key)
+        shot.bossShot = {
+          boss: name,
+          spread: total > 1 ? (2 * i) / (total - 1) - 1 : 0,
+          originX: boss.x,
+          originY: y,
+          distance: Math.max(48, this.buyWallY() - y),
+        }
+      }
+      this.pop(boss.x, boss.y + 62, art.name, art.color, 20)
+      return
+    }
     const x = Phaser.Math.Clamp(boss.x, LANE_LEFT + 10, w - LANE_RIGHT - 10)
     for (let i = 0; i < count; i++) {
       // 같은 자리에 겹치지 않게 앞뒤로 줄지어 세우고, 좌우로는 아주 조금만 어긋나게 한다.
@@ -3147,6 +3170,9 @@ class BattleScene extends Phaser.Scene {
             name: this.bossEnemy.wallBoss?.name,
           }
         : null,
+      bossShots: (this.enemies.getChildren() as Enemy[])
+        .filter((enemy) => enemy.active && enemy.bossShot)
+        .map((enemy) => ({ texture: enemy.texture.key, x: enemy.x, y: enemy.y })),
       guardianJetVisible: this.guardianFlames?.jetVisible ?? false,
       simSpeed: this.simSpeed,
       /** 절전 모드 (607번): 전장을 그리고 있는가, 그리고 도는 빈도의 제한(0이면 없다). */
@@ -3309,6 +3335,7 @@ class BattleScene extends Phaser.Scene {
       return null
     }
     e.cell = null
+    e.bossShot = undefined
     e.wallBoss = null
     e.blocker = false
     e.boss = false
@@ -6462,7 +6489,25 @@ class BattleScene extends Phaser.Scene {
           e.disableBody(true, true)
           continue
         }
-        e.setVelocity(e.kbx, sy + e.kby + this.climbV)
+        const shot = e.bossShot
+        if (shot) {
+          const lane = this.lane()
+          const motion = bossShotMotion(
+            shot.boss,
+            shot.spread,
+            (e.y - shot.originY) / shot.distance,
+          )
+          const tx = Phaser.Math.Clamp(
+            shot.originX + motion.offset * lane.width * 0.45,
+            lane.left + 12,
+            lane.right - 12,
+          )
+          e.setAngle(this.reducedMotion ? 0 : motion.angle)
+          e.setVelocity(
+            stunned ? 0 : (tx - e.x) * 8 + e.kbx,
+            sy * motion.speed + e.kby + this.climbV,
+          )
+        } else e.setVelocity(e.kbx, sy + e.kby + this.climbV)
       } else if (this.mode === 'advance') {
         // 길막 적은 천천히 사장냥 쪽으로 다가오고, 아래로 지나가면 다시 위에서 내려온다. 달려드는 패닉은 지나가면 사라진다.
         if (e.y > h + 50) {
@@ -6489,7 +6534,7 @@ class BattleScene extends Phaser.Scene {
           ? 0
           : Math.floor((this.elapsed - e.born) * 9 + e.walkOffset) % WALK_FRAMES
         : walkFrame(e.kind, this.elapsed - e.born, e.walkOffset, this.reducedMotion)
-      if (frame !== e.look) {
+      if (!e.bossShot && frame !== e.look) {
         e.look = frame
         const tile = e.wallBoss?.tile
         e.setTexture(
