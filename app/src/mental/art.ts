@@ -1,6 +1,7 @@
 import { CAT_H, CAT_W, type GunGrade } from '@web/features/game/cat/draw'
 
 import type Phaser from 'phaser'
+import { ARENA_MAPS, type ArenaMap } from './arenaMaps'
 import { drawBattleGun } from './battleWeaponArt'
 import type { Spell } from './cards'
 import { CAT_GUN } from './catGun'
@@ -31,7 +32,7 @@ import {
   spellSprites,
   stoneRam,
 } from './spellSprites'
-import { drawBuyWall, drawMentalWall, drawSprite, drawToySellWall, STAGE_HERO } from './stageArt'
+import { drawArenaSellWall, drawBuyWall, drawMentalWall, drawSprite, STAGE_HERO } from './stageArt'
 import { BULLET_ART, drawWeaponBullet, drawWeaponImpact, WEAPON_GRADES } from './weaponVisuals'
 
 /** 승인한 캐주얼 시안의 투명 스프라이트를 Phaser 텍스처로 굽고, 무기·벽·탄환을 실시간 상태에 맞춰 합성한다. */
@@ -795,11 +796,17 @@ export const RAM_ART = 2.5
 /** 매도벽 칸 텍스처의 크기(px). 화면에서는 칸 크기로 늘여 놓는다. 금 간 정도 0~3. */
 export const CELL_TEX = { w: 360, h: 60 }
 export const CELL_CRACKS = 4
-/** boss면 대량 매도벽(50번째 벽마다의 보스, 큰손 벽): 같은 블록을 보라로 물들인 그림이다(빨강은 매수벽 색이라 피한다). */
-export const cellKey = (crack: number, boss = false) =>
-  boss ? `cell-boss-${crack}` : `cell-${crack}`
-/** 대량 매도벽 블록의 색상(hue): 명암과 채도는 보통 블록 그대로 두고 색만 바꾼다. */
-const BOSS_WALL_HUE = '#a020f0'
+/** 현재 화면에 필요한 맵과 손상 단계의 그림만 만들어 재사용한다. */
+export function sellWallTexture(scene: Phaser.Scene, map: ArenaMap, boss: boolean, crack: number) {
+  const key = `sell-wall-${map.key}-${boss ? 'fort' : 'wall'}-${crack}`
+  if (!scene.textures.exists(key)) {
+    const source = scene.textures.get('art-sellWalls').getSourceImage() as HTMLImageElement
+    bake(scene, key, CELL_TEX.w, CELL_TEX.h, (c) =>
+      drawArenaSellWall(c, source, ARENA_MAPS.indexOf(map), boss, crack),
+    )
+  }
+  return key
+}
 
 const ORDER_FONT = '"Jua", "Gowun Dodum", sans-serif'
 
@@ -1098,29 +1105,6 @@ export function bakeOrders(scene: Phaser.Scene, hpScale = 1, redraw = false) {
           ENEMY_SIZE,
         )
       } else drawWhale(c)
-      c.restore()
-    })
-  }
-  // 블록 질감만 교체한다. 균열 단계와 물량 표시는 기존 전투 상태를 따른다.
-  const blocks = scene.textures.get('art-wallBlocks').getSourceImage() as HTMLImageElement
-  for (let crack = 0; crack < CELL_CRACKS; crack++) {
-    bake(scene, cellKey(crack), CELL_TEX.w, CELL_TEX.h, (c) => drawToySellWall(c, blocks, crack))
-    // 대량 매도벽: 같은 블록의 색상만 보라로 바꾸고, 빈 자리는 블록 모양대로 다시 비운다.
-    bake(scene, cellKey(crack, true), CELL_TEX.w, CELL_TEX.h, (c) => {
-      const plain = document.createElement('canvas')
-      plain.width = CELL_TEX.w
-      plain.height = CELL_TEX.h
-      const p = plain.getContext('2d')
-      if (!p) return
-      drawToySellWall(p, blocks, crack)
-      c.save()
-      c.drawImage(plain, 0, 0)
-      c.globalCompositeOperation = 'hue'
-      c.fillStyle = BOSS_WALL_HUE
-      c.fillRect(0, 0, CELL_TEX.w, CELL_TEX.h)
-      // 한 번에 덮어야 한다: destination-in은 그리는 모양 밖을 모두 지운다.
-      c.globalCompositeOperation = 'destination-in'
-      c.drawImage(plain, 0, 0)
       c.restore()
     })
   }

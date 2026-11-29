@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
-import { CELL_CRACKS, cellKey, WALL_LABEL_STYLE } from './art'
+import { arenaMap } from './arenaMaps'
+import { CELL_CRACKS, sellWallTexture, WALL_LABEL_STYLE } from './art'
 import { cellShares } from './assault'
 import { IDLE_PIERCE_FLOOR, idleBossWall } from './idlePierce'
 
@@ -63,12 +64,15 @@ export class IdleWallQueueFx {
     label: Phaser.GameObjects.Text
   }[]
 
+  private readonly scene: Phaser.Scene
+
   constructor(scene: Phaser.Scene) {
+    this.scene = scene
     this.layers = Array.from({ length: UPCOMING_WALLS }, () => ({
       wall: 0,
       hp: 0,
       maxHp: 0,
-      body: scene.add.image(0, 0, cellKey(0)).setOrigin(0.5, 1).setDepth(2.2).setVisible(false),
+      body: scene.add.image(0, 0, '__DEFAULT').setOrigin(0.5, 1).setDepth(2.2).setVisible(false),
       // 맨 앞 벽 칸과 같은 글자(바탕 딱지 없이)로 적는다. 피해 숫자(깊이 8)가 지나가도 가리지 않게 그 위에 둔다.
       label: scene.add
         .text(0, 0, '', { ...WALL_LABEL_STYLE })
@@ -98,8 +102,11 @@ export class IdleWallQueueFx {
         health ? Math.floor((1 - hp / Math.max(1, maxHp)) * CELL_CRACKS) : 0,
       )
       const changed = layer.wall !== wall || layer.hp !== hp || layer.maxHp !== maxHp
+      if (changed)
+        layer.body.setTexture(
+          sellWallTexture(this.scene, arenaMap(wall), idleBossWall(wall), Math.max(0, crack)),
+        )
       layer.body
-        .setTexture(cellKey(Math.max(0, crack), idleBossWall(wall)))
         .setPosition(left + width / 2, y)
         .setDisplaySize(width - 3, height - 3)
         .setAlpha(0.9 - i * 0.13)

@@ -1,4 +1,5 @@
 import arenaMaps from './assets/arena-maps.png'
+import sellWalls from './assets/arena-sell-walls.webp'
 import blossomBun from './assets/blossomBun.webp'
 import heroPoses from './assets/cat-hero-poses.png'
 import lilacPoses from './assets/cat-lilac-poses.png'
@@ -51,6 +52,7 @@ export const STAGE_ASSETS = {
   enemies,
   stageMonsters,
   wallBlocks,
+  sellWalls,
   shortSeller,
   weapons,
   battleWeapons,
