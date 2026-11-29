@@ -12,6 +12,7 @@ import { shinyWeapon, weaponRevealPlan } from '../mental/weaponRevealPlan'
 import { CatPortrait as Portrait } from './CatPortrait'
 import { type CatDraw, CatReveal } from './CatReveal'
 import { bestDraw, catRevealPlan, holdsReveal, shinyCat } from './catGrade'
+import { GachaShowcase } from './GachaShowcase'
 import { RewardPlacement } from './RewardPlacement'
 import { ShopIcon } from './ShopIcon'
 import { SovereignArrival } from './SovereignArrival'
@@ -282,36 +283,12 @@ export function IdleGacha({
             </button>
           ))}
         </div>
-        <div className="idle-gacha-machine" aria-hidden="true">
-          <div className="idle-gacha-window">
-            {kind === 'cat' ? (
-              <>
-                <div className="idle-gacha-capsule">
-                  <Portrait code="sky" />
-                </div>
-                <div className="idle-gacha-capsule">
-                  <Portrait code="mint" />
-                </div>
-                <div className="idle-gacha-capsule">
-                  <Portrait code="lilac" />
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="idle-gacha-capsule">
-                  <GunSprite kind="pistol" grade="F" width={64} />
-                </div>
-                <div className="idle-gacha-capsule">
-                  <GunSprite kind="rifle" grade="C" width={76} />
-                </div>
-                <div className="idle-gacha-capsule">
-                  <GunSprite kind="shotgun" grade="A" width={64} />
-                </div>
-              </>
-            )}
-          </div>
-          <p>{kind === 'cat' ? '새로운 동료를 만나보세요!' : '나만의 무기를 찾아보세요!'}</p>
-        </div>
+        <GachaShowcase
+          key={kind}
+          kind={kind}
+          tutorial={tutorialDraw}
+          mergeCount={company.armory?.mergeCount ?? 2}
+        />
         {kind === 'cat' && resultNote && (
           <p className="idle-gacha-note" role="status">
             {resultNote}
