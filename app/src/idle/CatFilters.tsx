@@ -64,7 +64,7 @@ export function CatFilters({
         >
           <option value="power">화력순</option>
           <option value="grade">등급순</option>
-          <option value="level">레벨순</option>
+          <option value="level">+ 높은순</option>
         </select>
       </div>
       <fieldset className="cat-filter-groups" aria-label="고양이 필터">

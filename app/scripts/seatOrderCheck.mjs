@@ -116,7 +116,7 @@ try {
   await expect(page.getByTestId('cat-info')).toHaveAttribute('data-code', 'sky')
   await expect(page.getByTestId('cat-info-skill')).toHaveCount(2)
   await expect(page.getByTestId('cat-info')).toContainText('물을 쏴 맞은 적을 느리게 해요')
-  await expect(page.getByTestId('cat-info')).toContainText('고양이 Lv.20에 스킬 Lv.2')
+  await expect(page.getByTestId('cat-info')).toContainText('고양이 +19에 스킬 Lv.2')
   await expect(page.getByTestId('cat-info').locator('.idle-cat-face')).toBeVisible()
   await page.screenshot({ path: '/tmp/cat-info-skills.png' })
   await page.keyboard.press('Escape')

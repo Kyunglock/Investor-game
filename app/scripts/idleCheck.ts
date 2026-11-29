@@ -580,7 +580,7 @@ try {
       width === 390 ? 'skill-badge-glint' : 'none',
     )
     await expect(skills.getByTestId('cat-skill-next')).toHaveText(
-      '고양이 Lv.10에 스킬 Lv.2 · 앞으로 9레벨',
+      '고양이 +9에 스킬 Lv.2 · 앞으로 9번 더 뽑기',
     )
     await toCats()
     await expect(

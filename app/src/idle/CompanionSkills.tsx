@@ -1,5 +1,6 @@
 import type { Company } from '@web/api/client'
 import { magicTier } from '../mental/magic'
+import { plusLabel } from './catPlus'
 import { SkillBadge } from './SkillBadge'
 import { SKILLS } from './skills'
 
@@ -54,7 +55,7 @@ export function CompanionSkills({ cat }: { cat: Cat }) {
         {cat.level < 1
           ? '고양이를 획득하면 스킬을 사용할 수 있어요'
           : cat.skillNextLevel > 0
-            ? `고양이 Lv.${cat.skillNextLevel}에 스킬 Lv.${cat.skillLevel + 1} · 앞으로 ${cat.skillNextLevel - cat.level}레벨`
+            ? `고양이 ${plusLabel(cat.skillNextLevel)}에 스킬 Lv.${cat.skillLevel + 1} · 앞으로 ${cat.skillNextLevel - cat.level}번 더 뽑기`
             : '스킬 최고 레벨이에요'}
       </p>
       <p className="idle-skill-line">
