@@ -170,7 +170,7 @@ export function CatReveal({
               aria-live="polite"
             >
               <p className="weapon-reveal-new">
-                {result.isNew ? 'NEW! 새 고양이' : `레벨 업! Lv.${result.cat.level}`}
+                {result.isNew ? 'NEW! 새 고양이' : `+1 · Lv.${result.cat.level}`}
               </p>
               <span className="weapon-reveal-grade" data-testid="cat-drawn-grade">
                 {result.cat.grade} 등급

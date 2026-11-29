@@ -98,7 +98,7 @@ try {
   await page.getByTestId('cat-reveal-again').click()
   await expect(page.getByTestId('cat-drawn')).toHaveCount(0)
   await page.getByTestId('cat-reveal-skip').click()
-  await expect(page.getByTestId('cat-drawn')).toContainText('레벨 업')
+  await expect(page.getByTestId('cat-drawn')).toContainText('+1')
   await expect(wow).toHaveCount(0)
   await page.getByTestId('cat-reveal-close').click()
 

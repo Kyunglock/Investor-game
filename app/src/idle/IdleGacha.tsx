@@ -190,7 +190,7 @@ export function IdleGacha({
               starlight: d.grade === 'S' || d.grade === 'SS',
               badge: `${d.grade} 등급 · Lv.${d.level}`,
               name: info?.name ?? d.code,
-              note: d.isNew ? 'NEW!' : '레벨 업',
+              note: d.isNew ? 'NEW!' : '+1',
               isNew: d.isNew,
               color: plan.color,
               power: plan.power,
