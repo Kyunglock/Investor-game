@@ -8,12 +8,15 @@ import chopUrl from './sounds/chop.ogg'
 import cloth1Url from './sounds/cloth1.ogg'
 import drawKnife1Url from './sounds/drawKnife1.ogg'
 import dropLeatherUrl from './sounds/dropLeather.ogg'
+import guardianBreathUrl from './sounds/guardian-breath.ogg'
+import guardianMusicUrl from './sounds/guardian-score.mp3'
 import handleCoins2Url from './sounds/handleCoins2.ogg'
 import metalClickUrl from './sounds/metalClick.ogg'
 import metalLatchUrl from './sounds/metalLatch.ogg'
 
 const KEY = 'investor-app.sound'
 const samples = {
+  breath: guardianBreathUrl,
   click: metalClickUrl,
   page: bookFlip1Url,
   turn: bookFlip2Url,
@@ -33,6 +36,8 @@ const lastPlayed = new Map<Sample, number>()
 let context: AudioContext | null = null
 let effects: GainNode | null = null
 let music: HTMLAudioElement | null = null
+let currentMusicUrl = musicUrl
+let breathSource: AudioBufferSourceNode | undefined
 let armed = false
 let nativeActive = true
 let hushed = false
@@ -52,11 +57,12 @@ function syncAudio() {
   const on = audible()
   if (context && effects) effects.gain.value = on ? 1 : 0
   if (!on) {
+    breathSource?.stop()
     music?.pause()
     return
   }
   if (!music) {
-    music = new Audio(musicUrl)
+    music = new Audio(currentMusicUrl)
     music.loop = true
   }
   if (music.paused) void music.play().catch(() => {})
@@ -69,6 +75,16 @@ function syncAudio() {
     loadSamples(context)
   }
   if (context?.state === 'suspended') void context.resume().catch(() => {})
+}
+
+export function setGuardianMusic(on: boolean) {
+  const url = on ? guardianMusicUrl : musicUrl
+  if (url === currentMusicUrl) return
+  breathSource?.stop()
+  music?.pause()
+  music = null
+  currentMusicUrl = url
+  syncAudio()
 }
 
 export function isMuted() {
@@ -146,9 +162,14 @@ function play(name: Sample, gain: number, every = 100, rate = 1) {
   volume.gain.value = gain
   source.connect(volume).connect(effects)
   source.start()
+  return source
 }
 
 export const sfx = {
+  guardianBreath: () => {
+    breathSource?.stop()
+    breathSource = play('breath', 0.48)
+  },
   tap: () => play('buckle', 0.24, 85),
   whoosh: () => play('cloth', 0.26),
   coin: () => play('coins', 0.22, 240),

@@ -700,7 +700,7 @@ class BattleScene extends Phaser.Scene {
   /** 마지막 보스와 마지막으로 졸개를 부른 때(초). */
   private bossEnemy: Enemy | null = null
   private guardianFlames?: GuardianFlames
-  private wallBurn?: { ticks: number; breaks: number; impact: number }
+  private wallBurn?: { ticks: number; breaks: number; impact: number; bottom: number }
   private guardianJaw?: Phaser.GameObjects.Image
   private guardianFire?: Phaser.GameObjects.Graphics
   private breathTarget?: { x: number; y: number }
@@ -2209,12 +2209,12 @@ class BattleScene extends Phaser.Scene {
       burn.ticks++
       this.hitBuyWall(Math.ceil(wall.maxHp * 0.01), x, true)
     }
-    if (!wall?.active || wall.breaks !== burn.breaks || seconds >= BREATH_SECONDS) {
+    if (seconds >= BREATH_SECONDS) {
       this.wallBurn = undefined
       this.guardianFlames?.clearWall()
       return
     }
-    const bottom = this.buyWallY() + 32
+    const bottom = burn.bottom
     this.guardianFlames?.drawWall(
       lane.left,
       lane.width,
@@ -2238,16 +2238,17 @@ class BattleScene extends Phaser.Scene {
     if (age >= interval) {
       this.lastSummon = this.elapsed
       age = 0
+      sfx.guardianBreath()
       this.breathTarget = { x, y }
       this.ring(x, y, 0xffc354, 38, 420)
       if (wall?.active) {
+        this.wallBurn = {
+          ticks: 0,
+          breaks: wall.breaks,
+          impact: (x - lane.left) / lane.width,
+          bottom: this.buyWallY() + 32,
+        }
         this.hitBuyWall(Math.ceil(wall.maxHp / 3), x)
-        if (wall.active)
-          this.wallBurn = {
-            ticks: 0,
-            breaks: wall.breaks,
-            impact: (x - lane.left) / lane.width,
-          }
       } else this.hurt(Math.max(1, Math.round(this.loadout.maxMental * 0.04)))
     }
 
@@ -3079,6 +3080,7 @@ class BattleScene extends Phaser.Scene {
             name: this.bossEnemy.wallBoss?.name,
           }
         : null,
+      guardianWallFireVisible: this.guardianFlames?.wallVisible ?? false,
       guardianJetVisible: this.guardianFlames?.jetVisible ?? false,
       simSpeed: this.simSpeed,
       /** 절전 모드 (607번): 전장을 그리고 있는가, 그리고 도는 빈도의 제한(0이면 없다). */

@@ -1,5 +1,6 @@
 import type { Company } from '@web/api/client'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { setGuardianMusic } from '../fx/sound'
 import { IDLE_GAME_SPEED } from '../mental/assault'
 import guardianArt from '../mental/assets/vault-guard.webp'
 import type { BattleHandle, Hud, Outcome } from '../mental/battle'
@@ -82,6 +83,11 @@ export function VaultField({
   const handle = useRef<BattleHandle | undefined>(undefined)
   const waiting = useRef(true)
   const ready = hud !== null
+  useEffect(() => {
+    if (!boss || error) return
+    setGuardianMusic(true)
+    return () => setGuardianMusic(false)
+  }, [boss, error])
   useEffect(() => {
     const timer = window.setTimeout(() => setHeld(false), INTRO_MS)
     return () => window.clearTimeout(timer)

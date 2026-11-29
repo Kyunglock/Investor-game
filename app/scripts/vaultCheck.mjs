@@ -402,6 +402,16 @@ try {
         { timeout: 15000 },
       )
     }
+    // 다음 직격에 벽이 무너져도 그 자리에 불이 남고, 새 벽에는 이전 화상이 들어가지 않는다.
+    await page.evaluate(() => window.__mentalBuyWallHit(window.__mentalMarket().buyWall.hp - 1))
+    await page.waitForFunction(() => {
+      const state = window.__mentalMarket()
+      return state.buyWall.hp === 0 && state.guardianWallFireVisible
+    })
+    await page.waitForFunction(() => {
+      const state = window.__mentalMarket()
+      return state.buyWall.hp === state.buyWall.maxHp && !state.guardianWallFireVisible
+    })
     const score = page.getByTestId('vault-score')
     await expect(score).toContainText('피해량')
     await fight(page)
