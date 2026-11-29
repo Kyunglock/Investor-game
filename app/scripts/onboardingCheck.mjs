@@ -325,15 +325,10 @@ try {
     await nav('battle').click()
     await expect(guide).toHaveCount(0)
     await expect(page.getByTestId('idle-active')).toHaveCount(0)
+    // 설정의 "첫 출근 안내 다시 보기" 단추는 뺐다 (721번).
     await page.getByTestId('idle-options').click()
-    await page.getByRole('button', { name: '첫 출근 안내 다시 보기' }).click()
-    await expect(guide).toContainText('다시 보기')
-    for (const step of [-1, 1, 2, 3, 4, 5]) {
-      await expect(guide).toHaveAttribute('data-step', String(step))
-      await guide.getByRole('button', { name: '다음 안내' }).click()
-    }
-    await expect(guide).toHaveAttribute('data-step', '7')
-    await guide.getByRole('button', { name: '다시 보기 마치기' }).click()
+    await expect(page.getByRole('button', { name: '첫 출근 안내 다시 보기' })).toHaveCount(0)
+    await page.getByTestId('idle-options').click()
     assert.equal(c.idle.onboarding.step, 8)
     assert.equal(c.weapons.length, 2)
     c.idle.onboarding.catClaimed = false
@@ -349,7 +344,7 @@ try {
     assert.deepEqual(errors, [])
     await page.close()
   }
-  console.log('기존 UI 320/390px: 출전·장착·재접속·100벽 해금·다시 보기 통과')
+  console.log('기존 UI 320/390px: 출전·장착·재접속·100벽 해금 통과')
 } finally {
   await browser.close()
 }

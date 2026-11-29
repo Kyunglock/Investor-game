@@ -345,13 +345,7 @@ export function IdleHome({
             </div>
             {/* 시즌패스와 설정은 위 줄의 오른쪽 끝에 둔다 (567번): 전투 공간과 아래 메뉴 사이의 단추 줄을 없앴다. */}
             <IdlePass company={company} />
-            <IdleOptions
-              company={company}
-              onTutorial={() => {
-                setReplay(-1)
-                go('battle')
-              }}
-            />
+            <IdleOptions company={company} />
             {COMPANY_ENABLED && (
               <button type="button" aria-label="회사 메뉴" onClick={onManage}>
                 ☰
