@@ -57,14 +57,14 @@ describe('매수벽', () => {
     expect(wall.hit(100)).toBe(true)
     expect(wall.breaks).toBe(2)
   })
-  it('매수 주문은 불규칙한 간격으로 다섯 장씩, 매도 물량 넷에 세 번 발사한다 (714·719번)', () => {
+  it('매수 주문은 불규칙한 간격으로 다섯 장씩, 매도 물량 다섯에 세 번 발사한다 (714·720번)', () => {
     let roll = 0
     const wall = new BuyWall(100, () => (roll++ % 2 === 0 ? 0 : 1))
     expect(wall.step(10).fireCount).toBe(0)
     // 매도 물량 하나로는 아직 쏘지 않는다: 둘째부터 쏜다.
     wall.sells = 1
     expect(wall.step(10).fireCount).toBe(0)
-    wall.sells = 4
+    wall.sells = 5
     expect(wall.step(0).fireCount).toBe(0)
     expect(wall.step(0.16).fireCount).toBe(5)
     expect(wall.step(0.3).fireCount).toBe(0)
@@ -81,8 +81,8 @@ describe('매수벽', () => {
     expect(wall.step(0.5).fireCount).toBe(0)
     expect(wall.step(0.34).fireCount).toBe(0)
     expect(wall.step(0.02).fireCount).toBe(5)
-    for (let i = 0; i < 5; i++) expect(wall.step(0.36).fireCount).toBe(5)
-    expect(wall.shots).toBe(30)
+    for (let i = 0; i < 3; i++) expect(wall.step(0.36).fireCount).toBe(5)
+    expect(wall.shots).toBe(20)
     expect(wall.step(10).fireCount).toBe(0)
   })
   it('추가 수익은 별 0·1·2·3개 → 0·25·50·100%다', () => {
@@ -103,10 +103,10 @@ it('서킷브레이커는 발사 시계만 20%로 줄이고 총량과 재건 시
   }
   expect(halted.shots).toBeGreaterThan(0)
   expect(halted.shots).toBeLessThan(normal.shots)
-  expect(halted.shots).toBeLessThanOrEqual(75)
-  // 거래 정지 중에도 최종 발사량은 같다: 매도 물량 넷에 세 번, 다섯 장씩 (719번).
+  expect(halted.shots).toBeLessThanOrEqual(60)
+  // 거래 정지 중에도 최종 발사량은 같다: 매도 물량 다섯에 세 번, 다섯 장씩 (720번).
   for (let i = 0; i < 100; i++) halted.stepOrders(1)
-  expect(halted.shots).toBe(75)
+  expect(halted.shots).toBe(60)
   expect(halted.stepOrders(10)).toBe(0)
   halted.hit(100)
   const rebuild = halted.rebuildLeft

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  AIM_BEHIND,
+  aimEvery,
   BUY_PATTERNS,
   buyAim,
   buyLaunch,
@@ -84,12 +84,20 @@ describe('매수 주문이 날아가는 패턴 (712번)', () => {
     expect(a.sway).toBeGreaterThan(0)
     expect(Math.abs(a.phase - b.phase)).toBeCloseTo(Math.PI)
   })
-  it('손을 댄 자리로 쏘면 누른 자리의 세로 한 줄로 차례로 뜨고 레인 밖으로 나가지 않는다 (718·719번)', () => {
-    const shots = Array.from({ length: 5 }, (_, i) => buyAim(200, 0, 400, i))
-    expect(shots.every((shot) => shot.x === 200 && shot.sway === 0)).toBe(true)
-    expect(shots.map((shot) => shot.behind)).toEqual([0, 1, 2, 3, 4].map((i) => i * AIM_BEHIND))
+  it('손을 댄 자리로 쏘면 누른 자리에서 곧게 뜨고 레인 밖으로 나가지 않는다 (718번)', () => {
+    expect(buyAim(200, 0, 400)).toEqual({ x: 200, sway: 0, phase: 0, behind: 0 })
     // 벽 끝을 눌러도 양 끝 8% 안쪽에 머문다.
-    expect(buyAim(0, 0, 400, 0).x).toBe(32)
-    expect(buyAim(9999, 0, 400, 4).x).toBe(368)
+    expect(buyAim(0, 0, 400).x).toBe(32)
+    expect(buyAim(9999, 0, 400).x).toBe(368)
+  })
+  it('손을 댄 자리로 쏠 때는 한 번 쏠 몫을 다음 발사까지 고르게 펴서 이어 쏜다 (720번)', () => {
+    // 2초에 다섯 장이면 0.4초에 한 장이다.
+    expect(aimEvery(2, 5, 5)).toBeCloseTo(0.4)
+    expect(aimEvery(2, 1, 5)).toBeCloseTo(0.4)
+    // 밀린 주문이 많으면 촘촘해진다.
+    expect(aimEvery(2, 10, 5)).toBeCloseTo(0.2)
+    // 너무 뜸하거나 너무 촘촘하지 않게 묶는다.
+    expect(aimEvery(60, 5, 5)).toBe(1)
+    expect(aimEvery(0, 5, 5)).toBe(0.04)
   })
 })
