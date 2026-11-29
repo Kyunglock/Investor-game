@@ -10,13 +10,7 @@ import { usePowerSave } from './powerSave'
  * 설정 (decisions.md 522번): 메인 화면은 매도벽 돌파 화면이라 옵션은 여기에 둔다. 톱니 단추를 누르면 소리·진동을 켜고 끄는 작은 창이 열린다.
  * 값은 열 때마다 저장된 것을 읽는다(다른 화면의 소리 단추로 바꿨을 수 있다).
  */
-export function IdleOptions({
-  company,
-  onTutorial,
-}: {
-  company?: Company
-  onTutorial?: () => void
-}) {
+export function IdleOptions({ company }: { company?: Company }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -46,20 +40,12 @@ export function IdleOptions({
       >
         <GearIcon />
       </button>
-      {open && (
-        <Panel
-          company={company}
-          onTutorial={() => {
-            setOpen(false)
-            onTutorial?.()
-          }}
-        />
-      )}
+      {open && <Panel company={company} />}
     </div>
   )
 }
 
-function Panel({ company, onTutorial }: { company?: Company; onTutorial: () => void }) {
+function Panel({ company }: { company?: Company }) {
   const busy = useRaisingStore((s) => s.busy)
   const error = useRaisingStore((s) => s.error)
   const progress = company?.idle?.onboarding
@@ -69,9 +55,6 @@ function Panel({ company, onTutorial }: { company?: Company; onTutorial: () => v
     <div className="idle-options-panel">
       {progress && (
         <>
-          <button type="button" className="idle-options-toggle" onClick={onTutorial}>
-            첫 출근 안내 다시 보기
-          </button>
           {progress.step >= 8 && (!progress.catClaimed || !progress.weaponClaimed) && (
             <button
               type="button"
