@@ -947,6 +947,12 @@ try {
       company.idle.circuitSeconds = 0
       await expect(page.getByTestId('idle-wall-number')).toHaveText('보스 50', { timeout: 10000 })
       await expect(page.getByTestId('idle-wall-number')).toHaveAttribute('data-state', 'boss')
+      await expect
+        .poll(async () => (await queuedWalls()).map(({ visible, label }) => [visible, label]))
+        .toEqual([
+          [false, ''],
+          [false, ''],
+        ])
       await page.screenshot({ path: '/tmp/idle-boss.png' })
       // Clearing the boss pays its own reward, told once (549).
       Object.assign(company.idle, { bossReward: { wall: 50, diamonds: 100, money: 123_000_000 } })
@@ -995,6 +1001,9 @@ try {
     await expect
       .poll(async () => (await queuedWalls()).map((wall) => wall.wall))
       .toEqual([company.idle.wall + 1, company.idle.wall + 2])
+    await expect
+      .poll(async () => (await queuedWalls()).map((wall) => wall.visible))
+      .toEqual([true, true])
     // The company tab is switched off (decisions.md 540): no tab, no ☰ button, no office screen.
     await expect(page.getByRole('button', { name: /^회사/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '회사 메뉴' })).toHaveCount(0)
