@@ -796,14 +796,43 @@ export const RAM_ART = 2.5
 /** 매도벽 칸 텍스처의 크기(px). 화면에서는 칸 크기로 늘여 놓는다. 금 간 정도 0~3. */
 export const CELL_TEX = { w: 360, h: 60 }
 export const CELL_CRACKS = 4
-/** 현재 화면에 필요한 맵과 손상 단계의 그림만 만들어 재사용한다. */
-export function sellWallTexture(scene: Phaser.Scene, map: ArenaMap, boss: boolean, crack: number) {
+// Keep one canvas per model and damage state, including while a window is being resized.
+const wallAspects = new WeakMap<Phaser.Textures.Texture, number>()
+
+export function sellWallTexture(
+  scene: Phaser.Scene,
+  map: ArenaMap,
+  boss: boolean,
+  crack: number,
+  aspect: number,
+) {
   const key = `sell-wall-${map.key}-${boss ? 'fort' : 'wall'}-${crack}`
-  if (!scene.textures.exists(key)) {
+  const old = scene.textures.exists(key) ? scene.textures.get(key) : undefined
+  if (!old || wallAspects.get(old) !== aspect) {
     const source = scene.textures.get('art-sellWalls').getSourceImage() as HTMLImageElement
-    bake(scene, key, CELL_TEX.w, CELL_TEX.h, (c) =>
-      drawArenaSellWall(c, source, ARENA_MAPS.indexOf(map), boss, crack),
+    const width = Math.max(1, CELL_TEX.h * aspect)
+    // Keep broad panels sharp on tablets while fitting within a 4096px texture at DPR 3.
+    const rasterWidth = Math.min(1360, Math.ceil(width))
+    if (old)
+      (old as Phaser.Textures.CanvasTexture).setSize(
+        Math.ceil(rasterWidth * DPR),
+        Math.ceil(CELL_TEX.h * DPR),
+      )
+    bake(
+      scene,
+      key,
+      rasterWidth,
+      CELL_TEX.h,
+      (c) => {
+        // Phaser fits this canvas to the physics body. Compose in final screen proportions.
+        c.save()
+        c.scale(rasterWidth / width, 1)
+        drawArenaSellWall(c, source, ARENA_MAPS.indexOf(map), boss, crack, width)
+        c.restore()
+      },
+      Boolean(old),
     )
+    wallAspects.set(scene.textures.get(key), aspect)
   }
   return key
 }

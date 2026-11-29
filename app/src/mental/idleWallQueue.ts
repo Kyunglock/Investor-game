@@ -102,9 +102,19 @@ export class IdleWallQueueFx {
         health ? Math.floor((1 - hp / Math.max(1, maxHp)) * CELL_CRACKS) : 0,
       )
       const changed = layer.wall !== wall || layer.hp !== hp || layer.maxHp !== maxHp
-      if (changed)
+      if (
+        changed ||
+        layer.body.displayWidth !== width - 3 ||
+        layer.body.displayHeight !== height - 3
+      )
         layer.body.setTexture(
-          sellWallTexture(this.scene, arenaMap(wall), idleBossWall(wall), Math.max(0, crack)),
+          sellWallTexture(
+            this.scene,
+            arenaMap(wall),
+            idleBossWall(wall),
+            Math.max(0, crack),
+            (width - 3) / (height - 3),
+          ),
         )
       layer.body
         .setPosition(left + width / 2, y)

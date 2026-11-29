@@ -1848,7 +1848,7 @@ class BattleScene extends Phaser.Scene {
   }
 
   private spawnCell(wall: WallState, row: number, col: number, hp: number, weak: boolean) {
-    const texture = sellWallTexture(this, wall.map, wall.spec.boss, 0)
+    const texture = this.wallTexture(wall, 0)
     const e = this.enemies.get(0, 0, texture) as Enemy | null
     if (!e) return null
     e.setTexture(texture).enableBody(true, 0, 0, true, true).setAlpha(1).setAngle(0).setDepth(2.5)
@@ -1913,12 +1913,20 @@ class BattleScene extends Phaser.Scene {
     return front ? wall.y - this.layerSlot(wall, front) * this.layerHeight() : wall.y
   }
 
+  private wallTexture(wall: WallState, crack: number) {
+    const aspect = (this.lane().width / wall.cols - CELL_GAP) / (this.layerHeight() - CELL_GAP)
+    return sellWallTexture(this, wall.map, wall.spec.boss, crack, aspect)
+  }
+
   /** 칸 크기를 화면 폭에 맞춘다(만들 때와 화면 크기가 바뀔 때, 층이 부서졌을 때). */
   private layoutWall(wall: WallState) {
     const lane = this.lane()
     const cellW = lane.width / wall.cols
     for (const e of this.wallLayers(wall)) {
-      e.setDisplaySize(cellW - CELL_GAP, this.layerHeight() - CELL_GAP)
+      e.setTexture(this.wallTexture(wall, e.cell?.crack ?? 0)).setDisplaySize(
+        cellW - CELL_GAP,
+        this.layerHeight() - CELL_GAP,
+      )
       ;(e.body as Phaser.Physics.Arcade.Body).setSize(e.width, e.height, true)
     }
     wall.band.setDisplaySize(lane.width + 8, this.wallHeight(wall) + 8)
@@ -1978,7 +1986,7 @@ class BattleScene extends Phaser.Scene {
         e.cell.shares = cellShares(e.hp, e.hp)
         e.cell.label.setText(this.cellLabel(e.cell.shares))
       }
-      e.setTexture(sellWallTexture(this, wall.map, wall.spec.boss, 0))
+      e.setTexture(this.wallTexture(wall, 0))
     }
   }
 
@@ -1989,7 +1997,7 @@ class BattleScene extends Phaser.Scene {
     const crack = Math.min(CELL_CRACKS - 1, Math.floor((1 - e.hp / e.maxHp) * CELL_CRACKS))
     if (crack > c.crack) {
       c.crack = crack
-      e.setTexture(sellWallTexture(this, c.wall.map, c.wall.spec.boss, crack))
+      e.setTexture(this.wallTexture(c.wall, crack))
       this.chips?.explode(this.fx(4 + crack * 2), e.x, e.y + 6)
       this.ring(e.x, e.y + e.displayHeight * 0.35, 0xffd58a, 30 + crack * 10, 180)
       this.playSound('thud')
