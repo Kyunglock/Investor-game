@@ -78,23 +78,6 @@ export function drawSprite(
 /** 화면이 작아져도 사장냥과 아래 조작 안내가 겹치지 않는 방어선. */
 export const wallOffset = (height: number) => Math.max(150, Math.min(230, height * 0.26))
 
-/** 매수·매도 모두 아틀라스 아래쪽 매도 블록 모양을 쓰고 색상만 구분한다. 오른쪽은 균열. */
-export function drawOrderBlock(
-  c: CanvasRenderingContext2D,
-  source: HTMLImageElement,
-  sell: boolean,
-  cracked = false,
-  target: Rect = { x: 0, y: 0, w: 85.34, h: 96 },
-) {
-  const w = source.width / 2
-  const h = source.height / 2
-  // 아래쪽 원본은 산호색이다. 같은 모양을 매수는 빨강, 매도는 파랑으로 그린다.
-  c.save()
-  c.filter = sell ? 'hue-rotate(200deg)' : 'none'
-  drawSprite(c, source, { x: cracked ? w : 0, y: h, w, h }, target)
-  c.restore()
-}
-
 /** 매도벽 돌파의 붉은 장난감 매수벽 (#662): 매수 블록 여섯 개. 멘탈 보호 스테이지의 멘탈벽(drawMentalWall)과 따로 쓴다. */
 export function drawBuyWall(
   c: CanvasRenderingContext2D,
@@ -103,13 +86,18 @@ export function drawBuyWall(
 ) {
   c.save()
   c.scale(512 / 360, 96 / 60)
-  drawToyOrderWall(c, source, cracked ? 2 : 0, false)
+  const w = source.width / 2
+  const h = source.height / 2
+  for (let i = 0; i < 6; i++) {
+    const x = cracked && (i === 2 || i === 4) ? w : 0
+    drawSprite(c, source, { x, y: h, w, h }, { x: i * 60, y: 0, w: 60, h: 60 })
+  }
   c.restore()
 }
 
 /**
  * 전투용 반투명 멘탈벽 (멘탈 보호 스테이지 전용). 앞쪽 방어선이 기존 충돌 영역(전체 폭 × 48px)에 맞고, 뒤쪽 유리 면은 장식이다. #662에서 장난감
- * 블록으로 바꿨던 것을 예전 그림으로 되돌렸다. 매도벽 돌파의 매수벽·매도벽 블록(drawOrderBlock)과 섞어 쓰지 않는다.
+ * 블록으로 바꿨던 것을 예전 그림으로 되돌렸다. 매도벽 돌파의 장난감 매수벽과 따로 쓴다.
  */
 export function drawMentalWall(c: CanvasRenderingContext2D, cracked: boolean) {
   c.lineJoin = 'round'
@@ -180,31 +168,40 @@ export function drawMentalWall(c: CanvasRenderingContext2D, cracked: boolean) {
   }
 }
 
-/** 최신 매도벽의 판정·물량은 그대로 두고, 한 줄을 장난감 블록 여섯 개로 표현한다. */
-export function drawToySellWall(
+/** 원화는 맵마다 한 줄, 일반 벽과 성채가 좌우 한 쌍이다. 균열은 벽의 실루엣 안에만 남긴다. */
+export function drawArenaSellWall(
   c: CanvasRenderingContext2D,
   source: HTMLImageElement,
+  row: number,
+  boss: boolean,
   crack: number,
 ) {
-  drawToyOrderWall(c, source, crack, true)
-}
-
-/** 양쪽 벽의 블록 간격·비율·균열 위치를 함께 유지한다. */
-function drawToyOrderWall(
-  c: CanvasRenderingContext2D,
-  source: HTMLImageElement,
-  crack: number,
-  sell: boolean,
-) {
-  for (let i = 0; i < 6; i++) {
+  const w = source.width / 2
+  const h = w / 6
+  c.drawImage(source, boss ? w : 0, row * h, w, h, 0, 0, 360, 60)
+  c.save()
+  c.globalCompositeOperation = 'source-atop'
+  c.lineJoin = 'round'
+  for (const [i, x] of [95, 269, 147].slice(0, crack).entries()) {
     c.save()
-    c.translate(i * 60, 0)
-    drawOrderBlock(c, source, sell, [2, 4, 1].slice(0, crack).includes(i), {
-      x: 0,
-      y: 0,
-      w: 60,
-      h: 60,
-    })
+    c.translate(x, i % 2 ? 60 : 0)
+    if (i % 2) c.scale(-1, -1)
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.lineTo(4, 12)
+    c.lineTo(-3, 22)
+    c.lineTo(4, 27)
+    c.lineTo(-2, 43)
+    c.moveTo(-3, 22)
+    c.lineTo(-12, 24)
+    c.lineTo(-15, 32)
+    c.strokeStyle = '#fff5d8bb'
+    c.lineWidth = 4
+    c.stroke()
+    c.strokeStyle = '#392f48'
+    c.lineWidth = 2
+    c.stroke()
     c.restore()
   }
+  c.restore()
 }

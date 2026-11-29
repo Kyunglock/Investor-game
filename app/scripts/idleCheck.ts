@@ -900,6 +900,14 @@ try {
       await expect
         .poll(async () => (await queuedWalls()).map((wall) => wall.boss))
         .toEqual([false, true])
+      assert.match((await queuedWalls())[1].crack, /^sell-wall-toy-city-fort-/)
+      company.idle.wall = 49
+      await expect
+        .poll(async () => (await queuedWalls()).map((wall) => wall.crack))
+        .toEqual([
+          expect.stringMatching(/^sell-wall-toy-city-fort-/),
+          expect.stringMatching(/^sell-wall-neon-street-wall-/),
+        ])
       // The boss challenge comes by itself and starts with a circuit breaker.
       company.idle.wall = 50
       company.idle.boss = true

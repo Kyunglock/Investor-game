@@ -53,7 +53,6 @@ import {
   bakeWallBoss,
   CELL_CRACKS,
   CELL_TEX,
-  cellKey,
   DPR,
   enemyKey,
   HERO_SIZE,
@@ -63,6 +62,7 @@ import {
   SKILL_MARK,
   SKILL_MARK_COLORS,
   SKILL_MARK_RISE,
+  sellWallTexture,
   skillMarkKey,
   spellKey,
   WALL_H,
@@ -531,6 +531,7 @@ interface Mate {
 }
 /** 공격 판(413번)의 매도벽 하나: 칸들(적 풀의 'cell')과 뒤 판, 가격 이름표. y는 맨 아랫줄의 아래 끝(화면 y)이고 오를 때 함께 내려온다. */
 interface WallState {
+  map: (typeof ARENA_MAPS)[number]
   spec: AssaultWall
   index: number
   y: number
@@ -1813,6 +1814,11 @@ class BattleScene extends Phaser.Scene {
     const target = assaultPrice(spec, index + 1)
     price.setText(`${target.toLocaleString()}`)
     const wall: WallState = {
+      map: this.opts.idle
+        ? arenaMap(this.idleWall)
+        : this.opts.vault
+          ? arenaMap(this.opts.vault.mapWall)
+          : stageArenaMap(this.opts.mapStage ?? 1),
       spec: ws,
       index,
       y,
@@ -1842,13 +1848,10 @@ class BattleScene extends Phaser.Scene {
   }
 
   private spawnCell(wall: WallState, row: number, col: number, hp: number, weak: boolean) {
-    const e = this.enemies.get(0, 0, cellKey(0)) as Enemy | null
+    const texture = sellWallTexture(this, wall.map, wall.spec.boss, 0)
+    const e = this.enemies.get(0, 0, texture) as Enemy | null
     if (!e) return null
-    e.setTexture(cellKey(0, wall.spec.boss))
-      .enableBody(true, 0, 0, true, true)
-      .setAlpha(1)
-      .setAngle(0)
-      .setDepth(2.5)
+    e.setTexture(texture).enableBody(true, 0, 0, true, true).setAlpha(1).setAngle(0).setDepth(2.5)
     e.bossShot = undefined
     e.kind = 'cell'
     e.blocker = false
@@ -1975,7 +1978,7 @@ class BattleScene extends Phaser.Scene {
         e.cell.shares = cellShares(e.hp, e.hp)
         e.cell.label.setText(this.cellLabel(e.cell.shares))
       }
-      e.setTexture(cellKey(0, wall.spec.boss))
+      e.setTexture(sellWallTexture(this, wall.map, wall.spec.boss, 0))
     }
   }
 
@@ -1986,7 +1989,7 @@ class BattleScene extends Phaser.Scene {
     const crack = Math.min(CELL_CRACKS - 1, Math.floor((1 - e.hp / e.maxHp) * CELL_CRACKS))
     if (crack > c.crack) {
       c.crack = crack
-      e.setTexture(cellKey(crack, c.wall.spec.boss))
+      e.setTexture(sellWallTexture(this, c.wall.map, c.wall.spec.boss, crack))
       this.chips?.explode(this.fx(4 + crack * 2), e.x, e.y + 6)
       this.ring(e.x, e.y + e.displayHeight * 0.35, 0xffd58a, 30 + crack * 10, 180)
       this.playSound('thud')
