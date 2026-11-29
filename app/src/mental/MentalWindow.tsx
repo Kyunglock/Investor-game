@@ -156,6 +156,7 @@ export function MentalWindow({
     const handler = () => back()
     useAppUi.getState().setModalBack(handler)
     const key = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('dialog[open]')) return
       if (e.key === 'Tab') {
         const root = modal.current
         const active =

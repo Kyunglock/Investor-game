@@ -13,8 +13,8 @@ import { catTrait, CatPortrait as Portrait } from './CatPortrait'
 import { CatRosterGrid } from './CatRosterGrid'
 import { CompanionSkills } from './CompanionSkills'
 import { sortCats } from './catGrade'
+import { FieldCatPortrait } from './FieldCatPortrait'
 import { fieldSteps, recommendParty } from './party'
-import { SkillBadge } from './SkillBadge'
 import { bossSeat, fieldSeats, seatCount } from './seats'
 import { skillNames } from './skills'
 import { useLoadoutDrag } from './useLoadoutDrag'
@@ -360,23 +360,7 @@ export function IdleCats({
                     else pick(c.code)
                   }}
                 >
-                  <Portrait grade={c.grade} code={c.code} />
-                  {c.skills.length > 0 && (
-                    <span className="idle-cat-badge">
-                      {c.skills.map((skill) => (
-                        <SkillBadge
-                          key={skill.code}
-                          skill={skill.code}
-                          level={c.skillLevel}
-                          size={c.skills.length > 1 ? 18 : 22}
-                        />
-                      ))}
-                    </span>
-                  )}
-                  <em className={`idle-cat-grade idle-cat-grade-tag is-${c.grade}`}>{c.grade}</em>
-                  <i className="idle-cat-slot-lv" data-testid="cat-slot-level">
-                    Lv.{c.level}
-                  </i>
+                  <FieldCatPortrait cat={c} />
                 </button>
               ) : (
                 <button
