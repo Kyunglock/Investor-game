@@ -918,7 +918,12 @@
         "revolver": "리볼버",
         "smg": "기관단총",
         "shotgun": "폭발포",
-        "rifle": "성운포"
+        "rifle": "성운포",
+        "crescent": "초승달 쌍날",
+        "coil": "먹구름 코일",
+        "hammer": "유성 망치포",
+        "lens": "월식 렌즈",
+        "harpoon": "고래별 작살포"
       },
       "weaponGrades": {
         "F": "F", "E": "E", "D": "D", "C": "C", "B": "B", "A": "A", "S": "S",

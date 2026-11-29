@@ -1,3 +1,4 @@
+import type { GunKind } from '@web/features/game/cat/draw'
 import beltHandle1Url from './sounds/beltHandle1.ogg'
 import bookCloseUrl from './sounds/bookClose.ogg'
 import bookFlip1Url from './sounds/bookFlip1.ogg'
@@ -31,6 +32,18 @@ const samples = {
   place: bookPlace1Url,
 }
 type Sample = keyof typeof samples
+const shotSounds: Record<GunKind, [Sample, number]> = {
+  pistol: ['strike', 1.1],
+  revolver: ['strike', 0.85],
+  smg: ['strike', 1.22],
+  shotgun: ['strike', 0.74],
+  rifle: ['strike', 0.94],
+  crescent: ['blade', 1.28],
+  coil: ['latch', 1.4],
+  hammer: ['close', 0.72],
+  lens: ['blade', 0.8],
+  harpoon: ['buckle', 1.15],
+}
 const buffers = new Map<Sample, AudioBuffer>()
 const lastPlayed = new Map<Sample, number>()
 let context: AudioContext | null = null
@@ -178,9 +191,9 @@ export const sfx = {
   stamp: () => play('place', 0.42),
   upgrade: (combo = 0) => play('click', 0.23, 115, 1 + Math.min(combo, 8) * 0.01),
   levelUp: () => play('latch', 0.36, 300),
-  shot: (kind: 'pistol' | 'revolver' | 'smg' | 'shotgun' | 'rifle' = 'pistol') => {
-    const rate = { pistol: 1.1, revolver: 0.85, smg: 1.22, shotgun: 0.74, rifle: 0.94 }[kind]
-    play('strike', 0.16, 140, rate)
+  shot: (kind: GunKind = 'pistol') => {
+    const [sample, rate] = shotSounds[kind]
+    play(sample, 0.16, 140, rate)
   },
   hit: () => play('place', 0.13, 180, 1.08),
   splash: () => play('cloth', 0.23, 200),
