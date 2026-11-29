@@ -257,14 +257,16 @@ export function starText(stars: number): string {
 }
 
 /**
- * 고양이 강화 (717번, 669번의 스킬 강화를 바꿈): 나와 있는 고양이 가운데 별이 다 차지 않은 고양이. 고유 스킬이 없는 고양이도 강화한다(총이 세진다).
+ * 고양이 강화 대상은 출전 중이고 고유 스킬이 있으며 별이 다 차지 않은 고양이다.
  */
 export function stageSkillTargets(state: MateMagicState): number[] {
   const team = state.stageCats ?? []
   const have = Math.min(state.mates ?? 0, team.length)
   const targets: number[] = []
   for (let i = 0; i < have; i++) {
-    if ((state.mateMagicLevels?.[i] ?? 1) < MAGIC_MAX_LEVEL) targets.push(i)
+    if (team[i].skills.length > 0 && (state.mateMagicLevels?.[i] ?? 1) < MAGIC_MAX_LEVEL) {
+      targets.push(i)
+    }
   }
   return targets
 }

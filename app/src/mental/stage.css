@@ -537,6 +537,13 @@
   box-shadow: 0 2px 0 #00000022;
   white-space: nowrap;
 }
+.stage-card-option[data-card="cat-skill"] .stage-card-level {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding-inline: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .stage-card-effect {
   width: 100%;
   display: flex;

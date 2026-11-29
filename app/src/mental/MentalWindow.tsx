@@ -1029,8 +1029,7 @@ function CardPick({
                     {c.level && (
                       <span className="stage-card-level" data-testid="card-level">
                         {c.code === 'cat-skill'
-                          ? // 고양이 강화 (717번)는 레벨 숫자 대신 별로 적는다.
-                            `${starText(c.level.from)} → ${starText(c.level.to)}`
+                          ? starText(c.level.to)
                           : c.level.from === 0
                             ? `새 마법 · Lv.${c.level.to}`
                             : `Lv.${c.level.from} → Lv.${c.level.to}`}

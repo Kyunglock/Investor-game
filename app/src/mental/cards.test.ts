@@ -376,18 +376,19 @@ describe('스테이지에 데려온 고양이 (669번)', () => {
     expect(stageCatCard(two)).toBeNull()
     expect(applyCard(two, mateCard(2)).mates).toBe(2)
   })
-  it('고양이 강화는 나와 있는 고양이면 스킬이 없어도, 별이 다 찰 때까지 (717번)', () => {
+  it('고유 스킬이 있는 출전 고양이만 별이 다 찰 때까지 강화한다', () => {
     expect(stageSkillTargets(base)).toEqual([])
-    expect(stageSkillTargets({ ...base, mates: 2 })).toEqual([0, 1])
-    expect(stageSkillTargets({ ...base, mates: 3 })).toEqual([0, 1, 2])
+    expect(stageSkillTargets({ ...base, mates: 2 })).toEqual([0])
+    expect(stageSkillTargets({ ...base, mates: 3 })).toEqual([0, 2])
     const guns = [10, 20, 30].map((damage) => ({ ...BASE_LOADOUT.mateGuns[0], damage }))
     const out = { ...base, mates: 3, mateMagicLevels: [MAGIC_MAX_LEVEL, 1, 2], mateGuns: guns }
-    expect(stageSkillTargets(out)).toEqual([1, 2])
+    expect(stageSkillTargets(out)).toEqual([2])
     const card = stageSkillCard(out, 2)
     expect(card).toMatchObject({ code: 'cat-skill', name: '눈꽃냥 강화', target: 2 })
     expect(card.level).toEqual({ from: 2, to: 3 })
     expect(card.effect).toContain('총 공격력 +20%')
     expect(starText(2)).toBe('★★☆☆☆')
+    expect(applyCard(out, { ...card, target: 1 })).toBe(out)
     const after = applyCard(out, card)
     expect(after.mateMagicLevels).toEqual([MAGIC_MAX_LEVEL, 1, 3])
     // 그 고양이의 총만 20% 세진다.

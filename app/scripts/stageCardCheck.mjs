@@ -183,7 +183,19 @@ try {
     })
     await expect(pick).toBeVisible({ timeout: 15000 })
     await expect(pick.locator('[data-card=cat-skill]')).toContainText(`${first.name} 강화`)
-    await expect(pick.locator('[data-card=cat-skill]')).toContainText('★☆☆☆☆ → ★★☆☆☆')
+    const upgrade = pick.locator('[data-card=cat-skill]')
+    const stars = upgrade.getByTestId('card-level')
+    await expect(stars).toHaveText('★★☆☆☆')
+    assert.ok(
+      await stars.evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const card = el.closest('button').getBoundingClientRect()
+        return Array.from(range.getClientRects()).every(
+          (rect) => rect.left >= card.left && rect.right <= card.right,
+        )
+      }),
+    )
     await expect(pick.locator('[data-card=cat]')).toContainText('하늘냥 출전')
     for (const skill of first.skills)
       await expect(
