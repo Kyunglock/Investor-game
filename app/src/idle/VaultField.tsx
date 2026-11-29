@@ -1,5 +1,6 @@
 import type { Company } from '@web/api/client'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { setGuardianMusic } from '../fx/sound'
 import { IDLE_GAME_SPEED } from '../mental/assault'
 import guardianArt from '../mental/assets/vault-guard.webp'
 import type { BattleHandle, Hud, Outcome } from '../mental/battle'
@@ -83,6 +84,11 @@ export function VaultField({
   const waiting = useRef(true)
   const ready = hud !== null
   useEffect(() => {
+    if (!boss || error) return
+    setGuardianMusic(true)
+    return () => setGuardianMusic(false)
+  }, [boss, error])
+  useEffect(() => {
     const timer = window.setTimeout(() => setHeld(false), INTRO_MS)
     return () => window.clearTimeout(timer)
   }, [])
@@ -133,6 +139,7 @@ export function VaultField({
   }, [setup])
   // 전투 시계는 실제 시간보다 느리게 돈다 (gameSpeed.ts): 남은 시간은 실제 초로 적는다.
   const seconds = hud ? Math.ceil(hud.secondsLeft / VAULT_SIM) : 0
+  const health = hud && (boss ? hud.buyWall : { hp: hud.mental, maxHp: hud.maxMental })
   return (
     <dialog
       ref={dialog}
@@ -167,10 +174,10 @@ export function VaultField({
           나가기
         </button>
       </header>
-      {hud && (
+      {health && (
         <label className="vault-health">
-          멘탈 {Math.ceil(hud.mental)} / {hud.maxMental}
-          <progress value={hud.mental} max={hud.maxMental} />
+          {boss ? '매수벽' : '멘탈'} {Math.ceil(health.hp)} / {health.maxHp}
+          <progress value={health.hp} max={health.maxHp} />
         </label>
       )}
       {intro && (

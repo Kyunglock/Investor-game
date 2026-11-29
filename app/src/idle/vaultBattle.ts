@@ -199,11 +199,15 @@ export function bossTier(damage: number): { tier: number; name: string; fill: nu
   }
 }
 
+export function scorePoints(damage: number): number {
+  return Math.max(0, Math.round(damage * 10))
+}
+
 const UNITS = ['', '만', '억', '조', '경', '해', '자', '양'] as const
 
 /** 피해량을 화면의 글로: 전투의 피해 숫자처럼 10배로 적고(damageNumbers.ts), 만 단위로 끊어 큰 자리 둘만 보인다. */
 export function scoreText(damage: number): string {
-  let n = Math.max(0, Math.round(damage * 10))
+  let n = scorePoints(damage)
   if (n < 10_000) return n.toLocaleString('ko-KR')
   let unit = 0
   let rest = 0

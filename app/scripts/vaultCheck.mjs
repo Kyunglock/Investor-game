@@ -347,6 +347,7 @@ try {
     }
   } else {
     const company = companyOf(TEAMS.team)
+    company.idle.rebirth = { fish: 0, upgrades: [{ kind: 'hp', bonus: 100, level: 10, cost: 11 }] }
     company.idle.cats.unshift(
       cat('mint', '민트냥', 'C', { skills: [{ code: 'bolt', name: '번개' }] }),
     )
@@ -391,22 +392,40 @@ try {
     await page.screenshot({ path: '/tmp/vault-solo-guardian.png' })
     // 직격 피해 뒤에는 다음 브레스 전에 한 번씩 구분되는 다섯 번의 화상이 들어온다.
     const maxHp = market.buyWall.maxHp
-    const impactHp = maxHp - Math.ceil(maxHp / 3)
+    assert.equal(maxHp, 100) // 기본 매수벽 50에 영구 강화 +100%
+    const impactHp = maxHp - 17
     for (let tick = 1; tick <= 5; tick++) {
       await page.waitForFunction(
         ({ hp, firing }) => {
           const state = window.__mentalMarket()
           return state.buyWall.hp === hp && state.guardianJetVisible === firing
         },
-        { hp: impactHp - tick * Math.ceil(maxHp * 0.01), firing: tick < 5 },
+        { hp: impactHp - tick, firing: tick < 5 },
         { timeout: 15000 },
       )
     }
-    const score = page.getByTestId('vault-score')
-    await expect(score).toContainText('피해량')
-    await fight(page)
+    await expect(page.locator('.vault-health')).toContainText('매수벽')
+    // 다음 직격이 벽을 무너뜨리면 남은 시간이 있어도 피해량을 정산한다.
+    await page.evaluate(() => window.__mentalBuyWallHit(window.__mentalMarket().buyWall.hp - 1))
+    await expect(page.getByTestId('vault-result')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByTestId('vault-result')).toContainText('매수벽 붕괴')
+    const rows = page.locator('.vault-contributions li')
+    for (const name of ['하늘냥', '모카냥', '밤냥', '은빛냥', '사장냥']) {
+      await expect(rows.filter({ hasText: name }).locator('strong')).toHaveText(/[1-9]/)
+    }
     const boss = calls.find((call) => call.path.endsWith('/vault/boss'))
-    assert.ok(boss.body.damage > 1000, `피해량 ${boss.body.damage}`)
+    const amounts = (await rows.locator('strong').allTextContents()).map((s) =>
+      Number(s.replaceAll(',', '')),
+    )
+    assert.deepEqual(
+      amounts,
+      [...amounts].sort((a, b) => b - a),
+    )
+    assert.ok(
+      Math.abs(amounts.reduce((a, b) => a + b, 0) / 10 - boss.body.damage) <=
+        1 + amounts.length / 20,
+    )
+    assert.ok(boss.body.damage > 0, `피해량 ${boss.body.damage}`)
     // 데려간 파티를 함께 보내 서버가 그 파티로 상한을 잰다 (654번).
     assert.deepEqual([...boss.body.cats].sort(), ['mocha', 'night', 'silver', 'sky'])
     await expect(page.getByTestId('vault-note')).toContainText('금괴 +')

@@ -419,6 +419,50 @@
   font-size: 14px;
   line-height: 1.5;
 }
+.vault-contributions {
+  width: 100%;
+  padding: 12px 0;
+  border-top: 1px solid #ffffff24;
+  text-align: left;
+}
+.vault-contributions h3 {
+  margin: 0 0 12px;
+  color: #ddd4ef;
+  font-size: 13px;
+}
+.vault-contributions ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vault-contributions li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  font-size: 13px;
+}
+.vault-contributions strong {
+  font-variant-numeric: tabular-nums;
+}
+.vault-contribution-track {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #ffffff18;
+}
+.vault-contribution-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #c4ade9;
+}
+.vault-contributions li:first-child i {
+  background: #ffdb83;
+}
 .vault-result-reward {
   display: grid;
   gap: 2px;
