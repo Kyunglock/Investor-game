@@ -23,6 +23,7 @@ export const GRADE_FIRE: Record<GunGrade, FireStyle> = {
 }
 
 export function gradeTint(grade: GunGrade) {
+  if (grade === 'F') return 0xffdf81
   return WEAPON_GRADES.indexOf(grade) > WEAPON_GRADES.indexOf('S')
     ? GRADE_FIRE[grade].tint
     : Number.parseInt(GUN_GRADE_COLOR[grade].slice(1), 16)
@@ -69,10 +70,14 @@ export function drawWeaponBullet(c: CanvasRenderingContext2D, grade: GunGrade, f
   }
   switch (grade) {
     case 'F': {
-      // 짧은 예광탄의 밝은 심과 짙은 외곽선.
-      bar(4 + frame, y - 2.2, 22, 4.4, fade(4, 24))
-      bar(18, y - 3.5, 12, 7, '#43566b')
-      bar(18, y - 2.1, 11, 4.2, '#ffe7b4')
+      const halo = c.createRadialGradient(22, y, 1, 22, y, 8)
+      halo.addColorStop(0, '#ffdb6fa6')
+      halo.addColorStop(1, '#ffd36300')
+      c.fillStyle = halo
+      c.fillRect(14, 0, 16, 16)
+      bar(2 + frame, y - 1.7, 22, 3.4, fade(2, 22))
+      bar(17, y - 2.6, 11, 5.2, '#eeb951')
+      bar(18, y - 1.6, 9, 3.2, '#fff5cd')
       break
     }
     case 'E': {
@@ -217,7 +222,6 @@ export function drawWeaponImpact(c: CanvasRenderingContext2D, grade: GunGrade) {
   const color = '#' + gradeTint(grade).toString(16).padStart(6, '0')
   c.translate(40, 40)
   c.strokeStyle = color
-  c.lineWidth = grade === 'A' ? 5 : 2
   const mark = impactMarks[grade]
   if (mark) {
     const path = new Path2D(mark)
@@ -230,30 +234,28 @@ export function drawWeaponImpact(c: CanvasRenderingContext2D, grade: GunGrade) {
     c.stroke(path)
     return
   }
-  if (rank > 0) {
-    c.beginPath()
-    c.arc(0, 0, Math.min(30, 18 + rank * 2), 0, Math.PI * 2)
-    c.stroke()
-  }
-  if (rank >= WEAPON_GRADES.indexOf('S')) {
-    c.strokeStyle = '#e9d5ff'
-    c.beginPath()
-    c.ellipse(0, 0, 37, 12, -0.5, 0, Math.PI * 2)
-    c.stroke()
-  }
-  for (let i = 0; i < 4 + rank; i++) {
+  // 총탄이 들어온 쪽으로 비스듬히 흩어지는 얇은 파편.
+  for (const [angle, length] of [
+    [-2.65, 17],
+    [2.25, 14],
+    [-1.28, 11],
+    [0.65, 9],
+  ]) {
     c.save()
-    c.rotate((i * Math.PI * 2) / (4 + rank))
+    c.rotate(angle)
     c.fillStyle = color
     c.beginPath()
-    c.moveTo(8, -2)
-    c.lineTo(Math.min(36, 20 + rank * 2), 0)
-    c.lineTo(8, 2)
+    c.moveTo(3, 0)
+    c.lineTo(8, -1.7)
+    c.lineTo(length + rank * 1.6, 0)
+    c.lineTo(8, 1.1)
     c.fill()
     c.restore()
   }
-  c.fillStyle = '#fff'
-  c.beginPath()
-  c.arc(0, 0, 4 + rank, 0, Math.PI * 2)
-  c.fill()
+  const glow = c.createRadialGradient(0, 0, 0, 0, 0, 10 + rank)
+  glow.addColorStop(0, '#fffbe9')
+  glow.addColorStop(0.32, color)
+  glow.addColorStop(1, `${color}00`)
+  c.fillStyle = glow
+  c.fillRect(-18, -18, 36, 36)
 }
