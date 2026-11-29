@@ -1,9 +1,8 @@
 import type { Company } from '@web/api/client'
 import type { CatCode } from '@web/features/raising/store'
 import { useState } from 'react'
-import { CatFilters, DEFAULT_CAT_FILTER, filterCats } from '../idle/CatFilters'
 import { CatPortrait } from '../idle/CatPortrait'
-import { CatRosterGrid } from '../idle/CatRosterGrid'
+import { MissionPartyPicker } from '../idle/MissionPartyPicker'
 import { catDps } from '../idle/party'
 import { SkillBadge } from '../idle/SkillBadge'
 import { replaceStarter, type StageTeam } from '../idle/stageTeam'
@@ -26,22 +25,12 @@ export function StageLobbyTeam({
   onChange: (team: StageTeam) => void
 }) {
   const [editing, setEditing] = useState(false)
-  const [filter, setFilter] = useState({ ...DEFAULT_CAT_FILTER, sort: 'grade' })
+  const [initialPick, setInitialPick] = useState<string>()
   const capacity = Math.min(company.idle?.fieldSlots ?? 0, STAGE_TEAM_MAX)
   const owned = company.idle?.cats ?? []
   const codes = team.companions
   const starter = owned.find((cat) => cat.code === team.starter)
   const companions = codes.flatMap((code) => owned.filter((c) => c.code === code))
-  const visible = editing
-    ? filterCats(
-        owned
-          .filter((cat) => cat.level > 0 && cat.code !== team.starter)
-          .map((cat) => ({ ...cat, fielded: codes.includes(cat.code) })),
-        filter,
-        codes,
-        (code) => catDps(company, code as CatCode),
-      )
-    : []
   return (
     <section className="stage-lobby-team" data-testid="stage-lobby-team" aria-label="출전 고양이">
       <header>
@@ -50,23 +39,15 @@ export function StageLobbyTeam({
       </header>
       <div className="stage-starter">
         <CatPortrait code={starter?.code} grade={starter?.grade} />
-        <label>
-          선발 고양이
-          <select
-            aria-label="선발 고양이"
-            value={team.starter ?? ''}
-            onChange={(event) => onChange(replaceStarter(team, event.target.value || null))}
-          >
-            <option value="">{BOSS_NAME}</option>
-            {owned
-              .filter((cat) => cat.level > 0)
-              .map((cat) => (
-                <option key={cat.code} value={cat.code}>
-                  {cat.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <button
+          type="button"
+          onClick={() => {
+            setInitialPick(team.starter ?? undefined)
+            setEditing(true)
+          }}
+        >
+          선발 · {starter?.name ?? BOSS_NAME}
+        </button>
         {starter?.skills.map((s) => (
           <SkillBadge key={s.code} skill={s.code} size={20} label={s.name} />
         ))}
@@ -93,39 +74,27 @@ export function StageLobbyTeam({
           type="button"
           className="stage-edit-team"
           aria-expanded={editing}
-          onClick={() => setEditing(!editing)}
+          onClick={() => {
+            setInitialPick(undefined)
+            setEditing(true)
+          }}
         >
           {editing ? '편성 완료' : '스테이지 출전 편성'}
         </button>
       )}
       {editing && (
-        <div className="stage-team-editor">
-          <CatFilters value={filter} onChange={setFilter} count={visible.length} />
-          <p>
-            추가 출전 동료 {codes.length}/{capacity} ·{' '}
-            {codes.length >= capacity
-              ? '교체하려면 출전 중인 고양이를 먼저 빼세요.'
-              : '카드를 눌러 추가하거나 빼세요.'}
-          </p>
-          {visible.length ? (
-            <CatRosterGrid
-              readable
-              cats={visible}
-              picked={null}
-              disabledCat={(cat) => !cat.fielded && codes.length >= capacity}
-              onPick={(code) =>
-                onChange({
-                  ...team,
-                  companions: codes.includes(code)
-                    ? codes.filter((current) => current !== code)
-                    : [...codes, code],
-                })
-              }
-            />
-          ) : (
-            <p className="roster-no-results">조건에 맞는 고양이가 없어요.</p>
-          )}
-        </div>
+        <MissionPartyPicker
+          title="스테이지 출전 편성"
+          company={company}
+          party={codes}
+          capacity={capacity}
+          starter={team.starter}
+          initialPick={initialPick}
+          onStarter={(code) => onChange(replaceStarter(team, code))}
+          onChange={(companions) => onChange({ ...team, companions })}
+          power={(code) => catDps(company, code)}
+          onClose={() => setEditing(false)}
+        />
       )}
     </section>
   )

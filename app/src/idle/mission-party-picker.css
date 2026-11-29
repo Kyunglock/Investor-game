@@ -1,0 +1,53 @@
+.mission-picker[open] {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 540px);
+  max-width: 100vw;
+  height: min(90dvh, 800px);
+  max-height: 100dvh;
+  padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  border: 2px solid #d8ba7c;
+  border-radius: 18px 18px 0 0;
+  background: #fff5d9;
+  color: #493422;
+}
+.mission-picker::backdrop {
+  background: #18132088;
+}
+.mission-picker > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mission-picker h2 {
+  font-size: 18px;
+  font-weight: 800;
+}
+.mission-picker .loadout-team {
+  position: static;
+}
+.mission-picker .idle-cat-field-row small {
+  text-align: center;
+  font-size: 10px;
+}
+.mission-picker .idle-cat.owned {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mission-picker .idle-cat-info {
+  flex: 1;
+}
+.mission-picker .mission-inventory {
+  overflow-y: auto;
+  min-height: 100px;
+  padding: 4px;
+}
+.mission-picker .loadout-hint {
+  min-height: 0;
+}
