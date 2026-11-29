@@ -270,7 +270,7 @@ try {
       await expect(skill).toContainText('운석이 떨어져')
       await expect(skill).toContainText('운석 → 대운석 → 유성우')
       await expect(skills.getByTestId('cat-skill-next')).toHaveText(
-        '고양이 Lv.2에 스킬 Lv.2 · 앞으로 1레벨',
+        '고양이 +1에 스킬 Lv.2 · 앞으로 1번 더 뽑기',
       )
       // 고양이 상세 보기 (668번): 목록은 가려지고, 스킬 목록으로 돌아가 다른 고양이를 누른다.
       await expect(skills.getByTestId('skill-cat-detail')).toHaveAttribute('data-code', 'sky')

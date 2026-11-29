@@ -12,7 +12,7 @@ export type TenCard = {
   /** 등급·레벨 띠 */
   badge: string
   name: string
-  /** NEW! / 합성 재료 +1 / 레벨 업 */
+  /** NEW! / 합성 재료 +1 / 고양이 +1 */
   note: string
   isNew: boolean
   color: string

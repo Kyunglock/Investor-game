@@ -2,6 +2,7 @@ import type { Company } from '@web/api/client'
 import type { CatCode } from '@web/features/raising/store'
 import type { PointerEventHandler, ReactNode } from 'react'
 import { CatPortrait as Portrait } from './CatPortrait'
+import { plusLabel } from './catPlus'
 import { SkillBadge } from './SkillBadge'
 import { skillNames } from './skills'
 
@@ -60,7 +61,7 @@ export function CatRosterGrid({
               aria-pressed={readable ? c.fielded : picked === c.code}
               aria-label={
                 c.level > 0
-                  ? `${c.grade} 등급 ${c.name} 레벨 ${c.level}${c.fielded ? ' 출전 중' : ''} · ${skillLabel(c)}`
+                  ? `${c.grade} 등급 ${c.name} ${plusLabel(c.level)}${c.fielded ? ' 출전 중' : ''} · ${skillLabel(c)}`
                   : `${c.grade} 등급 ${c.name} 아직 없음 · ${skillLabel(c)}`
               }
               onPointerDown={c.level < 1 || c.fielded ? undefined : down?.(c.code)}
@@ -89,7 +90,7 @@ export function CatRosterGrid({
               >
                 {c.grade}
               </em>
-              {c.level > 0 && <i>Lv.{c.level}</i>}
+              {c.level > 0 && <i>{plusLabel(c.level)}</i>}
               {readable && <b className="roster-cat-name">{c.name}</b>}
             </button>
           </li>

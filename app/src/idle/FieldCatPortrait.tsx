@@ -1,5 +1,6 @@
 import type { Company } from '@web/api/client'
 import { CatPortrait } from './CatPortrait'
+import { plusLabel } from './catPlus'
 import { SkillBadge } from './SkillBadge'
 
 type Cat = NonNullable<Company['idle']>['cats'][number]
@@ -22,7 +23,7 @@ export function FieldCatPortrait({ cat }: { cat: Cat }) {
       )}
       <em className={`idle-cat-grade idle-cat-grade-tag is-${cat.grade}`}>{cat.grade}</em>
       <i className="idle-cat-slot-lv" data-testid="cat-slot-level">
-        Lv.{cat.level}
+        {plusLabel(cat.level)}
       </i>
     </>
   )

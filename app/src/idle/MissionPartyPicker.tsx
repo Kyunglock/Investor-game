@@ -9,6 +9,7 @@ import { BOSS_NAME } from '../mental/armory'
 import { CatFilters, DEFAULT_CAT_FILTER, filterCats } from './CatFilters'
 import { CatPortrait } from './CatPortrait'
 import { CatRosterGrid } from './CatRosterGrid'
+import { plusLabel } from './catPlus'
 import { FieldCatPortrait } from './FieldCatPortrait'
 import { useLoadoutDrag } from './useLoadoutDrag'
 import './mission-party-picker.css'
@@ -164,7 +165,7 @@ export function MissionPartyPicker({
             <div className="idle-cat-info">
               <b>{cat.name}</b>
               <small>
-                {cat.grade} · Lv.{cat.level}
+                {cat.grade} · {plusLabel(cat.level)}
               </small>
             </div>
             {onStarter && cat.code !== starter && (

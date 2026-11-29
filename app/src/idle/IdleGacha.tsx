@@ -12,6 +12,7 @@ import { shinyWeapon, weaponRevealPlan } from '../mental/weaponRevealPlan'
 import { CatPortrait as Portrait } from './CatPortrait'
 import { type CatDraw, CatReveal } from './CatReveal'
 import { bestDraw, catRevealPlan, holdsReveal, shinyCat } from './catGrade'
+import { plusLabel } from './catPlus'
 import { GachaShowcase } from './GachaShowcase'
 import { RewardPlacement } from './RewardPlacement'
 import { ShopIcon } from './ShopIcon'
@@ -161,7 +162,7 @@ export function IdleGacha({
       },
       () => setGunReveal(null),
     )
-  // 10회 연속 (517·639번): 한 번에 tenCount마리. 같은 고양이가 또 나오면 차례로 레벨이 오른다.
+  // 10회 연속 (517·639번): 한 번에 tenCount마리. 같은 고양이가 또 나오면 차례로 +n이 오른다 (725번).
   const drawTenCats = () =>
     once(
       canTen,
@@ -188,9 +189,9 @@ export function IdleGacha({
               key: `${i}-${d.code}`,
               art: <Portrait code={d.code} grade={d.grade} />,
               starlight: d.grade === 'S' || d.grade === 'SS',
-              badge: `${d.grade} 등급 · Lv.${d.level}`,
+              badge: `${d.grade} 등급 · ${plusLabel(d.level)}`,
               name: info?.name ?? d.code,
-              note: d.isNew ? 'NEW!' : '레벨 업',
+              note: d.isNew ? 'NEW!' : '+1',
               isNew: d.isNew,
               color: plan.color,
               power: plan.power,
@@ -258,7 +259,7 @@ export function IdleGacha({
   const resultNote = drawn
     ? drawn.isNew
       ? `${drawn.cat.grade} 등급 ${drawn.cat.name} 합류!${drawn.cat.skills.length > 0 ? ` 고유 스킬 ${skillNames(drawn.cat)}` : ''}`
-      : `${drawn.cat.name} Lv.${drawn.cat.level} · 화력 ${drawn.cat.damagePercent}%${drawn.cat.skills.length > 0 ? ` · ${skillNames(drawn.cat)} Lv.${drawn.cat.skillLevel}` : ''}`
+      : `${drawn.cat.name} ${plusLabel(drawn.cat.level)} · 화력 ${drawn.cat.damagePercent}%${drawn.cat.skills.length > 0 ? ` · ${skillNames(drawn.cat)} Lv.${drawn.cat.skillLevel}` : ''}`
     : null
   return (
     <>

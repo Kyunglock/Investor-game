@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { haptic } from '../fx/haptics'
 import { sfx } from '../fx/sound'
 import { CatPortrait } from './CatPortrait'
+import { plusLabel } from './catPlus'
 import { MissionPartyPicker } from './MissionPartyPicker'
 import { catDps, type Matchup, type PartyMode, partyDps, recommendParty } from './party'
 import { scoreText, VAULT_SIM, type Vault } from './vaultBattle'
@@ -86,7 +87,7 @@ export function VaultParty({
                     <CatPortrait code={cat.code as CatCode} grade={cat.grade} />
                     <b>{cat.name}</b>
                     <small>
-                      {cat.grade} · Lv.{cat.level}
+                      {cat.grade} · {plusLabel(cat.level)}
                     </small>
                   </>
                 ) : (

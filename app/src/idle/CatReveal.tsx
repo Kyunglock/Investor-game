@@ -7,6 +7,7 @@ import { sfx } from '../fx/sound'
 import { JackpotFx, REVEAL_HOLD_MS } from '../mental/JackpotFx'
 import { CatPortrait, catTrait } from './CatPortrait'
 import { catRevealPlan, holdsReveal, shinyCat } from './catGrade'
+import { plusLabel } from './catPlus'
 import { DrawAgain, type RepeatDraw } from './DrawAgain'
 import { SkillBadge } from './SkillBadge'
 import { skillNames } from './skills'
@@ -170,7 +171,7 @@ export function CatReveal({
               aria-live="polite"
             >
               <p className="weapon-reveal-new">
-                {result.isNew ? 'NEW! 새 고양이' : `레벨 업! Lv.${result.cat.level}`}
+                {result.isNew ? 'NEW! 새 고양이' : `+1 (합계 ${plusLabel(result.cat.level)})`}
               </p>
               <span className="weapon-reveal-grade" data-testid="cat-drawn-grade">
                 {result.cat.grade} 등급
@@ -208,7 +209,7 @@ export function CatReveal({
                   <>
                     <br />
                     {result.cat.skillNextLevel > 0
-                      ? `고양이 Lv.${result.cat.skillNextLevel}이 되면 스킬이 Lv.${result.cat.skillLevel + 1}로 올라요`
+                      ? `고양이가 ${plusLabel(result.cat.skillNextLevel)}가 되면 스킬이 Lv.${result.cat.skillLevel + 1}로 올라요`
                       : '스킬이 최고 레벨이에요'}
                   </>
                 )}

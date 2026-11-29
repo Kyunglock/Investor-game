@@ -6,6 +6,7 @@ import { useModalBack } from '../app/useModalBack'
 import { sfx } from '../fx/sound'
 import { DEFAULT_WEAPON, heroOf } from '../mental/hero'
 import { CatPortrait, catTrait } from './CatPortrait'
+import { plusLabel } from './catPlus'
 import { SkillBadge } from './SkillBadge'
 import { SKILLS } from './skills'
 import './cat-info.css'
@@ -80,7 +81,7 @@ export function CatInfoCard({
               <em className={`cat-info-grade is-${cat?.grade ?? 'boss'}`}>
                 {cat ? cat.grade : '사장'}
               </em>{' '}
-              {cat?.name ?? hero.name} {cat && <small>Lv.{cat.level}</small>}
+              {cat?.name ?? hero.name} {cat && <small>{plusLabel(cat.level)}</small>}
             </b>
             <small>
               {cat
@@ -115,7 +116,7 @@ export function CatInfoCard({
               ))}
               <p className="cat-info-next">
                 {cat.skillNextLevel > 0
-                  ? `고양이 Lv.${cat.skillNextLevel}에 스킬 Lv.${cat.skillLevel + 1}`
+                  ? `고양이 ${plusLabel(cat.skillNextLevel)}에 스킬 Lv.${cat.skillLevel + 1}`
                   : '스킬 최고 레벨이에요'}
               </p>
             </>

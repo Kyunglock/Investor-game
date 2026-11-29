@@ -6,6 +6,7 @@ import { CatPortrait, catTrait } from './CatPortrait'
 import { CatRosterGrid } from './CatRosterGrid'
 import { CompanionSkills } from './CompanionSkills'
 import { sortCats } from './catGrade'
+import { plusLabel } from './catPlus'
 
 /**
  * 스킬 탭: 고양이의 고유 스킬을 본다. 스테이지 카드의 설명과 목록은 없앴다 (674번): 카드는 스테이지에서 고를 때 설명이 나온다. 고양이
@@ -56,7 +57,7 @@ export function IdleSkills({
               <b>{cat.name}</b>
               <span className="skill-cat-chips">
                 <i>{cat.grade}등급</i>
-                <i>{cat.level > 0 ? `Lv.${cat.level}` : '미보유'}</i>
+                <i>{cat.level > 0 ? plusLabel(cat.level) : '미보유'}</i>
                 {cat.fielded && <i className="is-fielded">출전 중</i>}
               </span>
               <p>

@@ -13,6 +13,7 @@ import { catTrait, CatPortrait as Portrait } from './CatPortrait'
 import { CatRosterGrid } from './CatRosterGrid'
 import { CompanionSkills } from './CompanionSkills'
 import { sortCats } from './catGrade'
+import { plusLabel } from './catPlus'
 import { FieldCatPortrait } from './FieldCatPortrait'
 import { fieldSteps, recommendParty } from './party'
 import { bossSeat, fieldSeats, seatCount } from './seats'
@@ -421,7 +422,8 @@ export function IdleCats({
                   {cat.grade}
                 </i>
               )}{' '}
-              {cat ? cat.name : hero.name} {cat && !onSkills && <small>Lv.{cat.level}</small>}
+              {cat ? cat.name : hero.name}{' '}
+              {cat && !onSkills && <small>{plusLabel(cat.level)}</small>}
             </b>
             {!onSkills && (
               <small>
