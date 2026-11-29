@@ -15,15 +15,17 @@ export const GRADE_FIRE: Record<GunGrade, FireStyle> = {
   B: { ...FIRE_STYLES.smg, length: 1.5, width: 1.3, flash: 1.3, sparks: 3, trailMs: 28 },
   A: { ...FIRE_STYLES.shotgun, length: 1.35, width: 1.4, flash: 1.2 },
   S: { ...FIRE_STYLES.rifle, length: 1.6, width: 1.3, flash: 1.3, sparks: 3, trailMs: 12 },
-  SS: { ...FIRE_STYLES.rifle, length: 1.65, width: 1.3, flash: 1.3, sparks: 3, trailMs: 12 },
-  SSS: { ...FIRE_STYLES.rifle, length: 1.7, width: 1.35, flash: 1.4, sparks: 3, trailMs: 12 },
-  SR: { ...FIRE_STYLES.rifle, length: 1.75, width: 1.4, flash: 1.4, sparks: 4, trailMs: 12 },
-  UR: { ...FIRE_STYLES.rifle, length: 1.8, width: 1.4, flash: 1.5, sparks: 4, trailMs: 12 },
-  LR: { ...FIRE_STYLES.rifle, length: 1.85, width: 1.45, flash: 1.5, sparks: 4, trailMs: 12 },
+  SS: FIRE_STYLES.crescent,
+  SSS: FIRE_STYLES.coil,
+  SR: FIRE_STYLES.hammer,
+  UR: FIRE_STYLES.lens,
+  LR: FIRE_STYLES.harpoon,
 }
 
 export function gradeTint(grade: GunGrade) {
-  return Number.parseInt(GUN_GRADE_COLOR[grade].slice(1), 16)
+  return WEAPON_GRADES.indexOf(grade) > WEAPON_GRADES.indexOf('S')
+    ? GRADE_FIRE[grade].tint
+    : Number.parseInt(GUN_GRADE_COLOR[grade].slice(1), 16)
 }
 
 /** 탄 그림의 크기: 가로는 충돌 계산의 BULLET_W(32)와 같고, 세로는 등급마다 다른 모양이 들어가게 16이다 (512번). */
@@ -34,11 +36,9 @@ export const sparkles = (grade: GunGrade) => GUN_GRADES.indexOf(grade) >= GUN_GR
 
 /**
  * 등급마다 탄의 생김새가 다르다 (512번). 머리는 오른쪽(+x) (26, 8) 언저리, 꼬리는 왼쪽이다. frame은 두 장을 번갈아 보여 살아 움직이게 한다.
- * F 납작한 쇠구슬 · E 가는 바늘 · D 물방울 구슬 · C 쌍둥이 볼트 · B 화살촉 · A 불덩이 · S 레이저 · SS 마름모 창 · SSS 고리 두른 별 ·
- * SR 도는 표창 · UR 플라스마 물결 · LR 금빛 혜성.
  */
 export function drawWeaponBullet(c: CanvasRenderingContext2D, grade: GunGrade, frame: number) {
-  const color = GUN_GRADE_COLOR[grade]
+  const color = '#' + gradeTint(grade).toString(16).padStart(6, '0')
   const y = BULLET_ART.h / 2
   const bar = (x: number, top: number, w: number, h: number, fill: string | CanvasGradient) => {
     c.fillStyle = fill
@@ -62,16 +62,6 @@ export function drawWeaponBullet(c: CanvasRenderingContext2D, grade: GunGrade, f
     c.arc(x, y, r, 0, Math.PI * 2)
     c.fill()
   }
-  const star = (x: number, points: number, outer: number, inner: number, turn: number, cy = y) => {
-    c.beginPath()
-    for (let i = 0; i < points * 2; i++) {
-      const a = turn + (i * Math.PI) / points
-      const r = i % 2 ? inner : outer
-      c.lineTo(x + Math.cos(a) * r, cy + Math.sin(a) * r)
-    }
-    c.closePath()
-    c.fill()
-  }
   const outline = (width = 0.8, stroke = '#ffffffdd') => {
     c.strokeStyle = stroke
     c.lineWidth = width
@@ -79,14 +69,15 @@ export function drawWeaponBullet(c: CanvasRenderingContext2D, grade: GunGrade, f
   }
   switch (grade) {
     case 'F': {
-      // 쇠구슬: 꼬리 없이 작고 납작하다.
-      bar(18 + frame, y - 0.8, 6, 1.6, fade(18, 24, '88'))
-      orb(26, 2.6, '#475569')
+      // 짧은 예광탄의 밝은 심과 짙은 외곽선.
+      bar(4 + frame, y - 2.2, 22, 4.4, fade(4, 24))
+      bar(18, y - 3.5, 12, 7, '#43566b')
+      bar(18, y - 2.1, 11, 4.2, '#ffe7b4')
       break
     }
     case 'E': {
       // 바늘: 가늘고 길며 끝이 뾰족하다.
-      bar(4 + frame * 2, y - 0.6, 18, 1.2, fade(4, 22))
+      bar(4 + frame * 2, y - 1.6, 20, 3.2, fade(4, 22))
       c.fillStyle = color
       c.beginPath()
       c.moveTo(30, y)
@@ -101,9 +92,9 @@ export function drawWeaponBullet(c: CanvasRenderingContext2D, grade: GunGrade, f
     case 'D': {
       // 물방울 구슬: 둥근 핵에 흰 반사광.
       bar(frame ? 4 : 2, y - 1.5, 22, 3, fade(2, 24, 'bb'))
-      orb(26, 4.3, '#265c9a')
+      orb(26, 5, '#265c9a')
       c.beginPath()
-      c.arc(26, y, 4.3, 0, Math.PI * 2)
+      c.arc(26, y, 5, 0, Math.PI * 2)
       outline()
       bar(10, y - 0.5, 12, 1, '#ffffffbb')
       break
@@ -169,108 +160,76 @@ export function drawWeaponBullet(c: CanvasRenderingContext2D, grade: GunGrade, f
       break
     }
     case 'SS': {
-      // 마름모 창: 빛줄기 끝에 각진 창날.
-      bar(2 + frame * 2, y - 1.3, 22, 2.6, fade(2, 22))
-      bar(8, y - 0.5, 14, 1, '#ffffffcc')
-      c.fillStyle = color
-      c.beginPath()
-      c.moveTo(31, y)
-      c.lineTo(24, y - 5)
-      c.lineTo(17, y)
-      c.lineTo(24, y + 5)
-      c.closePath()
-      c.fill()
-      outline()
-      c.fillStyle = '#ffffff'
-      c.beginPath()
-      c.moveTo(28, y)
-      c.lineTo(24, y - 2.2)
-      c.lineTo(20, y)
-      c.lineTo(24, y + 2.2)
-      c.closePath()
-      c.fill()
+      // A pair of blades carried by a single shot and collision body.
+      for (const side of [-1, 1]) {
+        c.save()
+        c.translate(0, y + side * (frame ? 4.3 : 3.2))
+        c.scale(1, side)
+        c.fillStyle = color
+        c.fill(new Path2D('M4 0 Q18 -8 29 0 Q20 6 12 2 Q21 3 23 0 Q18 -3 4 0Z'))
+        c.restore()
+      }
       break
     }
     case 'SSS': {
-      // 고리 두른 별: 구슬 둘레를 기울어진 고리가 돈다.
-      bar(2, y - 2, 20, 4, fade(2, 22, '99'))
-      orb(24, 4.6, '#6b21a8')
-      c.beginPath()
-      c.ellipse(24, y, 7.2, 2.4, frame ? 0.5 : -0.5, 0, Math.PI * 2)
-      outline(1.1, '#f3e8ff')
-      c.fillStyle = '#ffffff'
-      star(frame ? 9 : 13, 4, 2.2, 0.7, 0)
+      c.strokeStyle = color
+      c.lineWidth = 1.7
+      c.stroke(new Path2D(frame ? 'M1 9L6 5 10 11 15 6 22 8' : 'M1 7L6 11 11 5 16 10 22 8'))
+      c.fillStyle = '#f4fcff'
+      c.fill(new Path2D('M19 5L31 8 19 12 21 8Z'))
       break
     }
     case 'SR': {
-      // 도는 표창: 네 날이 프레임마다 돌아간다.
-      bar(2, y - 1.6, 18, 3.2, fade(2, 20))
-      c.fillStyle = color
-      star(24, 4, 7.4, 2.4, frame ? Math.PI / 4 : 0)
-      outline(0.8)
-      c.fillStyle = '#ffffff'
-      star(24, 4, 3.2, 1.1, frame ? 0 : Math.PI / 4)
+      bar(frame ? 1 : 4, 6, 21, 4, fade(0, 20))
+      bar(18, 1, 11, 14, '#673e34')
+      bar(19, 3, 9, 10, color)
+      bar(18, 1, 11, 2.5, '#ffe8af')
+      bar(18, 12, 11, 2.5, '#ddcbc8')
       break
     }
     case 'UR': {
-      // 플라스마 물결: 두 가닥이 꼬이며 구슬을 끈다.
-      for (const side of [1, -1]) {
-        c.beginPath()
-        for (let x = 2; x <= 22; x += 2) {
-          const wave = Math.sin(x * 0.55 + (frame ? Math.PI / 2 : 0)) * 4 * side
-          c.lineTo(x, y + wave * (x / 22))
-        }
-        c.strokeStyle = side > 0 ? color : '#d9ffe8'
-        c.lineWidth = 1.6
-        c.stroke()
-      }
-      orb(25, 5, '#166534')
-      c.beginPath()
-      c.arc(25, y, 5, 0, Math.PI * 2)
-      outline(1, '#eafff1')
+      bar(0, 5.5, 32, 5, fade(0, 30, 'b0'))
+      bar(frame ? 1 : 0, 7, 31, 2, '#fffbe7')
       break
     }
     case 'LR': {
-      // 금빛 혜성: 굵은 금빛 꼬리, 여덟 갈래 별, 흩날리는 금가루.
-      const tail = c.createLinearGradient(0, 0, 24, 0)
-      tail.addColorStop(0, '#facc1500')
-      tail.addColorStop(0.6, '#fbbf24cc')
-      tail.addColorStop(1, '#fff7c2')
-      c.fillStyle = tail
-      c.beginPath()
-      c.moveTo(25, y - 4.5)
-      c.lineTo(0, y - (frame ? 1.5 : 0.5))
-      c.lineTo(0, y + (frame ? 0.5 : 1.5))
-      c.lineTo(25, y + 4.5)
-      c.closePath()
-      c.fill()
-      c.fillStyle = color
-      star(24, 8, 7.6, 3.4, frame ? Math.PI / 8 : 0)
-      outline(0.8, '#fffbe8')
-      c.fillStyle = '#fffbe8'
-      star(24, 4, 4.4, 1.3, 0)
-      c.fillStyle = '#fff7c2'
-      for (const [x, dy] of frame
-        ? [
-            [6, -5],
-            [13, 5.5],
-          ]
-        : [
-            [9, 5],
-            [15, -5.5],
-          ])
-        star(x, 4, 1.6, 0.5, 0, y + dy)
+      c.strokeStyle = color
+      c.lineWidth = 1.1
+      c.stroke(new Path2D('M0 12Q8 15 11 8Q5 8 3 2Q9 2 12 6Q15 1 20 1Q19 7 14 8Q10 13 21 9'))
+      bar(17, 7.1, 10, 1.8, color)
+      c.fillStyle = '#ffedaf'
+      c.fill(new Path2D('M22 4L32 8 21 12 24 8Z'))
       break
     }
   }
 }
 
+const impactMarks: Partial<Record<GunGrade, string>> = {
+  SS: 'M-20 -21Q0 4 23 17 M-20 20Q4 -1 20 -19',
+  SSS: 'M-22 6L-12 -3 -8 3 0 -6 5 0 13 -6 23 -3 M-8 3L-7 10 -13 14',
+  SR: 'M-5 -14L2 -5 -3 0 7 8 4 17 M-3 0L-13 5 -19 2 M10 -11L16 -20 19 -14Z M13 9L23 11 18 15Z',
+  UR: 'M-30 -4L22 -4 M-18 4L30 4',
+  LR: 'M-10 -17Q6 0 -10 17 M0 -24Q23 0 0 24',
+}
+
 export function drawWeaponImpact(c: CanvasRenderingContext2D, grade: GunGrade) {
   const rank = WEAPON_GRADES.indexOf(grade)
-  const color = GUN_GRADE_COLOR[grade]
+  const color = '#' + gradeTint(grade).toString(16).padStart(6, '0')
   c.translate(40, 40)
   c.strokeStyle = color
   c.lineWidth = grade === 'A' ? 5 : 2
+  const mark = impactMarks[grade]
+  if (mark) {
+    const path = new Path2D(mark)
+    c.lineJoin = 'round'
+    c.lineCap = 'round'
+    c.lineWidth = 4
+    c.stroke(path)
+    c.lineWidth = 1.3
+    c.strokeStyle = '#fffbea'
+    c.stroke(path)
+    return
+  }
   if (rank > 0) {
     c.beginPath()
     c.arc(0, 0, Math.min(30, 18 + rank * 2), 0, Math.PI * 2)

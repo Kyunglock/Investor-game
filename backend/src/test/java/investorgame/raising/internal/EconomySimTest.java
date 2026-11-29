@@ -41,13 +41,7 @@ class EconomySimTest {
   static final String[] GRADES = {"F", "E", "D", "C", "B", "A", "S", "SS", "SSS", "SR", "UR", "LR"};
 
   static String kind(String g) {
-    return switch (g) {
-      case "F", "E" -> "pistol";
-      case "D" -> "revolver";
-      case "C", "B" -> "smg";
-      case "A" -> "shotgun";
-      default -> "rifle";
-    };
+    return P.mental().weaponGrades().get(g).kind();
   }
 
   static int gi(String g) {

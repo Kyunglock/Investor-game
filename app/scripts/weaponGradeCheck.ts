@@ -21,11 +21,11 @@ const kinds = [
   'smg',
   'shotgun',
   'rifle',
-  'rifle',
-  'rifle',
-  'rifle',
-  'rifle',
-  'rifle',
+  'crescent',
+  'coil',
+  'hammer',
+  'lens',
+  'harpoon',
 ]
 const damage = [100, 160, 450, 165, 230, 1980, 1815, 3177, 5560, 9731, 17031, 29805]
 const fire = [260, 234, 510, 80, 64, 560, 360, 360, 360, 360, 360, 360]
@@ -37,11 +37,11 @@ const names = [
   '기관단총',
   '폭발포',
   '성운포',
-  '성운포',
-  '성운포',
-  '성운포',
-  '성운포',
-  '성운포',
+  '초승달 쌍날',
+  '먹구름 코일',
+  '유성 망치포',
+  '월식 렌즈',
+  '고래별 작살포',
 ]
 const weapons = grades.map((grade, i) => ({
   kind: kinds[i],
@@ -84,6 +84,25 @@ try {
         json: {
           ...company,
           invest: null,
+          idle: {
+            wall: 1,
+            hp: 1200,
+            maxHp: 1200,
+            dps: 40,
+            earned: 0,
+            boss: false,
+            circuitSeconds: 0,
+            sequence: 0,
+            upcoming: [],
+            skills: [],
+            fieldSlots: 4,
+            wallDps: 0,
+            power: 1,
+            income: { perSecond: 0, staffPerSecond: 0, bonusPercent: 0 },
+            offline: null,
+            lastDraws: [],
+            cats: [],
+          },
           weapons: owned,
           armory: { mergeCount: 2, lastDraw: null, lastDraws: [] },
         },
@@ -92,10 +111,14 @@ try {
     await page.goto(process.env.APP_URL ?? 'http://127.0.0.1:5186/app/')
     await page.getByTestId('idle-battle').waitFor()
     // 무기는 무기 탭의 사장냥 장비 목록에 등급 높은 순으로 있다 (530·540번).
-    await page.getByRole('button', { name: /^무기/ }).click()
-    await expect(page.getByTestId('cat-weapon').first()).toHaveAttribute('data-grade', 'LR')
+    await page.locator('[data-tutorial-menu=cats]').last().click()
+    await page.getByTestId('cat-gun').click()
+    await expect(page.locator('[data-testid=cat-weapon][data-grade=LR]').first()).toHaveAttribute(
+      'data-grade',
+      'LR',
+    )
     await page.screenshot({ path: resolve(out, `inventory-${grade}.png`) })
-    await page.getByRole('button', { name: '닫기 ✕', exact: true }).click()
+    await page.locator('[data-tutorial-menu=battle]').last().click()
     await expect(page.getByTestId('idle-canvas').locator('canvas')).toBeVisible()
     await page.waitForTimeout(1000)
     await page.screenshot({ path: resolve(out, `battle-${grade}.png`) })
@@ -104,12 +127,14 @@ try {
       const oldCanvas = await page.getByTestId('idle-canvas').locator('canvas').elementHandle()
       assert.ok(oldCanvas)
       const next = grade === 'F' ? 'LR' : 'F'
-      await page.getByRole('button', { name: /^무기/ }).click()
+      await page.locator('[data-tutorial-menu=cats]').last().click()
+      await page.getByTestId('cat-gun').click()
       await page.locator(`[data-testid="cat-weapon"][data-grade="${next}"]`).first().click()
-      await expect(page.getByTestId('weapon-now')).toContainText(next)
+      await page.getByTestId('gear-equip').click()
+      await expect(page.getByTestId('cat-gun')).toContainText(next)
       await expect.poll(() => oldCanvas.evaluate((canvas) => canvas.isConnected)).toBe(false)
       await expect(page.getByTestId('idle-canvas').locator('canvas')).toHaveCount(1)
-      await page.getByRole('button', { name: '닫기 ✕', exact: true }).click()
+      await page.locator('[data-tutorial-menu=battle]').last().click()
       await expect(page.getByTestId('idle-canvas').locator('canvas')).toBeVisible()
       await page.screenshot({ path: resolve(out, `equip-${grade}-to-${next}.png`) })
     }

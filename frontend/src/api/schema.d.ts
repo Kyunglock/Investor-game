@@ -1538,7 +1538,7 @@ export interface components {
             /** @description 가진 무기 (decisions.md 346번). 수치는 등급을 더한 최종값으로 한 판의 바탕 수치다. 처음엔 일반 권총 하나 */
             weapons?: {
                 /** @enum {string} */
-                kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle";
+                kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle" | "crescent" | "coil" | "hammer" | "lens" | "harpoon";
                 name: string;
                 /** @enum {string} */
                 grade: "F" | "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSS" | "SR" | "UR" | "LR";
@@ -1941,7 +1941,7 @@ export interface components {
                     /** @description 든 무기. 없으면 null(기본 권총을 쏜다) */
                     weapon: {
                         /** @enum {string} */
-                        kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle";
+                        kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle" | "crescent" | "coil" | "hammer" | "lens" | "harpoon";
                         /** @enum {string} */
                         grade: "F" | "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSS" | "SR" | "UR" | "LR";
                     } | null;
@@ -2012,7 +2012,7 @@ export interface components {
                 /** @description 마지막으로 뽑은 무기. 뽑은 적이 없으면 null */
                 lastDraw: {
                     /** @enum {string} */
-                    kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle";
+                    kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle" | "crescent" | "coil" | "hammer" | "lens" | "harpoon";
                     name: string;
                     /** @enum {string} */
                     grade: "F" | "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSS" | "SR" | "UR" | "LR";
@@ -2023,7 +2023,7 @@ export interface components {
                 /** @description 마지막 뽑기(한 번 또는 10연속, 517번)에서 나온 무기, 나온 차례대로. 같은 무기가 두 번 나오면 두 번째는 isNew가 거짓 */
                 lastDraws: {
                     /** @enum {string} */
-                    kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle";
+                    kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle" | "crescent" | "coil" | "hammer" | "lens" | "harpoon";
                     name: string;
                     /** @enum {string} */
                     grade: "F" | "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSS" | "SR" | "UR" | "LR";
@@ -2332,7 +2332,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    kind?: "pistol" | "revolver" | "smg" | "shotgun" | "rifle";
+                    kind?: "pistol" | "revolver" | "smg" | "shotgun" | "rifle" | "crescent" | "coil" | "hammer" | "lens" | "harpoon";
                     /** @enum {string} */
                     grade?: "F" | "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSS" | "SR" | "UR" | "LR";
                 };
@@ -2844,7 +2844,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle";
+                    kind: "pistol" | "revolver" | "smg" | "shotgun" | "rifle" | "crescent" | "coil" | "hammer" | "lens" | "harpoon";
                     /** @enum {string} */
                     grade: "F" | "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSS" | "SR" | "UR";
                 };
@@ -3070,7 +3070,7 @@ export interface operations {
                     /** @enum {string} */
                     code: "sky" | "mint" | "lilac" | "sunset" | "night" | "snow" | "caramel" | "mocha" | "peach" | "silver" | "panda" | "biscuit" | "ocean" | "lemon" | "cocoa" | "rose" | "tiger" | "cloud" | "star" | "siam" | "tilt" | "russet" | "sage" | "apricot" | "plum" | "patch" | "drowsy" | "coral" | "truffle" | "frost" | "butter" | "terra" | "wisteria" | "odd" | "pistachio" | "sand" | "blush" | "petrol" | "oat" | "ruby" | "abyss" | "dune" | "veil" | "flora" | "aurora";
                     /** @enum {string} */
-                    kind?: "pistol" | "revolver" | "smg" | "shotgun" | "rifle";
+                    kind?: "pistol" | "revolver" | "smg" | "shotgun" | "rifle" | "crescent" | "coil" | "hammer" | "lens" | "harpoon";
                     /** @enum {string} */
                     grade?: "F" | "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSS" | "SR" | "UR" | "LR";
                 };

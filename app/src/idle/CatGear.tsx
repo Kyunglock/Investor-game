@@ -90,7 +90,7 @@ export function CatGear({
     await useRaisingStore.getState().mergeWeapon(w.kind, w.grade as MergeGrade)
     const state = useRaisingStore.getState()
     const up = nextGrade(w.grade)
-    const made = state.company?.weapons?.find((x) => x.grade === up && x.kind === w.kind)
+    const made = state.company?.weapons?.find((x) => x.grade === up)
     if (mounted.current && !state.error && made) setMerged({ id: Date.now(), weapon: made })
   }
 

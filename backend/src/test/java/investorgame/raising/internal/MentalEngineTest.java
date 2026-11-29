@@ -268,10 +268,18 @@ class MentalEngineTest {
     for (String grade : List.of("S", "SS", "SSS", "SR", "UR", "LR")) {
       CompanyState c = company(4);
       CompanyState.Weapon weapon = new CompanyState.Weapon("rifle", grade);
+      weapon.count = 4;
       c.weapons.add(weapon);
+      c.idle = new CompanyState.Idle();
+      var equipped = new CompanyState.Weapon("rifle", grade);
+      c.idle.catWeapons.put("night", equipped);
       ENGINE.mental.adopt(c);
+      assertThat(weapon.count).isEqualTo(4);
+      assertThat(equipped.kind).isEqualTo(weapon.kind);
+      assertThat(ENGINE.mental.adopt(c)).isFalse();
       assertThat(c.weapons).contains(weapon);
-      ENGINE.mental.equip(c, "rifle", grade);
+      assertThat(weapon.kind).isEqualTo(PROPERTIES.mental().weaponGrades().get(grade).kind());
+      ENGINE.mental.equip(c, weapon.kind, grade);
       assertThat(c.weapon).isSameAs(weapon);
       assertThat(ENGINE.mental.weaponViews(c))
           .anySatisfy(
@@ -316,7 +324,7 @@ class MentalEngineTest {
       assertThat(c.weapon.grade).isEqualTo(next);
       assertThat(c.weapon.kind).isEqualTo(PROPERTIES.mental().weaponGrades().get(next).kind());
     }
-    assertThatThrownBy(() -> ENGINE.mental.mergeWeapon(c, "rifle", "LR"))
+    assertThatThrownBy(() -> ENGINE.mental.mergeWeapon(c, "harpoon", "LR"))
         .isInstanceOf(InvalidRequestException.class);
     assertThatThrownBy(() -> ENGINE.mental.equip(c, "pistol", "S"))
         .isInstanceOf(InvalidRequestException.class);
@@ -354,7 +362,7 @@ class MentalEngineTest {
     c.weapons.getFirst().grade = "LR";
     c.weapons.getFirst().kind = "rifle";
     c.weapons.getFirst().count = need;
-    assertThatThrownBy(() -> ENGINE.mental.mergeWeapon(c, "rifle", "LR"))
+    assertThatThrownBy(() -> ENGINE.mental.mergeWeapon(c, "harpoon", "LR"))
         .as("가장 높은 등급은 못 합친다")
         .isInstanceOf(InvalidRequestException.class);
   }

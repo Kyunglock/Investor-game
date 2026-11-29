@@ -59,6 +59,29 @@ class MentalEngine {
 
   /** 무기가 없는 회사에 일반 권총 하나를 주고 들게 한다 (346번). 줬으면 true. */
   boolean initWeapons(CompanyState c) {
+    boolean migrated = migrateWeapon(c.weapon) | migrateWeapon(c.lastWeaponDraw);
+    if (c.weapons != null) {
+      for (var weapon : c.weapons) migrated |= migrateWeapon(weapon);
+    }
+    if (c.idle != null && c.idle.catWeapons != null) {
+      for (var weapon : c.idle.catWeapons.values()) migrated |= migrateWeapon(weapon);
+    }
+    if (c.lastWeaponDraws != null) {
+      for (var draw : c.lastWeaponDraws) {
+        if (legacyRifle(draw.kind, draw.grade)) {
+          draw.kind = kindOf(draw.grade);
+          migrated = true;
+        }
+      }
+    }
+    if (c.lastPass != null) {
+      for (var reward : c.lastPass) {
+        if (legacyRifle(reward.weaponKind, reward.weaponGrade)) {
+          reward.weaponKind = kindOf(reward.weaponGrade);
+          migrated = true;
+        }
+      }
+    }
     // 출시 전 무기 저장은 변환하지 않고 초기화한다. 회사의 나머지 진행은 보존한다.
     if (needsWeaponReset(c)) {
       c.weapons = null;
@@ -72,7 +95,7 @@ class MentalEngine {
     }
     // 사장냥이 무기를 뺀 회사 (585번)는 빈손 그대로 둔다.
     if (c.weapons != null && !c.weapons.isEmpty() && (c.weapon != null || c.weaponOff)) {
-      return false;
+      return migrated;
     }
     if (c.weapons == null || c.weapons.isEmpty()) {
       c.weapons =
@@ -80,6 +103,18 @@ class MentalEngine {
     }
     c.weapon = c.weapons.getFirst();
     c.weaponOff = false;
+    return true;
+  }
+
+  private boolean legacyRifle(String kind, String grade) {
+    return "rifle".equals(kind)
+        && grade != null
+        && WEAPON_GRADES.indexOf(grade) > WEAPON_GRADES.indexOf("S");
+  }
+
+  private boolean migrateWeapon(CompanyState.Weapon weapon) {
+    if (weapon == null || !legacyRifle(weapon.kind, weapon.grade)) return false;
+    weapon.kind = kindOf(weapon.grade);
     return true;
   }
 

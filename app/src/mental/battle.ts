@@ -823,6 +823,7 @@ class BattleScene extends Phaser.Scene {
   private enemies!: Phaser.Physics.Arcade.Group
   private boom!: Record<UnitKind, Phaser.GameObjects.Particles.ParticleEmitter>
   /** 총 손맛: 탄 꼬리, 맞는 자리의 불꽃, 총구 화염 풀. */
+  private shotLines!: Phaser.GameObjects.Graphics
   private trail!: Phaser.GameObjects.Particles.ParticleEmitter
   private twinkle!: Phaser.GameObjects.Particles.ParticleEmitter
   private hitSpark!: Phaser.GameObjects.Particles.ParticleEmitter
@@ -1204,7 +1205,7 @@ class BattleScene extends Phaser.Scene {
       const [vx, vy] = [bullet.body.velocity.x, bullet.body.velocity.y]
       const angle = Math.atan2(vy, vx)
       const [bx, by] = [bullet.x, bullet.y]
-      if (!this.isVaultGuardian(enemy)) this.impact(bx, by, bullet.power, bullet.grade)
+      if (!this.isVaultGuardian(enemy)) this.impact(bx, by, bullet.power, bullet.grade, angle)
       // 무기마다 다른 효과 (376번): 소총은 뚫고 지나가고, 리볼버는 치명타, 기관단총은 맞은 적을 느리게 한다.
       bullet.hitList.push(enemy)
       // 매도벽은 뚫고 지나가지 못한다 (457번): 소총도 벽 칸에서 멈춘다.
@@ -1274,6 +1275,7 @@ class BattleScene extends Phaser.Scene {
         .setDepth(6)
     }
     this.boom = boom
+    this.shotLines = this.add.graphics().setDepth(6.4)
     this.trail = this.add
       .particles(0, 0, 'trail', {
         lifespan: 150,
@@ -5894,7 +5896,7 @@ class BattleScene extends Phaser.Scene {
   }
 
   /** 명중 폭발: 재사용 풀로 섬광과 충격파를 함께 펼친다. */
-  private impact(x: number, y: number, power: number, grade: Weapon['grade']) {
+  private impact(x: number, y: number, power: number, grade: Weapon['grade'], angle: number) {
     const effect = this.impacts[this.impactIndex++ % this.impacts.length]
     this.tweens.killTweensOf(effect)
     // 명중 모양도 그 탄의 등급 것이다 (512번).
@@ -5904,7 +5906,7 @@ class BattleScene extends Phaser.Scene {
       .setPosition(x, y)
       .setScale(size * 0.3)
       .setAlpha(1)
-      .setRotation(Math.random() * Math.PI)
+      .setRotation(angle)
       .setVisible(true)
     this.hitSpark.explode(this.fx(3 + Math.min(power, 5)), x, y)
     this.tweens.add({
@@ -6542,6 +6544,7 @@ class BattleScene extends Phaser.Scene {
         )
       }
     }
+    this.shotLines.clear()
     for (const child of this.bullets.getChildren()) {
       const b = child as Bullet
       if (!b.active) {
@@ -6551,6 +6554,9 @@ class BattleScene extends Phaser.Scene {
       if (time > b.life || (b.x - b.fromX) ** 2 + (b.y - b.fromY) ** 2 > b.range * b.range) {
         b.disableBody(true, true)
         continue
+      }
+      if (b.kind === 'lens') {
+        this.shotLines.lineStyle(2, 0xfff2c6, 0.82).lineBetween(b.fromX, b.fromY, b.x, b.y)
       }
       const look = (Math.floor(time / 70) % 2) as 0 | 1
       if (look !== b.look) {

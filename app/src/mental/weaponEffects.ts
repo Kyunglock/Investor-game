@@ -9,6 +9,11 @@ export interface WeaponEffect {
 }
 
 export const WEAPON_EFFECTS: Record<WeaponKind, WeaponEffect> = {
+  crescent: { name: '교차 참격', desc: '교차하는 두 초승달이 X자 자국을 남긴다' },
+  coil: { name: '전극탄', desc: '전극탄에 푸른 전류가 흐른다' },
+  hammer: { name: '망치탄', desc: '망치탄이 명중한 자리를 깨뜨린다' },
+  lens: { name: '관통 광선', desc: '응축된 빛이 일직선으로 관통한다' },
+  harpoon: { name: '작살 사격', desc: '작살의 꼬리에 고래 지느러미 모양의 물빛이 맺힌다' },
   pistol: { name: '기본', desc: '사거리 끝없이, 재장전 없이 고르게 쏜다' },
   revolver: { name: '치명타', desc: '40% 확률로 세 배 피해 · 여섯 발마다 재장전' },
   smg: { name: '둔화', desc: '맞은 적이 1초 동안 40% 느려진다 · 탄이 흩어지고 멀리 못 간다' },
@@ -34,6 +39,15 @@ export interface WeaponTraits {
   reloadMs: number
   /** 맞은 적을 밀어내는 빠르기(px/s). 0이면 밀지 않는다. 보스·매도벽은 밀리지 않는다. */
   knockback: number
+}
+
+const piercingTraits: WeaponTraits = {
+  strength: '관통·광역 폭발로 적진을 가른다',
+  weakness: '관통은 한 탄당 네 번까지',
+  range: null,
+  magazine: null,
+  reloadMs: 0,
+  knockback: 0,
 }
 
 export const WEAPON_TRAITS: Record<WeaponKind, WeaponTraits> = {
@@ -69,14 +83,12 @@ export const WEAPON_TRAITS: Record<WeaponKind, WeaponTraits> = {
     reloadMs: 0,
     knockback: 520,
   },
-  rifle: {
-    strength: '관통·광역 폭발로 적진을 가른다',
-    weakness: '관통은 한 탄당 네 번까지',
-    range: null,
-    magazine: null,
-    reloadMs: 0,
-    knockback: 0,
-  },
+  rifle: piercingTraits,
+  crescent: piercingTraits,
+  coil: piercingTraits,
+  hammer: piercingTraits,
+  lens: piercingTraits,
+  harpoon: piercingTraits,
 }
 
 /** 리볼버 치명타: 확률과 배율. */
@@ -109,7 +121,7 @@ export function weaponDamage(kind: WeaponKind, damage: number, roll: number, cri
 
 /** 탄 하나가 맞힐 수 있는 적의 수. */
 export function pierceOf(kind: WeaponKind): number {
-  return kind === 'rifle' ? RIFLE_PIERCE : 1
+  return WEAPON_TRAITS[kind] === piercingTraits ? RIFLE_PIERCE : 1
 }
 
 /**
@@ -133,6 +145,18 @@ export interface FireStyle {
   trailMs: number
   /** 쏠 때 화염 둘레로 튀는 불꽃 수(산탄총 부채꼴). */
   sparks: number
+}
+
+const focusedShot: FireStyle = {
+  jitter: 0,
+  length: 2.2,
+  width: 0.75,
+  tint: 0x9ff3ff,
+  flash: 1.2,
+  flashMs: 80,
+  recoil: 1.4,
+  trailMs: 8,
+  sparks: 0,
 }
 
 export const FIRE_STYLES: Record<WeaponKind, FireStyle> = {
@@ -180,17 +204,12 @@ export const FIRE_STYLES: Record<WeaponKind, FireStyle> = {
     trailMs: 32,
     sparks: 7,
   },
-  rifle: {
-    jitter: 0,
-    length: 2.2,
-    width: 0.75,
-    tint: 0x9ff3ff,
-    flash: 1.2,
-    flashMs: 80,
-    recoil: 1.4,
-    trailMs: 8,
-    sparks: 0,
-  },
+  rifle: focusedShot,
+  crescent: { ...focusedShot, length: 1.5, width: 1.5, flash: 1.1, tint: 0xffd263 },
+  coil: { ...focusedShot, length: 1.9, width: 1, flashMs: 58, tint: 0x63d7ff },
+  hammer: { ...focusedShot, length: 1.35, width: 1.8, flash: 1.7, flashMs: 105, tint: 0xff9941 },
+  lens: { ...focusedShot, length: 2.2, width: 0.7, flash: 0.9, tint: 0xfff2c6 },
+  harpoon: { ...focusedShot, length: 1.85, width: 1.4, flash: 1.2, tint: 0x67f4e2 },
 }
 
 /** 쏘는 방향: 흩어지는 무기면 roll(0~1)로 ±jitter 안에서 흔든다. */
@@ -201,6 +220,11 @@ export function aimWithJitter(kind: WeaponKind, base: number, roll: number): num
 
 /** 무기마다 쏘는 방식의 짧은 이름 (#563): 장비·출전 화면에 보인다. */
 export const FIRE_STYLE_NAMES: Record<WeaponKind, string> = {
+  crescent: '갈라지는 쌍날',
+  coil: '번개 꼬리',
+  hammer: '묵직한 단발',
+  lens: '응축된 빛줄기',
+  harpoon: '물빛 잔상',
   pistol: '고른 한 발',
   revolver: '묵직한 한 발',
   smg: '흩뿌리는 연사',

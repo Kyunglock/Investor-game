@@ -549,7 +549,17 @@ export function drawCat(c: Ctx, o: CatLook) {
   c.restore()
 }
 
-export type GunKind = 'pistol' | 'revolver' | 'smg' | 'shotgun' | 'rifle'
+export type GunKind =
+  | 'pistol'
+  | 'revolver'
+  | 'smg'
+  | 'shotgun'
+  | 'rifle'
+  | 'crescent'
+  | 'coil'
+  | 'hammer'
+  | 'lens'
+  | 'harpoon'
 export const GUN_GRADES = [
   'F',
   'E',

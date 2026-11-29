@@ -13,9 +13,9 @@ import {
 } from './weaponEffects'
 
 describe('무기마다 다른 효과 (decisions.md 376번)', () => {
-  it('다섯 무기가 저마다 다른 효과 이름을 가진다', () => {
+  it('열 가지 무기가 저마다 다른 효과 이름을 가진다', () => {
     const names = Object.values(WEAPON_EFFECTS).map((e) => e.name)
-    expect(new Set(names).size).toBe(5)
+    expect(new Set(names).size).toBe(10)
   })
 
   it('리볼버만 치명타가 터진다', () => {
@@ -29,18 +29,19 @@ describe('무기마다 다른 효과 (decisions.md 376번)', () => {
     expect(weaponDamage('revolver', 2, 0.9, 0.5).damage).toBe(2)
   })
 
-  it('소총만 여러 적을 뚫는다', () => {
+  it('성운포와 상위 합성 무기가 여러 적을 뚫는다', () => {
     expect(pierceOf('rifle')).toBe(RIFLE_PIERCE)
+    expect(pierceOf('harpoon')).toBe(RIFLE_PIERCE)
     expect(pierceOf('smg')).toBe(1)
   })
 })
 
 describe('무기마다 쏘는 방식 (#563)', () => {
-  it('다섯 무기의 탄 모양·빛·반동이 모두 다르다', () => {
+  it('열 가지 무기의 탄 모양·빛·반동이 모두 다르다', () => {
     const looks = Object.values(FIRE_STYLES).map(
       (s) => `${s.length}/${s.width}/${s.tint}/${s.recoil}`,
     )
-    expect(new Set(looks).size).toBe(5)
+    expect(new Set(looks).size).toBe(10)
   })
 
   it('기관단총만 흩어지고, 그 폭 안에 든다', () => {
@@ -59,10 +60,11 @@ describe('무기마다 쏘는 방식 (#563)', () => {
 })
 
 describe('무기마다 극명한 강점과 약점 (#587, decisions.md 430번)', () => {
-  it('다섯 무기의 강점·약점이 모두 다르다', () => {
+  it('다섯 전투 유형은 강점·약점이 다르고 상위 합성 무기는 관통형이다', () => {
     const t = Object.values(WEAPON_TRAITS)
     expect(new Set(t.map((x) => x.strength)).size).toBe(5)
     expect(new Set(t.map((x) => x.weakness)).size).toBe(5)
+    expect(WEAPON_TRAITS.lens).toEqual(WEAPON_TRAITS.rifle)
   })
 
   it('기관단총·산탄총만 사거리가 짧고(산탄총이 더 짧다), 리볼버만 재장전, 산탄총만 밀어낸다', () => {

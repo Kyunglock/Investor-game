@@ -3,7 +3,17 @@ import { api, type Company, setSandboxCode } from '../../api/client'
 
 type Status = 'loading' | 'ready' | 'error'
 
-export type WeaponKind = 'pistol' | 'revolver' | 'smg' | 'shotgun' | 'rifle'
+export type WeaponKind =
+  | 'pistol'
+  | 'revolver'
+  | 'smg'
+  | 'shotgun'
+  | 'rifle'
+  | 'crescent'
+  | 'coil'
+  | 'hammer'
+  | 'lens'
+  | 'harpoon'
 export type WeaponGrade = NonNullable<Company['weapons']>[number]['grade']
 export type ActiveCode = NonNullable<NonNullable<Company['idle']>['actives']>[number]['code']
 /** 장착하는 고유 스킬 (decisions.md 587번). 광고 스킬(588번)은 장착하지 않는다. */

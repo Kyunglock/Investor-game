@@ -159,7 +159,7 @@ paths:
             schema:
               type: object
               properties:
-                kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle] }
+                kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle, crescent, coil, hammer, lens, harpoon] }
                 grade: { type: string, enum: [F, E, D, C, B, A, S, SS, SSS, SR, UR, LR] }
       responses:
         '200':
@@ -615,7 +615,7 @@ paths:
               type: object
               required: [kind, grade]
               properties:
-                kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle] }
+                kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle, crescent, coil, hammer, lens, harpoon] }
                 grade: { type: string, enum: [F, E, D, C, B, A, S, SS, SSS, SR, UR] }
       responses:
         '200':
@@ -778,7 +778,7 @@ paths:
               required: [code]
               properties:
                 code: { type: string, enum: [sky, mint, lilac, sunset, night, snow, caramel, mocha, peach, silver, panda, biscuit, ocean, lemon, cocoa, rose, tiger, cloud, star, siam, tilt, russet, sage, apricot, plum, patch, drowsy, coral, truffle, frost, butter, terra, wisteria, odd, pistachio, sand, blush, petrol, oat, ruby, abyss, dune, veil, flora, aurora] }
-                kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle] }
+                kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle, crescent, coil, hammer, lens, harpoon] }
                 grade: { type: string, enum: [F, E, D, C, B, A, S, SS, SSS, SR, UR, LR] }
       responses:
         '200':
@@ -1547,7 +1547,7 @@ components:
             type: object
             required: [kind, name, grade, gradeName, damagePercent, fireMs, power, bulletSpeed, equipped, count]
             properties:
-              kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle] }
+              kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle, crescent, coil, hammer, lens, harpoon] }
               name: { type: string }
               grade: { type: string, enum: [F, E, D, C, B, A, S, SS, SSS, SR, UR, LR] }
               gradeName: { type: string }
@@ -1854,7 +1854,7 @@ components:
                       - type: object
                         required: [kind, grade]
                         properties:
-                          kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle] }
+                          kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle, crescent, coil, hammer, lens, harpoon] }
                           grade: { type: string, enum: [F, E, D, C, B, A, S, SS, SSS, SR, UR, LR] }
                       - type: 'null'
         assaults:
@@ -1909,7 +1909,7 @@ components:
                 - type: object
                   required: [kind, name, grade, gradeName, isNew]
                   properties:
-                    kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle] }
+                    kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle, crescent, coil, hammer, lens, harpoon] }
                     name: { type: string }
                     grade: { type: string, enum: [F, E, D, C, B, A, S, SS, SSS, SR, UR, LR] }
                     gradeName: { type: string }
@@ -1922,7 +1922,7 @@ components:
                 type: object
                 required: [kind, name, grade, gradeName, isNew]
                 properties:
-                  kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle] }
+                  kind: { type: string, enum: [pistol, revolver, smg, shotgun, rifle, crescent, coil, hammer, lens, harpoon] }
                   name: { type: string }
                   grade: { type: string, enum: [F, E, D, C, B, A, S, SS, SSS, SR, UR, LR] }
                   gradeName: { type: string }
