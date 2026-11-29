@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  aimEvery,
-  BUY_PATTERNS,
-  buyAim,
-  buyLaunch,
-  buyPatternPreview,
-  STEP_BEHIND,
-} from './buyPattern'
+import { aimEvery, BUY_PATTERNS, buyAim, buyLaunch, STEP_BEHIND } from './buyPattern'
 
 describe('매수 주문이 날아가는 패턴 (712번)', () => {
   const seq = (n: number) => Array.from({ length: n }, (_, i) => (i + 0.5) / n)
@@ -68,14 +61,6 @@ describe('매수 주문이 날아가는 패턴 (712번)', () => {
   it('양쪽 기둥은 양 끝 두 줄에서 번갈아 뜬다', () => {
     const xs = Array.from({ length: 4 }, (_, i) => Math.round(buyLaunch('pillars', 0, 100, i).x))
     expect(xs).toEqual([18, 82, 18, 82])
-  })
-  it('미리 보기는 패턴마다 그림 안의 열다섯 자리이고 볼 때마다 같다', () => {
-    for (const { code } of BUY_PATTERNS) {
-      const dots = buyPatternPreview(code)
-      expect(dots).toHaveLength(15)
-      expect(dots.every((d) => d.x >= 0 && d.x <= 100 && d.y >= 0 && d.y <= 60)).toBe(true)
-      expect(buyPatternPreview(code)).toEqual(dots)
-    }
   })
   it('물결만 흔들리고, 번갈아 반대쪽으로 흔들린다', () => {
     expect(buyLaunch('even', 0, 100, 0).sway).toBe(0)

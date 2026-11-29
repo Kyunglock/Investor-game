@@ -30,8 +30,8 @@ try {
   const playing = () => status().then((s) => s.musicPlaying)
   assert.equal(await playing(), false)
   await page.mouse.click(195, 300)
-  await expect.poll(async () => (await status()).loaded, { timeout: 15000 }).toBe(12)
-  assert.equal((await status()).total, 12)
+  await expect.poll(async () => (await status()).loaded, { timeout: 15000 }).toBe(13)
+  assert.equal((await status()).total, 13)
   await expect.poll(playing).toBe(true)
   // 낼 때 오류가 없다.
   await page.evaluate(async () => {
@@ -63,7 +63,7 @@ try {
   }
   assert.deepEqual(errors, [])
   console.log(
-    'sound ok: BGM playback, mute persistence, power save, native background and 12 decoded foley samples',
+    'sound ok: BGM playback, mute persistence, power save, native background and 13 decoded foley samples',
   )
 } finally {
   await browser.close()

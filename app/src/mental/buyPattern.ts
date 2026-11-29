@@ -1,8 +1,8 @@
-import { BUY_WALL, buyOrderX } from './buyWall'
+import { buyOrderX } from './buyWall'
 
 /**
- * 매수 주문(매수 티켓)이 날아가는 패턴 (decisions.md 712번): 출전 탭에서 고른다. 어디에서 떠서 어떻게 날아가는지만 다르고 수량·장수는 같다.
- * 고른 패턴은 이 기기에 저장한다(서버는 모른다).
+ * 매수 주문(매수 티켓)이 날아가는 패턴 (decisions.md 712번): 어디에서 떠서 어떻게 날아가는지만 다르고 수량·장수는 같다.
+ * 출전 탭에서 고르던 것은 없앴다 (723번): 전투는 양옆(BUY_PATTERN)만 쓴다.
  */
 export const BUY_PATTERNS = [
   { code: 'sides', name: '양옆', note: '양쪽 끝에서 많이, 가운데는 조금' },
@@ -17,26 +17,8 @@ export const BUY_PATTERNS = [
 ] as const
 export type BuyPattern = (typeof BUY_PATTERNS)[number]['code']
 
-const KEY = 'buy-pattern'
-const known = (code: unknown): code is BuyPattern => BUY_PATTERNS.some((p) => p.code === code)
-
-/** 고른 패턴. 고른 적이 없거나 읽을 수 없으면 전부터 쓰던 양옆이다. */
-export function loadBuyPattern(): BuyPattern {
-  try {
-    const raw = localStorage.getItem(KEY)
-    return known(raw) ? raw : 'sides'
-  } catch {
-    return 'sides'
-  }
-}
-
-export function saveBuyPattern(pattern: BuyPattern) {
-  try {
-    localStorage.setItem(KEY, pattern)
-  } catch {
-    // 저장하지 못해도 이번에는 그대로 쓴다.
-  }
-}
+/** 전투가 쓰는 패턴 (723번): 고르는 탭을 없애 전부터 쓰던 양옆으로 고정한다. */
+export const BUY_PATTERN: BuyPattern = 'sides'
 
 /** 훑기 한 번(왼쪽 끝 → 오른쪽 끝 → 왼쪽 끝)에 드는 장수. */
 const SWEEP_SHOTS = 16
@@ -122,7 +104,7 @@ export function buyLaunch(
 export const AIM_SPEED = 1.6
 
 /**
- * 손을 댄 자리로 쏘기 (718~720번): 화면을 누르고 있는 동안에는 고른 패턴 대신 누른 자리(touchX)에서 주문이 한 장씩 이어서 나간다.
+ * 손을 댄 자리로 쏘기 (718~720번): 화면을 누르고 있는 동안에는 양옆 패턴 대신 누른 자리(touchX)에서 주문이 한 장씩 이어서 나간다.
  * 레인(양 끝 8% 안쪽) 밖으로는 나가지 않는다.
  */
 export function buyAim(touchX: number, left: number, width: number): BuyLaunch {
@@ -136,39 +118,4 @@ export function buyAim(touchX: number, left: number, width: number): BuyLaunch {
  */
 export function aimEvery(period: number, queued: number, volley: number): number {
   return Math.min(1, Math.max(0.04, period / Math.max(1, volley, queued)))
-}
-
-/**
- * 패턴 미리 보기 (출전 탭): 폭 100 · 높이 60의 그림에 주문 열다섯 장의 자리를 찍는다. 다섯 장이 한 번에 뜨고(BUY_WALL.shotsPerSell)
- * 먼저 뜬 것이 위에 있다. 난수는 고정이라 볼 때마다 같은 그림이다.
- */
-export function buyPatternPreview(pattern: BuyPattern): { x: number; y: number }[] {
-  let seed = 7
-  const random = () => {
-    seed = (seed * 16807) % 2147483647
-    return seed / 2147483647
-  }
-  const shots = 15
-  // 한 묶음의 장수: 계단은 여섯 장, 쐐기는 다섯 장이 한 모양을 이루고, 나머지는 한 번에 뜨는 다섯 장이다.
-  const group =
-    pattern === 'stairs'
-      ? COLUMNS
-      : pattern === 'wedge'
-        ? WEDGE.length
-        : pattern === 'pillars'
-          ? 2
-          : BUY_WALL.shotsPerSell
-  const last = Math.floor((shots - 1) / group)
-  // 묶음 사이의 세로 간격: 묶음이 많아도 그림 안에 다 들어가게 줄인다.
-  const gap = Math.min((13 * group) / 3, 46 / Math.max(1, last))
-  const list = Array.from({ length: shots }, (_, i) => buyLaunch(pattern, 0, 100, i, random))
-  // 가장 처진 주문을 바닥에 두고, 덜 처진 주문일수록 위에 그린다(그림의 비율로 줄여서).
-  const most = Math.max(...list.map((shot) => shot.behind))
-  return list.map((shot, i) => {
-    const round = Math.floor(i / group)
-    // 먼저 뜬 묶음일수록 위로 올라가 있다.
-    const y = 52 - (last - round) * gap - (most - shot.behind) * 0.28
-    const x = shot.x + (shot.sway > 0 ? Math.sin((last - round) * 1.6 + shot.phase) * shot.sway : 0)
-    return { x, y: Math.max(4, y) }
-  })
 }
