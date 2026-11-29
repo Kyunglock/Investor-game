@@ -90,6 +90,10 @@ export class BuyWallFx {
     this.hitLeft = 0.28
     if (broken) this.breakLeft = 0.55
   }
+  stepImpact(dt: number) {
+    this.hitLeft = Math.max(0, this.hitLeft - dt)
+    this.breakLeft = Math.max(0, this.breakLeft - dt)
+  }
   fortify() {
     this.fortifyLeft = 5
   }
@@ -192,8 +196,7 @@ export class BuyWallFx {
     dt: number,
     hit: (x: number, fromY: number, toY: number, damage: number, barrage: boolean) => number,
   ) {
-    this.hitLeft = Math.max(0, this.hitLeft - dt)
-    this.breakLeft = Math.max(0, this.breakLeft - dt)
+    this.stepImpact(dt)
     if (this.tossAt < 0) this.gapLeft = Math.max(0, this.gapLeft - dt)
     for (const shot of this.shots) {
       if (!shot.active) continue
@@ -245,7 +248,7 @@ export class BuyWallFx {
       shot.body.setPosition(shot.x, shot.y)
     }
   }
-  draw(wall: BuyWall, left: number, width: number, y: number, reduced: boolean) {
+  draw(wall: BuyWall, left: number, width: number, y: number, reduced: boolean, canRebuild = true) {
     const g = this.ink.clear()
     const cw = width / 6
     const height = (width * CELL_TEX.h) / CELL_TEX.w
@@ -299,7 +302,9 @@ export class BuyWallFx {
     } else {
       this.surface.setVisible(false)
       g.lineStyle(1, 0xe78181, 0.6).strokeRoundedRect(left, y - 30, width, 52, 7)
-      this.title.setText(`재정비 ${wall.rebuildLeft.toFixed(1)}초`).setPosition(left + width / 2, y)
+      this.title
+        .setText(canRebuild ? `재정비 ${wall.rebuildLeft.toFixed(1)}초` : '')
+        .setPosition(left + width / 2, y)
     }
     if (hit > 0) {
       const radius = 12 + (1 - hit) * 34

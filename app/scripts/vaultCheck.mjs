@@ -407,6 +407,11 @@ try {
     await expect(page.locator('.vault-health')).toContainText('매수벽')
     // 다음 직격이 벽을 무너뜨리면 남은 시간이 있어도 피해량을 정산한다.
     await page.evaluate(() => window.__mentalBuyWallHit(window.__mentalMarket().buyWall.hp - 1))
+    await expect(page.locator('.vault-collapse')).toBeVisible({ timeout: 15000 })
+    const finalScore = await page.getByTestId('vault-score').textContent()
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(350)
+    await expect(page.getByTestId('vault-score')).toHaveText(finalScore)
     await expect(page.getByTestId('vault-result')).toBeVisible({ timeout: 15000 })
     await expect(page.getByTestId('vault-result')).toContainText('매수벽 붕괴')
     const rows = page.locator('.vault-contributions li')

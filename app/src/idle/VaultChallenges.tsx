@@ -93,7 +93,8 @@ export function VaultChallenges({
     const { boss, floor, party } = run
     const gold = vault?.gold ?? 0
     const tier = vault?.boss.tier ?? 0
-    leaveField()
+    const collapsed = boss && outcome.reason === 'wall'
+    if (!collapsed) leaveField()
     const store = useRaisingStore.getState()
     if (boss) {
       const early = outcome.reason === 'wall' ? ' (매수벽 붕괴)' : ''
@@ -115,7 +116,9 @@ export function VaultChallenges({
           })
           return `피해량 ${scoreText(outcome.damage)}${early}${gained > 0 ? ` · ${after.boss.tierName} 달성 · 금괴 +${gained}` : ''}`
         },
-      )
+      ).finally(() => {
+        if (collapsed) leaveField()
+      })
     } else if (outcome.win) {
       void send(
         () => store.clearVaultFloor(floor),

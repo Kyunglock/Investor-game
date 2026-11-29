@@ -1,5 +1,6 @@
 import type { Company } from '@web/api/client'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useModalBack } from '../app/useModalBack'
 import { setGuardianMusic } from '../fx/sound'
 import { IDLE_GAME_SPEED } from '../mental/assault'
 import guardianArt from '../mental/assets/vault-guard.webp'
@@ -140,15 +141,17 @@ export function VaultField({
   // 전투 시계는 실제 시간보다 느리게 돈다 (gameSpeed.ts): 남은 시간은 실제 초로 적는다.
   const seconds = hud ? Math.ceil(hud.secondsLeft / VAULT_SIM) : 0
   const health = hud && (boss ? hud.buyWall : { hp: hud.mental, maxHp: hud.maxMental })
+  const collapsed = boss && health?.hp === 0
+  useModalBack(() => {}, collapsed)
   return (
     <dialog
       ref={dialog}
-      className="vault-field"
+      className={collapsed ? 'vault-field is-collapsed' : 'vault-field'}
       data-testid="vault-field"
       aria-label={setup.spec.name}
       onCancel={(e) => {
         e.preventDefault()
-        onExit()
+        if (!collapsed) onExit()
       }}
     >
       <div className="vault-canvas" ref={host} />
@@ -170,10 +173,15 @@ export function VaultField({
               </small>
             ))}
         </div>
-        <button type="button" onClick={onExit}>
+        <button type="button" disabled={collapsed} onClick={onExit}>
           나가기
         </button>
       </header>
+      {collapsed && (
+        <p className="vault-collapse" role="status">
+          매수벽 붕괴
+        </p>
+      )}
       {health && (
         <label className="vault-health">
           {boss ? '매수벽' : '멘탈'} {Math.ceil(health.hp)} / {health.maxHp}
