@@ -90,6 +90,13 @@ export class IdleWallQueueFx {
     height: number,
     upcoming: UpcomingWall[] = [],
   ) {
+    if (idleBossWall(current)) {
+      for (const { body, label } of this.layers) {
+        body.setVisible(false)
+        label.setVisible(false)
+      }
+      return
+    }
     for (const [i, layer] of this.layers.entries()) {
       const wall = current + i + 1
       const y = bottom - (i + 1) * (height + IDLE_WALL_GAP)
