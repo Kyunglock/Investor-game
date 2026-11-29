@@ -295,6 +295,15 @@ export function drawWeaponImpact(c: CanvasRenderingContext2D, grade: GunGrade) {
   }
   c.fillStyle = '#fff'
   c.beginPath()
-  c.arc(0, 0, 4 + rank, 0, Math.PI * 2)
+  // 밝은 적 위에서도 명중 지점이 보이도록 섬광 중심에 짙은 테두리를 둔다.
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4
+    const radius = i % 2 === 0 ? 15 : 5
+    c.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius)
+  }
+  c.closePath()
+  c.strokeStyle = '#704022'
+  c.lineWidth = 3
+  c.stroke()
   c.fill()
 }
