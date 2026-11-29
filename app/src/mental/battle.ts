@@ -1319,7 +1319,13 @@ class BattleScene extends Phaser.Scene {
     this.createMagic()
     // 총구 화염은 고양이 넷이 함께 쏘아도 모자라지 않게 (393번).
     for (let i = 0; i < 12; i++) {
-      this.flashes.push(this.add.image(0, 0, 'flash').setDepth(6).setVisible(false))
+      this.flashes.push(
+        this.add
+          .image(0, 0, 'flash')
+          .setOrigin(2 / 32, 0.5)
+          .setDepth(6)
+          .setVisible(false),
+      )
     }
     for (let i = 0; i < 20; i++) {
       this.impacts.push(
@@ -4444,7 +4450,7 @@ class BattleScene extends Phaser.Scene {
     const flash = this.flashes[this.flashIndex++ % this.flashes.length]
     flash
       .setPosition(m.x, m.y)
-      .setRotation(posed.angle)
+      .setRotation(base)
       .setTint(gradeTint(grade))
       .setScale(TEX * style.flash)
       .setAlpha(1)
@@ -4472,6 +4478,7 @@ class BattleScene extends Phaser.Scene {
     b.grade = grade
     b.critical = gun?.critical ?? 1
     b.owner = mate ? (this.mateGun(this.mates.indexOf(mate))?.tag?.code ?? null) : 'boss'
+    b.trailAt = now
     b.look = 0
     b.trailMs = Math.max(90, style.trailMs)
     b.damage = stats.damage * SHOT_WEIGHT * this.boost('boostDamage')
@@ -5912,14 +5919,13 @@ class BattleScene extends Phaser.Scene {
     const size = TEX * (0.45 + Math.min(power, 5) * 0.1)
     effect
       .setPosition(x, y)
-      .setScale(size * 0.3)
+      .setScale(size * 0.8)
       .setAlpha(1)
       .setRotation(angle)
       .setVisible(true)
-    this.hitSpark.explode(this.fx(3 + Math.min(power, 5)), x, y)
     this.tweens.add({
       targets: effect,
-      scale: size,
+      scale: size * 1.35,
       alpha: 0,
       duration: 160,
       ease: 'Cubic.easeOut',
@@ -6571,7 +6577,7 @@ class BattleScene extends Phaser.Scene {
         b.look = look
         b.setTexture(`bullet-${b.grade}-${look}`)
       }
-      if (!this.reducedMotion && time - (b.trailAt ?? 0) >= b.trailMs) {
+      if (b.grade !== 'F' && !this.reducedMotion && time - (b.trailAt ?? 0) >= b.trailMs) {
         b.trailAt = time
         // 꼬리는 그 탄의 등급 빛깔이다 (512번): 고양이마다 든 무기가 달라 사장냥 빛깔 하나로 칠하지 않는다.
         const tint = gradeTint(b.grade)

@@ -432,21 +432,14 @@ export function bakeStage(scene: Phaser.Scene, _genre: Genre) {
     }
     bake(scene, `impact-${grade}`, 80, 80, (c) => drawWeaponImpact(c, grade))
   }
-  // 총구 화염: 노란 별에 흰 심
-  bake(scene, 'flash', 24, 24, (c) => {
-    c.beginPath()
-    for (let i = 0; i < 8; i++) {
-      const r = i % 2 ? 4 : 11
-      const a = (i * Math.PI) / 4
-      c.lineTo(12 + Math.cos(a) * r, 12 + Math.sin(a) * r)
-    }
-    c.closePath()
-    c.fillStyle = '#ffd16b'
-    c.fill()
-    c.beginPath()
-    c.ellipse(12, 12, 3.5, 3.5, 0, 0, Math.PI * 2)
-    c.fillStyle = '#fff'
-    c.fill()
+  // 왼쪽의 총구에서 앞으로 짧게 뻗는 섬광. 전투 중 등급 색을 입힌다.
+  bake(scene, 'flash', 32, 16, (c) => {
+    const flame = c.createLinearGradient(2, 8, 31, 8)
+    flame.addColorStop(0, '#fffdf4')
+    flame.addColorStop(0.45, '#ffffffe6')
+    flame.addColorStop(1, '#ffffff00')
+    c.fillStyle = flame
+    c.fill(new Path2D('M2 8Q5 5 11 6L8 2L19 6L31 8L16 10L11 14L12 10Q5 11 2 8Z'))
   })
   // 탄 꼬리·맞은 파편: 작은 둥근 점
   // 흰 점에 탄의 등급 빛깔을 입힌다 (512번).
