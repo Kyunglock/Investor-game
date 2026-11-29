@@ -175,16 +175,68 @@ export function drawArenaSellWall(
   row: number,
   boss: boolean,
   crack: number,
+  width: number,
 ) {
   const w = source.width / 2
-  const h = w / 6
-  c.drawImage(source, boss ? w : 0, row * h, w, h, 0, 0, 360, 60)
+  const h = source.height / 9
+  const normal = spriteBounds(source, { x: 0, y: row * h, w, h })
+  const gate = boss ? spriteBounds(source, { x: w, y: row * h, w, h }) : undefined
+  const gateScale = gate ? Math.min(width / gate.w, 60 / gate.h) : 0
+  const gateWidth = gate ? gate.w * gateScale : 0
+
+  // Keep both end posts. Extend the course by repeating the inner panels at their native aspect.
+  const scale = Math.min(width / normal.w, (boss ? 39 : 52) / normal.h)
+  const panelHeight = normal.h * scale
+  const cap = Math.floor(normal.w / 6)
+  const capWidth = cap * scale
+  const strip = (sx: number, sw: number, dx: number) =>
+    c.drawImage(
+      source,
+      normal.x + sx,
+      normal.y,
+      sw,
+      normal.h,
+      dx,
+      60 - panelHeight,
+      sw * scale,
+      panelHeight,
+    )
+
+  c.save()
+  if (gate) {
+    const wing = (width - gateWidth) / 2
+    c.beginPath()
+    c.rect(0, 0, wing + 1, 60)
+    c.rect(width - wing - 1, 0, wing + 1, 60)
+    c.clip()
+  }
+  strip(0, cap, 0)
+  const middle = normal.w - 2 * cap
+  for (let x = capWidth; x < width - capWidth; x += middle * scale) {
+    strip(cap, Math.min(middle, (width - capWidth - x) / scale), x)
+  }
+  strip(normal.w - cap, cap, width - capWidth)
+  c.restore()
+  if (gate) {
+    const height = gate.h * gateScale
+    c.drawImage(
+      source,
+      gate.x,
+      gate.y,
+      gate.w,
+      gate.h,
+      (width - gateWidth) / 2,
+      60 - height,
+      gateWidth,
+      height,
+    )
+  }
   c.save()
   c.globalCompositeOperation = 'source-atop'
   c.lineJoin = 'round'
   for (const [i, x] of [95, 269, 147].slice(0, crack).entries()) {
     c.save()
-    c.translate(x, i % 2 ? 60 : 0)
+    c.translate((x / 360) * width, i % 2 ? 60 : 0)
     if (i % 2) c.scale(-1, -1)
     c.beginPath()
     c.moveTo(0, 0)
