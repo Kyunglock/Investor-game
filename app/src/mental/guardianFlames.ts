@@ -75,10 +75,6 @@ export class GuardianFlames {
     }
   }
 
-  get wallVisible() {
-    return this.rim.some((flame) => flame.visible)
-  }
-
   get jetVisible() {
     return this.jet.some((flame) => flame.visible)
   }

@@ -116,6 +116,7 @@ import {
 import { BuyWallFx } from './buyWallFx'
 import {
   awakenedMateCount,
+  BASE_LOADOUT,
   bulletStats,
   type Loadout,
   MAGICS,
@@ -246,6 +247,7 @@ import { BULLET_ART, BULLET_VISUAL_SCALE, GRADE_FIRE, gradeTint, sparkles } from
  */
 
 export interface Hud {
+  buyWall?: { hp: number; maxHp: number }
   /** 멘탈벽 그림의 윗변. 실제 벽이 있는 전장에만 보낸다. */
   wallTop?: number
   mental: number
@@ -282,14 +284,21 @@ export interface AssaultHud {
   stuck: boolean
 }
 
+export interface VaultDamageRow {
+  code: string
+  name: string
+  damage: number
+}
+
 export interface Outcome {
+  damageRows?: VaultDamageRow[]
   kills: number
   mentalLeft: number
   /** 이 판의 최대 멘탈(자본 체력 강화 410번·카드 포함). */
   maxMental: number
   win: boolean
-  /** 왜 끝났나: 깼다(디펜스는 시간을 버텼다), 시간이 다 됐다(전진·공격 판 실패), 멘탈이 무너졌다. */
-  reason: 'clear' | 'time' | 'mental'
+  /** 왜 끝났나: 깼다(디펜스는 시간을 버텼다), 시간이 다 됐다, 멘탈 또는 금고 보스전의 매수벽이 무너졌다. */
+  reason: 'clear' | 'time' | 'mental' | 'wall'
   /** 전진 모드에서 넘긴 구간 수(공격 판은 부순 벽 수). 디펜스는 0. */
   segments: number
   /** 별(0~3): 전진·공격 판은 364번(깨면 1, 절반 시간 안 +1, 멘탈 반 넘게 +1), 디펜스 번호 스테이지는 375번. */
@@ -328,7 +337,7 @@ export interface BattleOptions {
     mapWall: number
     guardianArt: string
     scale?: (kind: DamageKind) => number
-    /** tier를 주면 수호냥 발밑의 막대가 체력 대신 다음 등급까지 찬 만큼을 보이고, 등급이 오를 때마다 그 이름을 띄운다 (692번). */
+    /** tier를 주면 등급이 오를 때마다 그 이름을 띄운다 (692번). */
     score?: {
       seconds: number
       tier?: (damage: number) => { tier: number; name: string; fill: number }
@@ -559,10 +568,12 @@ type SoundKey = 'splash' | 'whoosh' | 'boom' | 'zap' | 'rumble' | 'ram' | 'coin'
 const CAST_STAGGER = 0.18
 /** 같은 마법 소리를 이 간격(ms) 안에 또 내지 않는다: 고양이 넷이 함께 쏘면 소리가 뭉개지고 폰에서 오디오 노드가 쌓였다. */
 const SOUND_GAP_MS = 90
+const GUARDIAN_BASE_WALL_HP = BASE_LOADOUT.maxMental * BUY_WALL.hpRatio
 const ARROW_DRAW_SECONDS = 0.48
 
 /** 비행 마법 투사체 풀. half·depth는 지금 맞는 폭(sweepHits). */
 interface WaterShot {
+  owner?: string
   drawRemaining: number
   color: number
   img: Phaser.GameObjects.Image
@@ -581,6 +592,7 @@ interface WaterShot {
 }
 /** 미리 만든 운석·경고 원·크레이터를 돌려 쓴다. */
 interface MeteorShot {
+  owner?: string
   img: Phaser.GameObjects.Image
   warning: Phaser.GameObjects.Image
   crater: Phaser.GameObjects.Image
@@ -599,6 +611,7 @@ const CLEAR_SHOW_MS = 2300
 const hexColor = (hex: string) => Number.parseInt(hex.slice(1), 16)
 /** 돌진하는 바위 충차 (433번): 물처럼 곧게 가며 보통 적은 밀쳐 꿰뚫고, 벽 칸·큰손에 닿으면 들이받고 멈춘다. t는 출발한 뒤 시간(초). */
 interface RamShot {
+  owner?: string
   img: Phaser.GameObjects.Image
   active: boolean
   level: number
@@ -746,6 +759,7 @@ class BattleScene extends Phaser.Scene {
   private runRush = 0
   private wallsBroken = 0
   /** 금고 보스전 (641번)에서 수호냥에게 넣은 피해량. */
+  private vaultContributions = new Map<string, number>()
   private vaultDamage = 0
   /** 보스전에서 이번 판에 닿은 등급 (692번). -1은 아직 재지 않음. */
   private vaultTier = -1
@@ -888,6 +902,7 @@ class BattleScene extends Phaser.Scene {
   private score = 0
   private kills = 0
   private auroraSweep: {
+    owner: string
     released: boolean
     stamped: boolean
     started: number
@@ -2207,7 +2222,7 @@ class BattleScene extends Phaser.Scene {
       burn.ticks < Math.min(BREATH_SECONDS, Math.floor(seconds))
     ) {
       burn.ticks++
-      this.hitBuyWall(Math.ceil(wall.maxHp * 0.01), x, true)
+      this.hitBuyWall(Math.ceil(GUARDIAN_BASE_WALL_HP * 0.01), x, true)
     }
     if (seconds >= BREATH_SECONDS) {
       this.wallBurn = undefined
@@ -2248,8 +2263,8 @@ class BattleScene extends Phaser.Scene {
           impact: (x - lane.left) / lane.width,
           bottom: this.buyWallY() + 32,
         }
-        this.hitBuyWall(Math.ceil(wall.maxHp / 3), x)
-      } else this.hurt(Math.max(1, Math.round(this.loadout.maxMental * 0.04)))
+        this.hitBuyWall(Math.ceil(GUARDIAN_BASE_WALL_HP / 3), x)
+      }
     }
 
     const charge = Phaser.Math.Clamp((age - interval + 0.52) / 0.52, 0, 1)
@@ -3080,7 +3095,6 @@ class BattleScene extends Phaser.Scene {
             name: this.bossEnemy.wallBoss?.name,
           }
         : null,
-      guardianWallFireVisible: this.guardianFlames?.wallVisible ?? false,
       guardianJetVisible: this.guardianFlames?.jetVisible ?? false,
       simSpeed: this.simSpeed,
       /** 절전 모드 (607번): 전장을 그리고 있는가, 그리고 도는 빈도의 제한(0이면 없다). */
@@ -3683,11 +3697,32 @@ class BattleScene extends Phaser.Scene {
     stats.peak = Math.max(stats.peak, this.damage.live() + this.crits.live())
   }
 
+  private guardianDamageRows(): VaultDamageRow[] {
+    const team = this.loadout.mateGuns.flatMap((gun) => (gun.tag ? [gun.tag] : []))
+    const rows = team.map(({ code, name }) => ({
+      code,
+      name,
+      damage: this.vaultContributions.get(code) ?? 0,
+    }))
+    if (!this.benched())
+      rows.push({ code: 'boss', name: '사장냥', damage: this.vaultContributions.get('boss') ?? 0 })
+    const wall = this.vaultContributions.get('wall')
+    if (wall) rows.push({ code: 'wall', name: '매수 주문', damage: wall })
+    return rows.sort((a, b) => b.damage - a.damage)
+  }
+
   private isVaultGuardian(e: Enemy) {
     return e.boss && Boolean(this.opts.vault?.score)
   }
 
-  private hit(e: Enemy, dmg: number, angle: number, kind: DamageKind = 'bullet', area = false) {
+  private hit(
+    e: Enemy,
+    dmg: number,
+    angle: number,
+    kind: DamageKind = 'bullet',
+    area = false,
+    owner = this.hitOwner,
+  ) {
     if (e.dying || !e.active) return
     if (kind !== 'auroraNight' && this.beyondWall(e) && !(area && e.cell)) return
     if (e.kind === 'fake') {
@@ -3707,6 +3742,9 @@ class BattleScene extends Phaser.Scene {
     if (vault?.scale && e.boss) dmg *= vault.scale(kind)
     if (this.isVaultGuardian(e)) {
       // 수호룡은 연속 피격 중에도 원래 모습으로 공격한다. 피해량만 점수와 숫자로 표시한다.
+      if (this.over) return
+      const code = owner ?? 'wall'
+      this.vaultContributions.set(code, (this.vaultContributions.get(code) ?? 0) + dmg)
       this.vaultDamage += dmg
       this.damageNumber(e, dmg, kind)
       sfx.hit()
@@ -3902,7 +3940,7 @@ class BattleScene extends Phaser.Scene {
   }
 
   private hurt(dmg: number, e?: Enemy, contactX?: number, force = false) {
-    if (this.opts.idle) return
+    if (this.opts.idle || this.opts.vault?.score) return
     if ((!force && this.elapsed < this.invulnUntil) || this.over) {
       return
     }
@@ -3994,6 +4032,13 @@ class BattleScene extends Phaser.Scene {
       else this.pop(x, this.buyWallY() - 55, label, '#ffb278', 20, note)
       // 처음 뜰 때 1.3배로 커졌다 줄어든다: 가장 클 때의 폭으로 잰다.
       note.setX(noteX(note.x, note.width * 1.3, this.view().w))
+    }
+    if (broken && this.opts.vault?.score) {
+      sfx.crumble()
+      haptic.medium()
+      this.drawBuyWall()
+      this.finish(false, 'wall', 0)
+      return
     }
     if (broken && this.opts.idle) {
       this.pop(this.view().w / 2, this.buyWallY() - 84, '매수벽 붕괴!', '#ff8a5c', 22)
@@ -4593,7 +4638,7 @@ class BattleScene extends Phaser.Scene {
     for (const caster of this.casters) {
       if (caster.mate !== undefined && this.mates[caster.mate].drop !== 0) continue
       const boss = caster.mate === undefined
-      if (own && boss && this.opts.idle) continue
+      if (own && boss && (this.opts.idle || (this.opts.vault?.score && this.benched()))) continue
       const ownCat = own && !boss
       for (const m of ownCat ? SPELLS : MAGICS) {
         if (ownCat && caster.mate !== undefined && !own[caster.mate]?.includes(m)) continue
@@ -4608,16 +4653,17 @@ class BattleScene extends Phaser.Scene {
         const now = isArrowSpell(m) ? this.arrowElapsed : this.elapsed
         if (!caster.clock.due(m, level, now)) continue
         const from = caster.at()
+        const owner = caster.mate === undefined ? 'boss' : this.mateGun(caster.mate)?.tag?.code
         const cast =
           m === 'auroraNight'
             ? this.castAuroraNight(from, level, caster.mate)
             : isFlow(m)
-              ? this.castWater(from, level, m)
+              ? this.castWater(from, level, m, owner)
               : isFall(m)
-                ? this.castMeteor(from, level, m)
+                ? this.castMeteor(from, level, m, owner)
                 : m === 'earth'
-                  ? this.castEarth(from, level)
-                  : this.castLightning(from, level)
+                  ? this.castEarth(from, level, owner)
+                  : this.castLightning(from, level, owner)
         if (cast) {
           caster.clock.cast(m, level, now)
           this.damageStats.casts[m]++
@@ -4688,6 +4734,7 @@ class BattleScene extends Phaser.Scene {
       .setDisplaySize(8, 4)
       .setDepth(6)
     this.auroraSweep = {
+      owner: (mateIndex === undefined ? undefined : this.mateGun(mateIndex)?.tag?.code) ?? 'boss',
       released: false,
       stamped: false,
       started: this.elapsed,
@@ -4826,7 +4873,7 @@ class BattleScene extends Phaser.Scene {
         } else if (!this.isVaultGuardian(target)) {
           this.auroraFlare(enemy.x, enemy.y, 24, 115)
         }
-        this.hit(target, sweep.damage, -Math.PI / 2, 'auroraNight', true)
+        this.hit(target, sweep.damage, -Math.PI / 2, 'auroraNight', true, sweep.owner)
       }
       // 뒤 매도벽 (675번): 장막이 겹쳐 있는 동안 맨 앞 벽처럼 느려지고 0.125초마다 맞는다. 피해는 벽 하나를 지날 때마다 절반이다.
       for (const layer of layers) {
@@ -4923,6 +4970,7 @@ class BattleScene extends Phaser.Scene {
     from: { x: number; y: number },
     level: number,
     spell: WaterShot['spell'] = 'water',
+    owner?: string,
   ): boolean {
     const target = nearestTo(this.magicTargets(), from)
     const s = this.waters.find((w) => !w.active)
@@ -4931,6 +4979,7 @@ class BattleScene extends Phaser.Scene {
     const form = this.flowForm(spell, level)
     const a = Math.atan2(target.y - from.y, target.x - from.x)
     s.active = true
+    s.owner = owner
     s.level = level
     s.spell = spell
     const arrow = isArrowSpell(spell)
@@ -5036,7 +5085,7 @@ class BattleScene extends Phaser.Scene {
         this.ring(e.x, e.y, s.color, Math.min(30, 16 + s.level * 2), 220)
       s.hitList.push(e)
       if (!this.isVaultGuardian(e)) this.waterFx.explode(this.fx(2 + tier), e.x, e.y)
-      this.waterHit(e, st, angle, false, s.spell)
+      this.waterHit(e, st, angle, false, s.spell, s.owner)
     }
   }
 
@@ -5057,11 +5106,19 @@ class BattleScene extends Phaser.Scene {
     }
     const angle = Math.atan2(s.dy, s.dx)
     for (const e of this.magicTargets(true)) {
-      if (this.areaDistance(e, x, y) <= st.splash) this.waterHit(e, st, angle, true, s.spell)
+      if (this.areaDistance(e, x, y) <= st.splash)
+        this.waterHit(e, st, angle, true, s.spell, s.owner)
     }
   }
 
-  private waterHit(e: Enemy, st: WaterStats, angle: number, area = false, spell: Flow = 'water') {
+  private waterHit(
+    e: Enemy,
+    st: WaterStats,
+    angle: number,
+    area = false,
+    spell: Flow = 'water',
+    owner?: string,
+  ) {
     if (st.slowSeconds > 0) this.slow(e, st.slowFactor, st.slowSeconds)
     // 얼음 (561번): 맞은 적이 잠깐 얼어붙는다. 매도벽 칸과 큰손은 얼지 않는다.
     if (st.stunSeconds > 0 && !e.cell && !e.boss) {
@@ -5071,7 +5128,7 @@ class BattleScene extends Phaser.Scene {
     if (st.pushSeconds > 0 && !e.cell && !e.boss) {
       e.setY(Math.max(-20, e.y - st.pushSeconds * WIND_PUSH))
     }
-    this.hit(e, st.damage * this.attackDamage, angle, spell, area)
+    this.hit(e, st.damage * this.attackDamage, angle, spell, area, owner)
   }
 
   private endWater(s: WaterShot) {
@@ -5085,6 +5142,7 @@ class BattleScene extends Phaser.Scene {
     from: { x: number; y: number },
     level: number,
     spell: Fall = 'meteor',
+    owner?: string,
   ): boolean {
     const st = fallStats(spell, level)
     const look = spell === 'meteor' ? null : SPELLBOOK[spell]
@@ -5104,6 +5162,7 @@ class BattleScene extends Phaser.Scene {
       const again = targets.indexOf(target) < i
       const s = free[i]
       s.active = true
+      s.owner = owner
       s.level = level
       s.spell = spell
       s.delay = i * 0.16
@@ -5209,7 +5268,14 @@ class BattleScene extends Phaser.Scene {
       if (!factor) continue
       if (st.stunSeconds > 0) e.stunUntil = Math.max(e.stunUntil, this.elapsed + st.stunSeconds)
       if (st.slowSeconds > 0) this.slow(e, st.slowFactor, st.slowSeconds)
-      this.hit(e, st.damage * this.attackDamage * factor, Math.atan2(e.y - y, e.x - x), spell, true)
+      this.hit(
+        e,
+        st.damage * this.attackDamage * factor,
+        Math.atan2(e.y - y, e.x - x),
+        spell,
+        true,
+        s.owner,
+      )
     }
   }
 
@@ -5224,7 +5290,7 @@ class BattleScene extends Phaser.Scene {
     return !this.opts.idle && !this.assault
   }
 
-  private castEarth(from: { x: number; y: number }, level: number): boolean {
+  private castEarth(from: { x: number; y: number }, level: number, owner?: string): boolean {
     const st = earthStats(level)
     const target = this.ramHitsMonsters
       ? nearestTo(this.magicTargets(), from)
@@ -5247,6 +5313,7 @@ class BattleScene extends Phaser.Scene {
     const a = -Math.PI / 2
     this.tweens.killTweensOf(s.img)
     s.active = true
+    s.owner = owner
     s.level = level
     s.x = sx
     s.y = sy
@@ -5327,7 +5394,7 @@ class BattleScene extends Phaser.Scene {
         s.hitList.push(e)
         if (!this.isVaultGuardian(e)) this.rockFx.explode(this.fx(3 + tier * 2), e.x, e.y)
         if (!e.boss) e.setX(Phaser.Math.Clamp(e.x + (e.x < s.x ? -1 : 1) * 26, 16, w - 16))
-        this.hit(e, dmg, -Math.PI / 2, 'siege')
+        this.hit(e, dmg, -Math.PI / 2, 'siege', false, s.owner)
       }
       return
     }
@@ -5376,7 +5443,7 @@ class BattleScene extends Phaser.Scene {
     this.damageStats.rams++
     const angle = Math.atan2(s.dy, s.dx)
     const dmg = st.damage * this.attackDamage
-    this.hit(e, dmg * st.siege, angle, 'siege')
+    this.hit(e, dmg * st.siege, angle, 'siege', false, s.owner)
     if (st.quake > 0) {
       // 충격파와 돌기둥은 시각 효과만 낸다. 주변 적에게 피해나 밀림을 주지 않는다.
       this.time.delayedCall(70, () => this.ring(x, y, 0xb88a52, st.quake * 1.15, 360))
@@ -5463,11 +5530,11 @@ class BattleScene extends Phaser.Scene {
 
   // 번개: 몬스터마다 같은 크기로 표시한다. 몬스터가 없으면 매도벽을 노린다.
 
-  private castLightning(from: { x: number; y: number }, level: number): boolean {
+  private castLightning(from: { x: number; y: number }, level: number, owner?: string): boolean {
     const st = lightningStats(level)
     const plans = lightningPlan(this.magicTargets(), from, st, (e) => Boolean(e.cell))
     if (plans.length === 0) return false
-    for (const { target, chain } of plans) this.strike(target, chain, st, from)
+    for (const { target, chain } of plans) this.strike(target, chain, st, from, owner)
     this.playSound('zap')
     return true
   }
@@ -5477,6 +5544,7 @@ class BattleScene extends Phaser.Scene {
     chain: Enemy[],
     st: LightningStats,
     from: { x: number; y: number },
+    owner?: string,
   ) {
     let prev = target
     if (!this.isVaultGuardian(target)) {
@@ -5507,12 +5575,19 @@ class BattleScene extends Phaser.Scene {
       })
     }
     const dmg = st.damage * this.attackDamage
-    this.hit(target, dmg, Math.PI / 2, 'lightning')
+    this.hit(target, dmg, Math.PI / 2, 'lightning', false, owner)
     prev = target
     for (const o of chain) {
       this.boltFx.explode(this.fx(3), o.x, o.y)
       if (o.active && !o.dying) {
-        this.hit(o, dmg * st.chainDamage, Math.atan2(o.y - prev.y, o.x - prev.x), 'chain')
+        this.hit(
+          o,
+          dmg * st.chainDamage,
+          Math.atan2(o.y - prev.y, o.x - prev.x),
+          'chain',
+          false,
+          owner,
+        )
       }
       prev = o
     }
@@ -5784,6 +5859,7 @@ class BattleScene extends Phaser.Scene {
         priceStart: this.assault?.startPrice ?? 0,
         priceEnd: this.assault ? (win ? this.assaultNow() : this.assault.startPrice) : 0,
         damage: this.vaultDamage,
+        damageRows: this.opts.vault?.score ? this.guardianDamageRows() : undefined,
         stars:
           this.mode === 'assault'
             ? assaultStars(win, this.wallsBroken)
@@ -5824,6 +5900,10 @@ class BattleScene extends Phaser.Scene {
     }
     this.lastHud = now
     this.opts.onHud({
+      buyWall:
+        this.opts.vault?.score && this.buyWall
+          ? { hp: this.buyWall.hp, maxHp: this.buyWall.maxHp }
+          : undefined,
       wallTop: this.wall ? this.wallY() - WALL_H : undefined,
       mental: Math.ceil(this.mental),
       maxMental: this.loadout.maxMental,
@@ -5844,14 +5924,15 @@ class BattleScene extends Phaser.Scene {
                 total: this.assault.walls.length,
               }
             : null,
-      boss: this.bossEnemy
-        ? {
-            name:
-              this.bossEnemy.wallBoss?.name ??
-              (this.assault ? (this.bossMid ? MID_BOSS_NAME : ASSAULT_BOSS.name) : BOSS.name),
-            hp: Math.max(0, this.bossEnemy.hp) / this.bossMax,
-          }
-        : null,
+      boss:
+        this.bossEnemy && !this.opts.vault?.score
+          ? {
+              name:
+                this.bossEnemy.wallBoss?.name ??
+                (this.assault ? (this.bossMid ? MID_BOSS_NAME : ASSAULT_BOSS.name) : BOSS.name),
+              hp: Math.max(0, this.bossEnemy.hp) / this.bossMax,
+            }
+          : null,
       assault: this.assault
         ? {
             name: this.assault.name,
@@ -5897,7 +5978,7 @@ class BattleScene extends Phaser.Scene {
         : foot) + 4
     if (boss.wallBoss)
       this.wallBossLabel?.setText(boss.wallBoss.name).setPosition(boss.x, y + h + 2)
-    // 피해량을 겨루는 보스전 (692번): 수호냥은 체력이 줄지 않으니 다음 등급까지 찬 만큼을 금빛으로 보인다. 등급을 모르면 막대를 그리지 않는다.
+    // 피해량을 겨루는 보스전 (692번): 수호룡 발밑에는 등급 상승만 알린다.
     const score = this.opts.vault?.score
     if (score) {
       const at = score.tier?.(this.vaultDamage)
@@ -5907,10 +5988,6 @@ class BattleScene extends Phaser.Scene {
           this.pop(boss.x, boss.y + boss.displayHeight * 0.3, `${at.name}!`, '#ffd866', 20)
         this.vaultTier = at.tier
       }
-      const fill = Phaser.Math.Clamp(at.fill, 0, 1)
-      g.fillStyle(0x2b2340, 0.85).fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 5)
-      g.fillStyle(0xffffff, 0.25).fillRoundedRect(x, y, w, h, 4)
-      if (fill > 0) g.fillStyle(0xffc93c, 1).fillRoundedRect(x, y, Math.max(h, w * fill), h, 4)
       return
     }
     const ratio = Phaser.Math.Clamp(boss.hp / this.bossMax, 0, 1)

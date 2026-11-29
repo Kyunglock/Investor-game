@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { scoreText } from './vaultBattle'
+import type { VaultDamageRow } from '../mental/battle'
+import { scorePoints, scoreText } from './vaultBattle'
 
 export type VaultClear =
   | {
@@ -14,6 +15,7 @@ export type VaultClear =
   | {
       kind: 'boss'
       damage: number
+      rows: VaultDamageRow[]
       early: boolean
       best: number
       /** 이번 판에 새로 닿은 등급. 없으면 null. */
@@ -66,13 +68,29 @@ export function VaultResult({ result, onClose }: { result: VaultClear; onClose: 
       ) : (
         <p>
           피해량 <b data-testid="vault-result-damage">{scoreText(result.damage)}</b>
-          {result.early && ' (멘탈 소진)'}
+          {result.early && ' · 매수벽 붕괴'}
           <br />
           이번 주 최고 {scoreText(result.best)}
           {!result.tierName &&
             result.nextScore > result.best &&
             ` · ${result.nextTierName}까지 ${scoreText(result.nextScore - result.best)}`}
         </p>
+      )}
+      {!floor && result.rows.length > 0 && (
+        <section className="vault-contributions" aria-labelledby="vault-contributions-title">
+          <h3 id="vault-contributions-title">피해량 기여도</h3>
+          <ol>
+            {result.rows.map(({ code, name, damage }) => (
+              <li key={code}>
+                <span>{name}</span>
+                <strong>{scorePoints(damage).toLocaleString('ko-KR')}</strong>
+                <span className="vault-contribution-track" aria-hidden="true">
+                  <i style={{ width: `${result.damage ? (100 * damage) / result.damage : 0}%` }} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
       <div className="vault-result-reward" data-testid="vault-result-reward">
         <small>받은 보상</small>

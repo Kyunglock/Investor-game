@@ -96,7 +96,7 @@ export function VaultChallenges({
     leaveField()
     const store = useRaisingStore.getState()
     if (boss) {
-      const early = outcome.reason === 'mental' ? ' (멘탈 소진)' : ''
+      const early = outcome.reason === 'wall' ? ' (매수벽 붕괴)' : ''
       void send(
         () => store.reportVaultBoss(outcome.damage, party),
         (after) => {
@@ -105,7 +105,8 @@ export function VaultChallenges({
           setResult({
             kind: 'boss',
             damage: outcome.damage,
-            early: outcome.reason === 'mental',
+            rows: outcome.damageRows ?? [],
+            early: outcome.reason === 'wall',
             best: after.boss.best,
             tierName: after.boss.tier > tier ? after.boss.tierName : null,
             nextTierName: after.boss.nextTierName,
@@ -237,7 +238,8 @@ export function VaultChallenges({
                     </div>
                   </div>
                   <p>
-                    {boss.seconds}초 동안 넣은 피해량을 겨뤄요. 등급을 하나 올릴 때마다 금괴{' '}
+                    최대 {boss.seconds}초 동안 피해량을 겨뤄요. 매수벽이 무너지면 도전이 끝나요.
+                    매수벽 체력에는 영구 강화가 적용돼요. 등급을 하나 올릴 때마다 금괴{' '}
                     {boss.tierGold}개를 받고, 등급은 매주 다시 받을 수 있어요.
                   </p>
                   <div className="vault-tier">
