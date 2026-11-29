@@ -528,6 +528,48 @@
   box-shadow: 0 2px 0 #00000022;
   white-space: nowrap;
 }
+.stage-card-stars {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 5px;
+  padding: 2px 4px;
+  white-space: nowrap;
+  border: 1px solid #ae8244;
+  border-radius: 20px;
+  background: linear-gradient(#49314a, #302237);
+  color: #ffcf71;
+  font-size: clamp(10px, 3vw, 12px);
+  line-height: 1.3;
+}
+.stage-card-stars > span:last-child {
+  color: #c0aebd;
+}
+.stage-card-stars > b {
+  display: inline-block;
+  color: #fff1ae;
+  text-shadow: 0 0 4px #ffb52f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage-card-option[data-face="front"] .stage-card-stars > b {
+    animation: stage-star-up 480ms ease-out both;
+  }
+}
+@keyframes stage-star-up {
+  0% {
+    opacity: 0;
+    transform: translateY(3px) scale(0.6);
+  }
+  65% {
+    transform: translateY(-1px) scale(1.3);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.stage-card-option[data-card="cat-skill"] {
+  overflow-wrap: anywhere;
+}
 .stage-card-effect {
   width: 100%;
   display: flex;

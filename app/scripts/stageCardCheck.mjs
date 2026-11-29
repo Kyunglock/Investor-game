@@ -179,7 +179,14 @@ try {
     })
     await expect(pick).toBeVisible({ timeout: 15000 })
     await expect(pick.locator('[data-card=cat-skill]')).toContainText(`${first.name} 강화`)
-    await expect(pick.locator('[data-card=cat-skill]')).toContainText('★☆☆☆☆ → ★★☆☆☆')
+    const upgrade = pick.locator('[data-card=cat-skill]')
+    const stars = upgrade.getByRole('img', { name: '강화 후 별 2개' })
+    await expect(stars).toHaveText('★★☆☆☆')
+    assert.ok(await upgrade.evaluate((card) => card.scrollWidth <= card.clientWidth))
+    assert.ok(
+      await stars.evaluate((row) => row.offsetWidth <= row.parentElement.clientWidth),
+      'the star badge fits inside the card copy',
+    )
     await expect(pick.locator('[data-card=cat]')).toContainText('하늘냥 출전')
     for (const skill of first.skills)
       await expect(

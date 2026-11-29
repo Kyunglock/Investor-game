@@ -1027,16 +1027,25 @@ function CardPick({
                       <span aria-hidden="true">✦ {String(i + 1).padStart(2, '0')}</span>
                     </span>
                     <span className="stage-card-name">{c.name}</span>
-                    {c.level && (
-                      <span className="stage-card-level" data-testid="card-level">
-                        {c.code === 'cat-skill'
-                          ? // 고양이 강화 (717번)는 레벨 숫자 대신 별로 적는다.
-                            `${starText(c.level.from)} → ${starText(c.level.to)}`
-                          : c.level.from === 0
+                    {c.level &&
+                      (c.code === 'cat-skill' ? (
+                        <span
+                          className="stage-card-stars"
+                          data-testid="card-level"
+                          role="img"
+                          aria-label={`강화 후 별 ${c.level.to}개`}
+                        >
+                          <span aria-hidden="true">{'★'.repeat(c.level.to - 1)}</span>
+                          <b aria-hidden="true">★</b>
+                          <span aria-hidden="true">{starText(c.level.to).slice(c.level.to)}</span>
+                        </span>
+                      ) : (
+                        <span className="stage-card-level" data-testid="card-level">
+                          {c.level.from === 0
                             ? `새 마법 · Lv.${c.level.to}`
                             : `Lv.${c.level.from} → Lv.${c.level.to}`}
-                      </span>
-                    )}
+                        </span>
+                      ))}
                     {c.awakening && (
                       <span className="stage-card-level" data-testid="card-awakening">
                         마법 고양이 +{c.awakening.to - c.awakening.from}
@@ -1049,7 +1058,7 @@ function CardPick({
                     )}
                   </span>
                   <span className="stage-card-effect">
-                    <span aria-hidden="true">＋</span>
+                    {c.code !== 'cat-skill' && <span aria-hidden="true">＋</span>}
                     {c.effect}
                   </span>
                   <span className="stage-card-select" aria-hidden="true">
