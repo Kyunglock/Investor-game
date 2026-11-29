@@ -103,7 +103,7 @@ import {
 } from './assault'
 import { STAGE_ASSETS } from './assets'
 import wallBossSheet from './assets/wall-bosses.webp'
-import { AIM_SPEED, aimEvery, buyAim, buyLaunch, loadBuyPattern } from './buyPattern'
+import { AIM_SPEED, aimEvery, BUY_PATTERN, buyAim, buyLaunch } from './buyPattern'
 import {
   BUY_WALL,
   BuyLossNote,
@@ -2973,12 +2973,11 @@ class BattleScene extends Phaser.Scene {
     this.stepAim(dt)
   }
 
-  /** 고른 패턴으로 쏜다 (712번): 출전 탭에서 고른 것. 자동 전투만 따르고 스테이지는 전의 양옆이다. */
+  /** 양옆 패턴으로 쏜다: 출전 탭에서 패턴을 고르던 것(712번)은 없앴다 (723번). */
   private launchPattern(count: number) {
     const lane = this.lane()
-    const pattern = this.opts.idle ? loadBuyPattern() : 'sides'
     for (let i = 0; i < count; i++) {
-      const shot = buyLaunch(pattern, lane.left, lane.width, this.buyLaunched++)
+      const shot = buyLaunch(BUY_PATTERN, lane.left, lane.width, this.buyLaunched++)
       this.buyWallFx?.launch(
         shot.x,
         this.buyWallY(),
@@ -2992,7 +2991,7 @@ class BattleScene extends Phaser.Scene {
     }
   }
 
-  /** 모아 둔 주문을 누른 자리의 한 줄로 한 장씩 빠르게 이어 쏜다 (720번). 손을 떼면 남은 것은 고른 패턴으로 나간다. */
+  /** 모아 둔 주문을 누른 자리의 한 줄로 한 장씩 빠르게 이어 쏜다 (720번). 손을 떼면 남은 것은 양옆 패턴으로 나간다. */
   private stepAim(dt: number) {
     if (this.aimQueue <= 0) return
     if (!this.aiming()) {
