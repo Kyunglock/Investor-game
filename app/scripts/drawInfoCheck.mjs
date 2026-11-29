@@ -103,6 +103,21 @@ try {
         await page.locator('.idle-nav button', { hasText: '상점' }).last().click()
         for (const kind of ['cat', 'weapon']) {
           await page.getByTestId(`draw-kind-${kind}`).click()
+          if (amount === 0 && left === 0) {
+            const feature = page.locator('.draw-feature')
+            await expect(feature.getByRole('heading')).toHaveText(
+              kind === 'cat' ? '극광냥' : '폭발포',
+            )
+            if (kind === 'cat') await expect(feature).toContainText('극광의 밤')
+            else {
+              await feature.getByRole('button', { name: '합성 미리보기' }).click()
+              await expect(feature.getByRole('heading')).toHaveText('성운포')
+              await expect(feature).toContainText('S 등급 · 합성 결과')
+              await feature.getByRole('button', { name: '폭발포 보기' }).click()
+              assert.equal(calls.length, 0)
+            }
+            await feature.screenshot({ path: `/tmp/showcase-${kind}-${width}.png` })
+          }
           // 뽑기 설명·확률 줄은 없다 (700번).
           await expect(page.getByTestId('draw-note')).toHaveCount(0)
           await expect(page.getByText('광고 뽑기는 고양이·무기 각각')).toHaveCount(0)

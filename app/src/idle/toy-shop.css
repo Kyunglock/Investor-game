@@ -49,78 +49,114 @@
     inset 0 1px #92c9ff,
     0 2px #174c95;
 }
-.idle-shop .idle-gacha-machine {
-  margin-top: 12px;
-  padding: 7px 7px 0;
-  border: 3px solid #3273bb;
-  border-radius: 17px;
-  background: linear-gradient(#89c5ff, #4b99df);
-  box-shadow:
-    inset 0 2px #c7e8ff,
-    0 4px #20558b;
-}
-.idle-shop .idle-gacha-window {
+.draw-feature {
   position: relative;
   isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 142px;
   overflow: hidden;
-  border: 2px solid #4585b9;
-  border-radius: 11px;
-  background: radial-gradient(ellipse at bottom, #f4fcff, #d5efff 65%, #aad5f2);
-  box-shadow: inset 0 3px 8px #397cb92b;
+  margin: 12px 0 0;
+  border-radius: 15px;
+  color: #fff;
+  box-shadow: 0 3px 0 #19263f33;
 }
-.idle-shop .idle-gacha-window::before {
-  content: "";
+.draw-aurora {
+  background:
+    linear-gradient(90deg, #071627ef, #122b4544),
+    url("./assets/aurora-lake.webp") center 52% / cover;
+}
+.draw-feature-copy {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 58%;
+  min-height: 148px;
+  padding: 17px 0 17px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-shadow: 0 1px 4px #131a26;
+}
+.draw-feature-copy > span {
+  color: var(--metal, #b5f5de);
+  font-size: 11px;
+  font-weight: 750;
+}
+.draw-feature-copy h3 {
+  margin: 3px 0 8px;
+  font:
+    36px / 1.1 "Jua",
+    sans-serif;
+  color: #fff8e6;
+}
+.draw-feature-copy b {
+  font-size: 13px;
+  color: #d1ffef;
+}
+.draw-feature-copy p {
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 1px 0 0;
+  color: #f7f4fd;
+  word-break: keep-all;
+}
+.draw-aurora-cat {
   position: absolute;
-  inset: -60px auto -60px 12%;
-  z-index: -1;
-  width: 26px;
-  background: #ffffff70;
-  transform: rotate(28deg);
-  pointer-events: none;
+  right: 0;
+  top: 0;
+  width: 54%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%;
+  mask-image: linear-gradient(90deg, transparent, black 24%);
 }
-.idle-shop .idle-gacha-capsule {
+.draw-armory {
+  --metal: #ffc877;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 14px, #ffde9b09 14px 15px),
+    radial-gradient(ellipse at 85% 40%, #885737, #3b3441 49%, #201f30);
+}
+.draw-armory.is-fusion {
+  --metal: #9ee8ff;
+  background: radial-gradient(ellipse at 85% 35%, #396785, #302e53 55%, #1e2037);
+}
+.draw-feature-art {
+  position: absolute;
+  inset: 0 2% auto auto;
+  width: 47%;
+  height: 148px;
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 68px;
-  flex-shrink: 0;
-  border: 3px solid #fff9e5;
+}
+.draw-feature-art canvas {
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 7px #100e1dcc);
+  transform: rotate(-9deg);
+}
+.draw-feature-art .idle-cat-portrait {
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
-  background: linear-gradient(#fffdf7 55%, #b8d9ee 55%);
-  box-shadow:
-    0 6px #80b2d1,
-    0 10px 10px #407ca32b;
-  transform: rotate(-9deg) translateY(8px);
 }
-.idle-shop .idle-gacha-capsule:nth-child(2) {
-  width: 84px;
-  height: 84px;
-  transform: translateY(-8px);
+.draw-fusion-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 10px 0 14px;
+  border-top: 1px solid #ffffff38;
+  background: #181823a8;
+  color: #fff0d8;
+  font-size: 11px;
 }
-.idle-shop .idle-gacha-capsule:last-child {
-  transform: rotate(9deg) translateY(8px);
+.draw-fusion-strip button {
+  min-height: 44px;
+  padding: 4px 5px;
+  color: var(--metal);
+  font-weight: 750;
 }
-.idle-shop .idle-gacha-capsule .idle-cat-portrait {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-}
-.idle-shop .idle-gacha-machine > p {
-  margin: 0;
-  padding: 9px 3px 8px;
-  color: #fff;
-  text-align: center;
-  font:
-    14px "Jua",
-    sans-serif;
-  text-shadow: 0 1px #326c9f;
+.draw-fusion-strip i {
+  font-style: normal;
 }
 .idle-shop .idle-gacha-row {
   display: grid;
@@ -209,18 +245,6 @@
   color: #35661f;
 }
 @media (max-width: 359px) {
-  .idle-shop .idle-gacha-window {
-    min-height: 126px;
-    gap: 6px;
-  }
-  .idle-shop .idle-gacha-capsule {
-    width: 58px;
-    height: 58px;
-  }
-  .idle-shop .idle-gacha-capsule:nth-child(2) {
-    width: 76px;
-    height: 76px;
-  }
   .idle-shop .idle-shop-item {
     padding: 10px 6px;
   }
