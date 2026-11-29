@@ -79,7 +79,7 @@ export const WALL_H = 24
 type Painter = (c: CanvasRenderingContext2D) => void
 
 /** 캔버스에 그려 텍스처로 굽는다. 그림 좌표는 w×h(px)이고 배율만큼 크게 그린다. 같은 열쇠가 있으면 건너뛴다. */
-function bake(
+export function bake(
   scene: Phaser.Scene,
   key: string,
   w: number,
