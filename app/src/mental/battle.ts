@@ -103,7 +103,7 @@ import {
 } from './assault'
 import { STAGE_ASSETS } from './assets'
 import wallBossSheet from './assets/wall-bosses.webp'
-import { AIM_SPEED, buyAim, buyLaunch, loadBuyPattern } from './buyPattern'
+import { AIM_SPEED, aimEvery, buyAim, buyLaunch, loadBuyPattern } from './buyPattern'
 import {
   BUY_WALL,
   BuyLossNote,
@@ -2052,7 +2052,8 @@ class BattleScene extends Phaser.Scene {
     this.sinceBreak = 0
     this.stuck = 0
     // 치고 오르는 동안 화면이 쭉 내려가 남아 있던 물량이 사장냥에게 쏟아져 맞았다: 남은 물량은 벽과 함께 체결되고, 치고 오르는 동안은 맞지 않는다.
-    this.sweepFlows(wall.y)
+    // 자동 전투에서는 체결시키지 않는다 (720번): 벽이 부서져도 날아오던 매도 물량은 그대로 내려와 매수벽·매수 주문과 부딪힌다.
+    if (!this.opts.idle) this.sweepFlows(wall.y)
     this.invulnUntil = Math.max(
       this.invulnUntil,
       this.elapsed + ASSAULT_MOTION.breakSeconds + ASSAULT_MOTION.dashSeconds + 0.5,
@@ -2735,7 +2736,7 @@ class BattleScene extends Phaser.Scene {
       // 새 매수벽이 서도 몬스터는 밀지 않는다 (458번). 무너질 때 미는 것(0.35초)은 그대로다.
       this.opts.onBanner('새 매수벽 등장!', '#7be0c3')
     }
-    if (support) this.launchBuyOrders(support.fireCount)
+    if (support) this.launchBuyOrders(support.fireCount, dt)
     if (this.barrageLeft > 0) {
       // 매수세례 (503번): 매수벽이 짧은 동안 굵은 매수 주문을 쏟아 낸다.
       const every = ACTIVES.barrage.seconds / ACTIVES.barrage.shots
@@ -2929,17 +2930,39 @@ class BattleScene extends Phaser.Scene {
   /** 지금까지 띄운 매수 주문의 수: 훑기·물결 패턴의 차례다 (712번). */
   private buyLaunched = 0
 
-  private launchBuyOrders(count: number) {
+  /** 손을 댄 자리로 쏘려고 모아 둔 주문의 수와 다음 한 장까지의 시계 (720번). */
+  private aimQueue = 0
+  private aimClock = 0
+  /** 한 번 쏘고 다음에 쏘기까지의 시간(전투 초)의 어림과 마지막으로 쏜 때: 모아 둔 주문을 그 사이에 고르게 편다. */
+  private aimPeriod = 1.5
+  private volleyAt = -1
+
+  /** 자동 전투에서 화면을 누르고 있는가 (718번). */
+  private aiming() {
+    return Boolean(this.opts.idle) && this.input.activePointer.isDown
+  }
+
+  private launchBuyOrders(count: number, dt = 0) {
+    if (count > 0) {
+      const gap = this.elapsed - this.volleyAt
+      if (this.volleyAt >= 0 && gap > 0 && gap < 6) this.aimPeriod = (this.aimPeriod + gap) / 2
+      this.volleyAt = this.elapsed
+      // 손을 댄 자리로 쏘기 (718~720번): 자동 전투에서 화면을 누르고 있으면 한꺼번에 쏘지 않고 모아 두었다가 누른 자리로 한 장씩 이어 쏜다.
+      if (this.aiming()) {
+        if (this.aimQueue === 0)
+          this.aimClock = aimEvery(this.aimPeriod, count, BUY_WALL.shotsPerSell)
+        this.aimQueue += count
+      } else this.launchPattern(count)
+    }
+    this.stepAim(dt)
+  }
+
+  /** 고른 패턴으로 쏜다 (712번): 출전 탭에서 고른 것. 자동 전투만 따르고 스테이지는 전의 양옆이다. */
+  private launchPattern(count: number) {
     const lane = this.lane()
-    // 날아가는 패턴 (712번): 출전 탭에서 고른 것. 자동 전투만 따르고 스테이지는 전의 양옆이다.
     const pattern = this.opts.idle ? loadBuyPattern() : 'sides'
-    // 손을 댄 자리로 쏘기 (718·719번): 자동 전투에서 화면을 누르고 있으면 패턴 대신 누른 자리의 한 줄로 빠르게 나간다. 떼면 고른 패턴으로 돌아간다.
-    const ptr = this.input.activePointer
-    const aimed = Boolean(this.opts.idle) && ptr.isDown
     for (let i = 0; i < count; i++) {
-      const shot = aimed
-        ? buyAim(ptr.worldX, lane.left, lane.width, i)
-        : buyLaunch(pattern, lane.left, lane.width, this.buyLaunched++)
+      const shot = buyLaunch(pattern, lane.left, lane.width, this.buyLaunched++)
       this.buyWallFx?.launch(
         shot.x,
         this.buyWallY(),
@@ -2949,7 +2972,37 @@ class BattleScene extends Phaser.Scene {
         shot.phase,
         // 계단·쐐기: 처지는 주문은 그 거리만큼 늦게 뜬다 (713번). 모두 매수벽에서 출발한다.
         shot.behind,
-        aimed ? AIM_SPEED : 1,
+      )
+    }
+  }
+
+  /** 모아 둔 주문을 누른 자리의 한 줄로 한 장씩 빠르게 이어 쏜다 (720번). 손을 떼면 남은 것은 고른 패턴으로 나간다. */
+  private stepAim(dt: number) {
+    if (this.aimQueue <= 0) return
+    if (!this.aiming()) {
+      const rest = this.aimQueue
+      this.aimQueue = 0
+      this.launchPattern(rest)
+      return
+    }
+    if (!this.buyWall?.active) return
+    const lane = this.lane()
+    this.aimClock += dt
+    while (this.aimQueue > 0) {
+      const every = aimEvery(this.aimPeriod, this.aimQueue, BUY_WALL.shotsPerSell)
+      if (this.aimClock < every) break
+      this.aimClock -= every
+      this.aimQueue--
+      const shot = buyAim(this.input.activePointer.worldX, lane.left, lane.width)
+      this.buyWallFx?.launch(
+        shot.x,
+        this.buyWallY(),
+        this.buyOrderDamage(),
+        false,
+        0,
+        0,
+        0,
+        AIM_SPEED,
       )
     }
   }
@@ -2998,7 +3051,7 @@ class BattleScene extends Phaser.Scene {
         this.buyOrderDamage(),
       )
     }
-    this.launchBuyOrders(this.buyWall?.stepOrders(dt * 0.2) ?? 0)
+    this.launchBuyOrders(this.buyWall?.stepOrders(dt * 0.2) ?? 0, dt * 0.2)
     const sells = (this.enemies.getChildren() as Enemy[])
       .filter((e) => e.active && !e.dying && isOrder(e.kind) && !e.cell && !e.boss)
       .sort((a, b) => b.y - a.y)
@@ -6115,6 +6168,7 @@ class BattleScene extends Phaser.Scene {
       if (this.opts.idle) {
         this.clearIdleEnemies()
         this.buyWallFx?.clearOrders()
+        this.aimQueue = 0
         for (const child of this.bullets.getChildren()) {
           const bullet = child as Bullet
           if (bullet.active) bullet.disableBody(true, true)

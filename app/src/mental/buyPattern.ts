@@ -118,18 +118,24 @@ export function buyLaunch(
   }
 }
 
-/** 손을 댄 자리로 쏠 때 앞뒤 주문 사이의 거리(px): 한 줄로 줄지어 나가도록 그 거리만큼 차례로 늦게 뜬다 (719번). */
-export const AIM_BEHIND = 26
 /** 손을 댄 자리로 쏘는 주문이 날아가는 빠르기의 배율 (719번). */
 export const AIM_SPEED = 1.6
 
 /**
- * 손을 댄 자리로 쏘기 (718·719번): 화면을 누르고 있는 동안에는 고른 패턴 대신 누른 자리(touchX)의 세로 한 줄로 주문이 빠르게 줄지어
- * 나간다. index번째 주문은 그만큼 뒤에 선다. 레인(양 끝 8% 안쪽) 밖으로는 나가지 않는다.
+ * 손을 댄 자리로 쏘기 (718~720번): 화면을 누르고 있는 동안에는 고른 패턴 대신 누른 자리(touchX)에서 주문이 한 장씩 이어서 나간다.
+ * 레인(양 끝 8% 안쪽) 밖으로는 나가지 않는다.
  */
-export function buyAim(touchX: number, left: number, width: number, index: number): BuyLaunch {
+export function buyAim(touchX: number, left: number, width: number): BuyLaunch {
   const x = Math.min(left + width * 0.92, Math.max(left + width * 0.08, touchX))
-  return { x, sway: 0, phase: 0, behind: Math.max(0, index) * AIM_BEHIND }
+  return { x, sway: 0, phase: 0, behind: 0 }
+}
+
+/**
+ * 손을 댄 자리로 쏠 때 주문 한 장 사이의 간격(전투 초, 720번): 다섯 장을 한꺼번에 쏘고 쉬는 대신, 한 번 쏠 몫(volley장)을 다음 발사까지의
+ * 시간(period)에 고르게 펴서 끊기지 않게 내보낸다. 밀린 주문(queued)이 많으면 그만큼 촘촘해져 쌓이지 않는다.
+ */
+export function aimEvery(period: number, queued: number, volley: number): number {
+  return Math.min(1, Math.max(0.04, period / Math.max(1, volley, queued)))
 }
 
 /**
