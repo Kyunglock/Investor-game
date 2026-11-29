@@ -103,6 +103,26 @@
   position: absolute;
   inset: 0;
 }
+.vault-field.is-collapsed .vault-canvas {
+  filter: brightness(0.58);
+  transition: filter 650ms ease-out;
+}
+.vault-collapse {
+  position: absolute;
+  inset: 50% 0 auto;
+  margin: 0;
+  padding: 12px;
+  background: linear-gradient(90deg, transparent, #211825df 30% 70%, transparent);
+  color: #ffdbb4;
+  text-align: center;
+  font-size: 26px;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault-field.is-collapsed .vault-canvas {
+    transition: none;
+  }
+}
 .vault-field header,
 .vault-health {
   position: absolute;

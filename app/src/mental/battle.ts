@@ -4039,7 +4039,14 @@ class BattleScene extends Phaser.Scene {
   private drawBuyWall() {
     if (!this.buyWall || !this.buyWallFx) return
     const lane = this.lane()
-    this.buyWallFx.draw(this.buyWall, lane.left, lane.width, this.buyWallY(), this.reducedMotion)
+    this.buyWallFx.draw(
+      this.buyWall,
+      lane.left,
+      lane.width,
+      this.buyWallY(),
+      this.reducedMotion,
+      !this.opts.vault?.score,
+    )
   }
 
   /**
@@ -4089,7 +4096,7 @@ class BattleScene extends Phaser.Scene {
       sfx.crumble()
       haptic.medium()
       this.drawBuyWall()
-      this.finish(false, 'wall', 0)
+      this.finish(false, 'wall', 1400 * this.time.timeScale)
       return
     }
     if (broken && this.opts.idle) {
@@ -6200,6 +6207,11 @@ class BattleScene extends Phaser.Scene {
   }
 
   update(_realTime: number, realDtMs: number) {
+    if (this.over && this.opts.vault?.score && this.buyWall?.hp === 0) {
+      this.buyWallFx?.stepImpact(realDtMs / 1000)
+      this.drawBuyWall()
+      return
+    }
     if (this.over && !this.player) return
     const dtMs = realDtMs * this.simSpeed
     this.pushHud()
