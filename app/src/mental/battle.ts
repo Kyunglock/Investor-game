@@ -1107,10 +1107,16 @@ class BattleScene extends Phaser.Scene {
     if (this.assault) bakeOrders(this, this.sellScale())
 
     // 선명하게(344번): 캔버스는 화면 배율만큼 크고(startBattle), 카메라를 그만큼 당겨 논리 좌표(view)는 CSS px 그대로다.
+    let previousHeight = this.view().h
     let previousWidth = this.view().w
     const fitView = () => {
       const { w, h } = this.view()
       this.cameras.main.setZoom(DPR).centerOn(w / 2, h / 2)
+      if (this.bg && this.bg2 && previousHeight > 0 && previousHeight !== h) {
+        this.bg.y *= h / previousHeight
+        this.bg2.y *= h / previousHeight
+      }
+      previousHeight = h
       this.bg?.setDisplaySize(w, h)
       this.bg2?.setDisplaySize(w, h)
       if (previousWidth !== w) {
@@ -3916,17 +3922,8 @@ class BattleScene extends Phaser.Scene {
       this.score += v.reward
       this.gainXp(v.reward)
       e.dying = true
-      if (e.body) e.body.enable = false
       this.tweens.killTweensOf(e)
-      this.tweens.add({
-        targets: e,
-        y: e.y + 26,
-        angle: Phaser.Math.Between(-25, 25),
-        alpha: 0,
-        duration: this.reducedMotion ? 120 : 300,
-        ease: 'Quad.easeIn',
-        onComplete: () => e.disableBody(true, true),
-      })
+      e.disableBody(true, true)
       return
     }
     if (e.blocker) {
