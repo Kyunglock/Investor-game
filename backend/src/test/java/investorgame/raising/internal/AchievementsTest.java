@@ -83,6 +83,26 @@ class AchievementsTest {
   }
 
   @Test
+  void 수집_중간_보상은_새_종을_모으면_받고_완주까지_남은_몫은_150개다() {
+    CompanyState c = opened();
+    var cats = IdleEngine.CAT_GRADES.stream().flatMap(g -> IdleEngine.catsOf(g).stream()).toList();
+    cats.subList(0, 35).forEach(cat -> c.idle.cats.put(cat, 2));
+    assertThat(Achievements.claim(c, "cats")).isEqualTo(170);
+    assertThat(goal(c, "cats").target()).isEqualTo(36);
+    assertThat(goal(c, "cats").ready()).isFalse();
+
+    cats.subList(35, 40).forEach(cat -> c.idle.cats.put(cat, 1));
+    assertThat(Achievements.claim(c, "cats")).isEqualTo(25);
+    assertThat(goal(c, "cats").target()).isEqualTo(43);
+    cats.subList(40, 45).forEach(cat -> c.idle.cats.put(cat, 1));
+    assertThat(Achievements.claim(c, "cats")).isEqualTo(125);
+    assertThat(c.diamonds).isEqualTo(320);
+    assertThat(goal(c, "cats").done()).isTrue();
+    assertThatThrownBy(() -> Achievements.claim(c, "cats"))
+        .isInstanceOf(InvalidRequestException.class);
+  }
+
+  @Test
   void 보스와_고양이와_출석은_저장의_기록으로_센다() {
     CompanyState c = opened();
     c.idle.bossCleared = 250;

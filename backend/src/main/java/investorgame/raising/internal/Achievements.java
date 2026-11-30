@@ -43,8 +43,8 @@ final class Achievements {
           new Rule(
               "cats",
               "고양이 %s종 모으기",
-              new long[] {3, 10, 20, 30, 45},
-              new int[] {10, 30, 50, 80, 150},
+              new long[] {3, 10, 20, 30, 36, 40, 43, 44, 45},
+              new int[] {10, 30, 50, 80, 10, 15, 20, 25, 80},
               c ->
                   c.idle == null || c.idle.cats == null
                       ? 0
@@ -64,7 +64,7 @@ final class Achievements {
           new Rule(
               "merge",
               "무기 합성 %s번",
-              new long[] {5, 20, 50, 100, 300},
+              new long[] {1, 10, 50, 100, 300},
               new int[] {10, 20, 30, 50, 100},
               c -> lifetime(c, "merge")),
           new Rule(
