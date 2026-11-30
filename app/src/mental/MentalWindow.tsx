@@ -753,6 +753,7 @@ function CardPick({
   skills,
   skillCodes,
   catMagic,
+  opening,
   paused,
   onPick,
 }: {
@@ -765,6 +766,7 @@ function CardPick({
   skillCodes?: Parameters<typeof pickCards>[3]
   /** 디펜스 스테이지 (678번): 마법은 출전한 고양이의 것이라 사장냥의 마법 카드가 나오지 않는다. */
   catMagic: boolean
+  opening: boolean
   paused: boolean
   onPick: (card: Card) => void
 }) {
@@ -785,7 +787,7 @@ function CardPick({
         return skillCard(code as Parameters<typeof skillCard>[0])
       })
     }
-    return pickCards(levels, Math.random, skills, skillCodes, catMagic)
+    return pickCards(levels, Math.random, skills, skillCodes, catMagic, opening)
   })
   const [reduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const plan = useMemo(() => revealPlan(cards.map((c) => c.grade)), [cards])
@@ -795,7 +797,7 @@ function CardPick({
   const readyNow = useRef(reduced)
   const [dim, setDim] = useState(false)
   const [chosen, setChosen] = useState<Card | null>(null)
-  const auto = useMemo(() => autoPickIndex(cards), [cards])
+  const auto = useMemo(() => autoPickIndex(cards, catMagic), [cards, catMagic])
   const [autoLeft, setAutoLeft] = useState(AUTO_PICK_MS)
   const root = useRef<HTMLDivElement>(null)
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
@@ -1526,6 +1528,7 @@ function Battle({
               (code) => !loadout.current.heroBenched && !hud.skills.includes(code),
             )}
             catMagic={stageCards && mode !== 'assault'}
+            opening={levelUp === 1}
             paused={asking}
             onPick={(card) => {
               loadout.current = applyCard(loadout.current, card)

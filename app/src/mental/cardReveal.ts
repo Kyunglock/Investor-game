@@ -70,8 +70,15 @@ export function topGrade(grades: readonly CardGrade[]): CardGrade {
 /** 다 펼쳐 고를 수 있게 된 뒤 이만큼 고르지 않으면 한 장을 저절로 고른다 (#566). 일시정지·앱이 뒤로 간 동안은 세지 않는다. */
 export const AUTO_PICK_MS = 5000
 
-/** 저절로 고를 카드의 자리: 등급이 가장 높은 것, 같으면 마법 레벨업 > 고양이 동료 > 일반 카드, 그래도 같으면 왼쪽. */
-export function autoPickIndex(cards: readonly { grade: CardGrade; code: string }[]): number {
+/** 디펜스 스테이지에서는 편성한 동료의 출전을 우선한다. 그 뒤에는 등급, 같은 등급이면 마법, 동료, 일반 카드 순이다. */
+export function autoPickIndex(
+  cards: readonly { grade: CardGrade; code: string }[],
+  preferStageCat = false,
+): number {
+  if (preferStageCat) {
+    const companion = cards.findIndex((card) => card.code === 'cat')
+    if (companion >= 0) return companion
+  }
   const order: CardGrade[] = ['N', 'R', 'SR', 'UR']
   const kind = (code: string) => (code === 'atk' || code === 'spd' ? 0 : code === 'cat' ? 1 : 2)
   let best = 0

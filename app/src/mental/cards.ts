@@ -541,10 +541,13 @@ export function pickCards(
    * 메테오는 메테오를 쓰는 고양이를 출전시키고 그 고양이의 카드를 골라야 나간다.
    */
   catMagic = false,
+  opening = false,
 ): Card[] {
   const open = MAGICS.filter((m) => state[m] < MAGIC_MAX_LEVEL)
   const mates = state.mates ?? 0
-  const picked: Card[] = []
+  // 디펜스 첫 선택에서는 편성해 둔 다음 동료를 바로 부를 수 있다.
+  const firstCat = opening && catMagic && skills ? stageCatCard(state) : null
+  const picked: Card[] = firstCat ? [firstCat] : []
   for (let tries = 0; picked.length < 3 && tries < 60; tries++) {
     let card = SIMPLE_CARDS[Math.floor(random() * SIMPLE_CARDS.length)]
     const roll = random() * 100

@@ -438,6 +438,26 @@ describe('마법은 고양이의 것 (678번, 디펜스 스테이지)', () => {
     }
     return seen
   }
+  it('첫 선택에 대기 중인 다음 동료를 한 번만 내고 나머지 두 장도 고를 수 있다', () => {
+    const base = { ...BASE_LOADOUT, stageCats: team }
+    for (let seed = 0; seed < 100; seed++) {
+      for (const mates of [0, 1, 2]) {
+        const state = { ...base, mates }
+        const cards = pickCards(state, rng(seed), true, DEFENSE_SKILL_CODES, true, true)
+        expect(new Set(cards.map((card) => card.code)).size).toBe(3)
+        expect(cards.filter((card) => card.code === 'cat').map((card) => card.cat)).toEqual(
+          team.slice(mates, mates + 1),
+        )
+      }
+      // 동료 없는 편성과 디펜스 밖의 첫 선택은 같은 난수에서 평소 패와 같다.
+      expect(pickCards(BASE_LOADOUT, rng(seed), true, [], true, true)).toEqual(
+        pickCards(BASE_LOADOUT, rng(seed), true, [], true),
+      )
+      expect(pickCards(base, rng(seed), true, SKILL_CODES, false, true)).toEqual(
+        pickCards(base, rng(seed), true, SKILL_CODES),
+      )
+    }
+  })
   it('사장냥이 배우는 마법 카드는 나오지 않고, 메테오는 밤냥의 카드로만 온다', () => {
     const base = { ...BASE_LOADOUT, stageCats: team, mateMagicLevels: [1, 1] }
     const before = codes(base)
