@@ -72,3 +72,14 @@ describe('카드 자동 선택 (#566)', () => {
     ).toBe(0)
   })
 })
+
+it('디펜스 자동 선택은 다음 동료를 먼저 부르고, 동료 카드가 없으면 높은 등급을 고른다', () => {
+  const upgrades = [
+    { grade: 'N', code: 'atk' },
+    { grade: 'UR', code: 'cat-skill' },
+  ] as const
+  const hand = [...upgrades, { grade: 'R', code: 'cat' } as const]
+  expect(autoPickIndex(hand, true)).toBe(2)
+  expect(autoPickIndex(upgrades, true)).toBe(1)
+  expect(autoPickIndex(hand)).toBe(1)
+})
