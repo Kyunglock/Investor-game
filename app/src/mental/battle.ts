@@ -802,7 +802,6 @@ class BattleScene extends Phaser.Scene {
   private wallBossLabel?: Phaser.GameObjects.Text
   private bossBar: Phaser.GameObjects.Graphics | null = null
   private catWake?: Phaser.GameObjects.Graphics
-  private catEchoes: Phaser.GameObjects.Image[] = []
   private speedLines: Phaser.GameObjects.Image[] = []
   private chips: Phaser.GameObjects.Particles.ParticleEmitter | null = null
   private fills: Phaser.GameObjects.Text[] = []
@@ -3321,7 +3320,7 @@ class BattleScene extends Phaser.Scene {
       book.fillRect(lane.left - 6, y, 4, step / 2)
       book.fillRect(lane.right + 2, y, 4, step / 2)
     }
-    this.clearCatWake()
+    this.catWake?.clear()
     const wake = this.catWake
     const rush = Math.max(this.momentum, this.wallFlight.strength)
     if (wake && rush > 0.02) {
@@ -3347,63 +3346,29 @@ class BattleScene extends Phaser.Scene {
     }
   }
 
-  private clearCatWake() {
-    this.catWake?.clear()
-    for (const echo of this.catEchoes) echo?.setVisible(false)
-  }
-
-  /** 양옆으로 갈라진 바람이 발뒤꿈치를 스쳐 뒤로 모인다. 떨어져 나온 빛 조각은 지면과 함께 흐른다. */
+  /** 발뒤꿈치 양옆에서 발걸음을 번갈아 따라가는 먼지와 가는 바람선. */
   private drawCatWake(
     g: Phaser.GameObjects.Graphics,
     body: Phaser.GameObjects.Image,
     rush: number,
     seat: number,
   ) {
-    const x = body.x
-    const y = body.y + body.displayHeight * 0.12
-    const half = body.displayWidth * 0.31
-    const alpha = rush * body.alpha
-    this.catEchoes[seat] ??= this.add.image(x, y, body.texture.key).setDepth(4.6)
-    this.catEchoes[seat]
-      .setTexture(body.texture.key, body.frame.name)
-      .setDisplaySize(body.displayWidth, body.displayHeight)
-      .setPosition(x, body.y + rush * body.displayHeight * 0.24)
-      .setTintFill(0x81daed)
-      .setAlpha(alpha * 0.32)
-      .setVisible(true)
+    const feetY = body.y + body.displayHeight * 0.34
     for (const side of [-1, 1]) {
-      const phase = this.climbed / 150 + seat * 0.37 + side * 0.19
-      const pulse = Math.sin(phase * Math.PI * 2)
-      const length = body.displayHeight * rush * (0.78 + pulse * 0.08)
-      const edge = x + side * half
-      const elbow = edge + side * (4 + rush * 4)
-      const tip = x + side * half * 0.68
-      g.fillStyle(0x48cce5, alpha * 0.38)
-        .beginPath()
-        .moveTo(edge, y - 10)
-        .lineTo(elbow, y + length * 0.32)
-        .lineTo(tip, y + length)
-        .lineTo(edge - side * 5, y + length * 0.38)
-        .closePath()
-        .fillPath()
-      g.fillStyle(0xe0ffff, alpha * 0.85).fillTriangle(
-        edge,
-        y - 8,
-        elbow,
-        y + length * 0.32,
-        elbow - side * 3,
-        y + length * 0.58,
-      )
-      const travel = Phaser.Math.Wrap(phase, 0, 1)
-      const sparkX = elbow + side * (2 + travel * 8)
-      const sparkY = y + length * (0.32 + travel * 0.8)
-      g.fillStyle(0xffdf91, alpha * Math.sin(travel * Math.PI)).fillTriangle(
-        sparkX - 1.6,
-        sparkY,
-        sparkX + 1.6,
-        sparkY,
-        sparkX + side * 2,
-        sparkY + 12 * rush,
+      const travel = Phaser.Math.Wrap(this.climbed / 180 + seat * 0.37 + side * 0.25, 0, 1)
+      const alpha = body.alpha * rush * Math.sin(Math.PI * travel)
+      const x = body.x + side * body.displayWidth * (0.22 + 0.14 * travel)
+      const y = feetY + travel * rush * body.displayHeight * 0.46
+      const size = 2 + 3 * travel
+      g.fillStyle(0xab754b, alpha * 0.48).fillEllipse(x, y + 1, size * 2.2, size)
+      g.fillStyle(0xffe7bd, alpha * 0.9).fillEllipse(x - side, y, size * 1.8, size)
+      g.fillStyle(0xfdf7e9, alpha * 0.84).fillTriangle(
+        x + side * 3,
+        y + 2,
+        x + side * 5,
+        y + 3,
+        x + side * (5 + rush * 3),
+        y + 3 + rush * 18,
       )
     }
   }
@@ -6344,7 +6309,7 @@ class BattleScene extends Phaser.Scene {
       !this.circuit &&
       this.walls.some((wall) => !wall.broken && (this.opts.idle || wall.arrived))
     ) {
-      this.clearCatWake()
+      this.catWake?.clear()
       this.circuitIndex++
       // 무너져 재건을 기다리는 매수벽은 되채울 것이 없다.
       const held = this.opts.idle && this.buyWall?.active ? this.buyWall : null
