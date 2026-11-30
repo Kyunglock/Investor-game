@@ -4,7 +4,7 @@ import { FIRE_STYLES, type FireStyle } from './weaponEffects'
 export const WEAPON_GRADES = GUN_GRADES
 
 /** 표시만 키운다. 충돌 원은 이 배율을 나눠 기존 크기를 유지한다. */
-export const BULLET_VISUAL_SCALE = 1.65
+export const BULLET_VISUAL_SCALE = 2.25
 
 /** 등급은 무기 실루엣뿐 아니라 탄·총구·꼬리·명중 모양까지 결정한다. */
 export const GRADE_FIRE: Record<GunGrade, FireStyle> = {
