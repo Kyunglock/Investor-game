@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import { breathHalfWidth } from './guardianBreath'
 
 export const BREATH_SECONDS = 5
 
@@ -56,13 +57,14 @@ export class GuardianFlames {
   drawJet(x: number, y: number, tx: number, ty: number, reach: number, heat: number, time: number) {
     const angle = Math.atan2(ty - y, tx - x) + Math.PI / 2
     const length = Math.hypot(tx - x, ty - y)
+    const width = breathHalfWidth(length)
     for (const [i, flame] of this.jet.entries()) {
       const t = (i * 0.618 + time * (1.45 + 0.24 * Math.sin(i * 5.1))) % 1
       flame.setVisible(t < reach && heat > 0)
       if (!flame.visible) continue
-      const swell = (8 + 35 * t) * heat * (0.86 + 0.22 * Math.cos(i * 3.7))
+      const swell = (10 + width * Math.sqrt(t)) * heat * (0.86 + 0.22 * Math.cos(i * 3.7))
       const wave = Math.sin(i * 8.3 + time * 10)
-      const offset = swell * 0.62 * wave
+      const offset = swell * 0.83 * wave
       flame
         .setPosition(
           x + (tx - x) * t + Math.cos(angle) * offset,
@@ -70,7 +72,7 @@ export class GuardianFlames {
         )
         .setRotation(angle + wave * 0.24)
         .setFlipX(i % 2 === 0)
-        .setDisplaySize(swell * 1.2, Math.min(length * (reach - t) + 3, swell * 2.7))
+        .setDisplaySize(swell * 1.45, Math.min(length * (reach - t) + 3, swell * 2.7))
         .setAlpha(0.82 * heat * Math.min(1, (1 - t) * 12))
     }
   }

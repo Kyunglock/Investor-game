@@ -1,5 +1,10 @@
 import type Phaser from 'phaser'
 
+/** 입에서 벽까지의 거리에 맞춘 불기둥 끝의 반폭. */
+export function breathHalfWidth(length: number) {
+  return Math.min(64, length * 0.31)
+}
+
 /** 입에 모여드는 불씨와 겹겹이 일렁이는 불줄기를 전투 시계에 맞춰 그린다. */
 export function drawGuardianBreath(
   fire: Phaser.GameObjects.Graphics,
@@ -13,7 +18,7 @@ export function drawGuardianBreath(
   strength: number,
 ) {
   fire.clear()
-  const radius = 2 + 7 * strength
+  const radius = 3 + 10 * strength
   fire.fillStyle(0xff7022, 0.34 * strength).fillCircle(mouthX, mouthY, radius * 1.55)
   fire.fillStyle(0xffbc43, strength).fillCircle(mouthX, mouthY, radius)
   fire.fillStyle(0xfff6c6, strength).fillCircle(mouthX, mouthY, radius * 0.54)
@@ -29,12 +34,19 @@ export function drawGuardianBreath(
     }
   }
   if (reach <= 0) return
-  const width = Math.min(21, Math.abs(targetY - mouthY) * 0.19) * strength
+  const dx = targetX - mouthX
+  const dy = targetY - mouthY
+  const length = Math.hypot(dx, dy)
+  if (!length) return
+  const nx = -dy / length
+  const ny = dx / length
+  const width = breathHalfWidth(length) * strength
   const phase = jet * 24
   // 가장자리의 불혀는 서로 다른 위상으로 흐르고, 중심으로 갈수록 밝아진다.
   for (const [spread, color] of [
-    [1, 0xff7430],
-    [0.77, 0xff8024],
+    [1.16, 0xe85c27],
+    [0.96, 0xff8228],
+    [0.68, 0xffab32],
     [0.47, 0xffcf4c],
     [0.18, 0xfff8ce],
   ]) {
@@ -46,9 +58,10 @@ export function drawGuardianBreath(
       for (let i = 0; i <= 14; i++) {
         const t = ((side === 1 ? i : 14 - i) / 14) * reach
         const wave = Math.sin(t * 26 - phase + side * 2)
-        const edge = width * spread * (0.11 + t * (0.76 + 0.23 * wave))
-        const x = mouthX + (targetX - mouthX) * t + width * 0.12 * t * Math.sin(t * 12 - phase)
-        fire.lineTo(x + side * edge, mouthY + (targetY - mouthY) * t)
+        const edge = width * spread * (0.1 + Math.sqrt(t) * (0.72 + 0.18 * wave))
+        const drift = width * 0.09 * t * Math.sin(t * 12 - phase)
+        const offset = drift + side * edge
+        fire.lineTo(mouthX + dx * t + nx * offset, mouthY + dy * t + ny * offset)
       }
     }
     fire.closePath().fillPath()
