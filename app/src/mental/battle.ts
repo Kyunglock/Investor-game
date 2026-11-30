@@ -171,7 +171,7 @@ import { BREATH_SECONDS, GuardianFlames } from './guardianFlames'
 import { createGuardianJaw, poseGuardianJaw } from './guardianJaw'
 import { DEFAULT_WEAPON, type Hero, type Weapon } from './hero'
 import { BULLET_W, bulletHitbox } from './hitbox'
-import { IDLE_PIERCE, IDLE_PIERCE_FLOOR, idlePierceHits, idlePierceReach } from './idlePierce'
+import { IDLE_PIERCE, IDLE_PIERCE_FLOOR, idlePierceReach } from './idlePierce'
 import { IDLE_WALL_TOP, IdleWallQueueFx, idleWallLayout } from './idleWallQueue'
 import {
   auroraNightStats,
@@ -738,9 +738,6 @@ class BattleScene extends Phaser.Scene {
   private readonly assault: AssaultSpec | null
   private walls: WallState[] = []
   private idleQueue?: IdleWallQueueFx
-  /** 뒤 벽으로 뚫고 가는 총알의 그림(520번)과, 뒤 벽마다 피해 숫자를 합치는 열쇠. */
-  private pierceShots: Phaser.GameObjects.Image[] = []
-  private pierceIndex = 0
   private pierceOwners = [{}, {}]
   private idleWall = 0
   private idleSerial: number | undefined
@@ -1208,9 +1205,7 @@ class BattleScene extends Phaser.Scene {
       }
       // 벽을 겨눈 탄은 길 위의 물량을 맞히고 뚫고 지나간다 (516번). 전에는 맞히지 않고 그냥 지나쳐(504번) 탄이 물량을 통과하는 것처럼 보였다.
       const through = bullet.wallShot && !enemy.cell && !enemy.boss
-      // 탄을 끄면 속도가 0이 된다: 뒤 벽으로 뚫고 가는 방향(520번)에 쓰려고 먼저 적어 둔다.
-      const [vx, vy] = [bullet.body.velocity.x, bullet.body.velocity.y]
-      const angle = Math.atan2(vy, vx)
+      const angle = bullet.body.velocity.angle()
       const [bx, by] = [bullet.x, bullet.y]
       if (!this.isVaultGuardian(enemy)) this.impact(bx, by, bullet.power, bullet.grade, angle)
       // 무기마다 다른 효과 (376번): 소총은 뚫고 지나가고, 리볼버는 치명타, 기관단총은 맞은 적을 느리게 한다.
@@ -1228,9 +1223,12 @@ class BattleScene extends Phaser.Scene {
       }
       this.hitOwner = bullet.owner
       this.hitCrit = shot.crit
-      this.hit(enemy, shot.damage, angle, shot.crit ? 'crit' : 'bullet')
-      // 매도벽 돌파: 벽을 맞힌 총알은 뒤의 두 벽까지 뚫고 간다 (520번). 폭발(아래 splash)은 맨 앞 벽만 맞는다.
-      if (enemy.cell) this.pierceIdleWalls(bullet, bx, by, vx, vy, shot.damage, shot.crit)
+      const wallFace = enemy.cell ? enemy.y : null
+      if (wallFace !== null) {
+        this.glow(bx, by, gradeTint(bullet.grade), 28, 140)
+        if (!this.reducedMotion) this.ring(bx, by, gradeTint(bullet.grade), 23, 160)
+      }
+      this.hitWithBullet(enemy, shot.damage, angle, shot.crit ? 'crit' : 'bullet')
       this.hitCrit = false
       // 산탄총은 맞은 적을 밀어낸다 (#587). 보스·매도벽은 밀리지 않는다.
       const push = WEAPON_TRAITS[kind].knockback
@@ -1239,7 +1237,7 @@ class BattleScene extends Phaser.Scene {
         enemy.kby += Math.sin(angle) * push
       }
       if (bullet.splashRadius > 0) {
-        this.splash(bx, by, bullet.splashRadius, bullet.splashDamage, enemy)
+        this.splash(bx, by, bullet.splashRadius, bullet.splashDamage, enemy, wallFace)
       }
       this.hitOwner = null
     })
@@ -1394,12 +1392,6 @@ class BattleScene extends Phaser.Scene {
         this.idleWall = this.opts.idle().wall
         this.idleSerial = this.opts.idle().serial
         this.idleQueue = new IdleWallQueueFx(this)
-        this.pierceShots = Array.from({ length: 16 }, () =>
-          this.add
-            .image(0, 0, `bullet-${this.opts.hero.weapon.grade}-0`)
-            .setDepth(6.4)
-            .setVisible(false),
-        )
       }
       if (this.opts.vault?.score) {
         this.startWhale()
@@ -5016,7 +5008,7 @@ class BattleScene extends Phaser.Scene {
   }
 
   /**
-   * 극광의 밤이 닿는 뒤 매도벽들 (673·675번): 뒤 벽은 물리 대상이 아니라 장막이 지나갈 때 여기서 판정한다. 총알의 관통(520번)과 같이 대량
+   * 극광의 밤이 닿는 뒤 매도벽들 (673·675번): 뒤 벽은 물리 대상이 아니라 장막이 지나갈 때 여기서 판정한다. 대량
    * 매도벽은 넘지 못하고, 이미 바닥(체력 1)까지 깎인 벽은 맞지 않는다. band는 장막 가운데(u = 0.5)의 앞뒤 가장자리다.
    */
   private auroraLayers(height: number) {
@@ -5823,71 +5815,6 @@ class BattleScene extends Phaser.Scene {
     )
   }
 
-  /**
-   * 총알 관통 (decisions.md 520번): 맨 앞 매도벽을 맞힌 총알이 뒤의 두 벽까지 뚫고 가며 절반씩 줄어든 피해를 준다. 뒤 벽은 물리 대상이 아니라
-   * 여기서 판정한다: 맞은 벽 번호와 줄어든 피해를 서버에 알리고, 총알이 이어 날아가는 모습과 줄어든 피해 숫자를 띄운다. 무기 폭발과 고양이 스킬은
-   * 뒤 벽에 닿지 않는다(극광의 밤만 닿는다, 673·675번 auroraLayers).
-   */
-  private pierceIdleWalls(
-    bullet: Bullet,
-    x: number,
-    y: number,
-    vx: number,
-    vy: number,
-    damage: number,
-    crit: boolean,
-  ) {
-    if (!this.opts.idle || !this.idleQueue || this.idleTransition || this.circuit) return
-    // 벽은 위로 쌓여 있다: 위로 날던 총알만 뚫고 간다.
-    if (vy >= 0) return
-    const slope = vx / -vy
-    // 대량 매도벽은 뚫리지 않는다: 맨 앞이 대량 매도벽이면 총알이 거기서 멈추고, 뒤의 대량 매도벽 앞에서도 멈춘다.
-    const reach = idlePierceReach(this.idleWall)
-    const layers = this.idleQueue
-      .behind(x, slope, y)
-      .filter((layer) => layer.wall - this.idleWall <= reach)
-    const hits = idlePierceHits(this.idleWall, damage, layers)
-    if (!layers.length) return
-    for (const hit of hits) this.reportIdleHit(hit.wall, 'bullet', hit.damage, hit.behind)
-    // 총알이 마지막 벽까지 이어 날아간다. 벽을 지날 때마다 불꽃과 줄어든 피해 숫자.
-    const last = layers[layers.length - 1]
-    const shot = this.pierceShots[this.pierceIndex++ % this.pierceShots.length]
-    const ms = Math.min(140, (Math.hypot(last.x - x, last.y - y) / Math.hypot(vx, vy)) * 1000)
-    this.tweens.killTweensOf(shot)
-    shot
-      .setTexture(bullet.texture.key)
-      .setPosition(x, y)
-      .setRotation(bullet.rotation)
-      .setDisplaySize(bullet.displayWidth, bullet.displayHeight)
-      .setAlpha(0.85)
-      .setVisible(true)
-    this.tweens.add({
-      targets: shot,
-      x: last.x,
-      y: last.y,
-      alpha: 0.35,
-      duration: Math.max(40, ms),
-      onComplete: () => shot.setVisible(false),
-    })
-    for (const hit of hits) {
-      const layer = layers.find((entry) => entry.wall === hit.wall)
-      if (!layer) continue
-      this.time.delayedCall((Math.max(40, ms) * hit.behind) / layers.length, () => {
-        if (this.over || this.stopped) return
-        this.hitSpark.explode(2, layer.x, layer.y)
-        this.damageNumberAt(
-          this.pierceOwners[hit.behind - 1],
-          layer.x,
-          layer.y,
-          hit.damage,
-          crit ? 'crit' : 'bullet',
-          false,
-          hit.behind,
-        )
-      })
-    }
-  }
-
   private areaDistance(e: Enemy, x: number, y: number) {
     if (e.cell) {
       return Math.hypot(
@@ -5898,16 +5825,35 @@ class BattleScene extends Phaser.Scene {
     return Math.max(0, Math.hypot(e.x - x, e.y - y) - UNITS[e.kind].r)
   }
 
-  private splash(x: number, y: number, radius: number, dmg: number, except: Enemy) {
-    for (const child of this.enemies.getChildren()) {
-      const e = child as Enemy
-      if (e === except || !e.active || e.dying) {
-        continue
-      }
-      if (this.areaDistance(e, x, y) <= radius) {
-        this.hit(e, dmg, Math.atan2(e.y - y, e.x - x), 'bullet', true)
-      }
+  private hitWithBullet(enemy: Enemy, damage: number, angle: number, kind: 'crit' | 'bullet') {
+    if (enemy.cell) {
+      const front = this.opts.idle?.()
+      if (front && front.wall !== this.idleWall) return
+      damage = Math.min(damage, front?.hp ?? enemy.hp)
+      if (damage <= 0) return
     }
+    this.hit(enemy, damage, angle, kind)
+  }
+
+  private splash(
+    x: number,
+    y: number,
+    radius: number,
+    dmg: number,
+    except: Enemy,
+    wallFace: number | null,
+  ) {
+    // 맞을 대상을 먼저 정해 폭발 도중 앞층이 부서져도 뒤층이 같은 탄에 맞지 않게 한다.
+    const targets = (this.enemies.getChildren() as Enemy[]).filter(
+      (e) =>
+        e !== except &&
+        e.active &&
+        !e.dying &&
+        !this.beyondWall(e) &&
+        (wallFace === null || (!e.cell && e.y >= wallFace)) &&
+        this.areaDistance(e, x, y) <= radius,
+    )
+    for (const e of targets) this.hitWithBullet(e, dmg, Math.atan2(e.y - y, e.x - x), 'bullet')
   }
 
   /** 명중 폭발: 재사용 풀로 섬광과 충격파를 함께 펼친다. */
@@ -6305,10 +6251,6 @@ class BattleScene extends Phaser.Scene {
         for (const child of this.bullets.getChildren()) {
           const bullet = child as Bullet
           if (bullet.active) bullet.disableBody(true, true)
-        }
-        for (const shot of this.pierceShots) {
-          this.tweens.killTweensOf(shot)
-          shot.setVisible(false)
         }
       }
       this.circuitSellQueue.clear()
