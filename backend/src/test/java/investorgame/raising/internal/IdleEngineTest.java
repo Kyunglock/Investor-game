@@ -459,7 +459,7 @@ class IdleEngineTest {
     start(1);
     state.idle.damage = IdleEngine.maxHp(1) - 1;
     tick(
-        1000,
+        2000,
         new IdleHit(1, "bullet", 1, 50.0, 0),
         new IdleHit(1, "bullet", 1, 50.0, 0),
         new IdleHit(2, "bullet", 1, 3.0, 0));
