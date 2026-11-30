@@ -10,7 +10,7 @@ import {
   type StageCat,
 } from './cards'
 
-const party: StageCat[] = ['night', 'sky', 'snow', 'mint'].map((code) => ({
+const party: StageCat[] = (['night', 'sky', 'snow', 'mint'] as const).map((code) => ({
   code,
   grade: 'A',
   name: code,
