@@ -150,8 +150,7 @@ export function summarize(
   const skillTotal = [...Object.keys(s.damage), ...Object.keys(s.orders)]
     .filter((key, i, keys) => key.startsWith('skill:') && keys.indexOf(key) === i)
     .reduce((n, key) => n + of(key), 0)
-  const team: StatsCat[] = [{ code: 'boss', name: '사장냥', skills: [] }, ...cats]
-  const rows = team
+  const rows = cats
     .map((cat) => {
       const skill = cat.skills.reduce((n, k) => n + of(`skill:${k.code}`), 0)
       const damage = of(`gun:${cat.code}`) + skill

@@ -40,9 +40,12 @@ function save() {
 
 /** 출전한 고양이: 이름과 스킬. */
 function fieldedCats(company: Company): StatsCat[] {
-  return (company.idle?.cats ?? [])
+  const team = (company.idle?.cats ?? [])
     .filter((cat) => cat.fielded)
     .map((cat) => ({ code: cat.code, name: cat.name, skills: cat.skills }))
+  if (!company.idle?.cats.some((cat) => cat.code === 'boss') && company.idle?.bossFielded !== false)
+    return [{ code: 'boss', name: '사장냥', skills: [] }, ...team]
+  return team
 }
 
 /**

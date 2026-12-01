@@ -330,7 +330,7 @@ class CompanyApiTest {
   void 고양이는_다이아로_뽑아_출전시키고_가진_무기를_들린다() throws Exception {
     mvc.perform(post("/api/company").cookie(session)).andExpect(status().isCreated());
     DocumentContext opened = json(mvc.perform(get("/api/company").cookie(session)));
-    List<Integer> levels = opened.read("$.idle.cats[*].level");
+    List<Integer> levels = opened.read("$.idle.cats[?(@.code != 'boss')].level");
     assertThat(levels).as("고양이는 벽을 돌파해도 저절로 오지 않는다 (488번)").containsOnly(0).hasSize(45);
     long diamonds = opened.read("$.diamonds.amount", Long.class);
     long capital = opened.read("$.capital", Long.class);
@@ -342,7 +342,7 @@ class CompanyApiTest {
         .as("무기와 같은 값: 다이아 100 (526번)")
         .isEqualTo(diamonds - 100);
     assertThat(drawn.read("$.capital", Long.class)).isEqualTo(capital);
-    List<Map<String, Object>> cats = drawn.read("$.idle.cats[?(@.level == 1)]");
+    List<Map<String, Object>> cats = drawn.read("$.idle.cats[?(@.level == 1 && @.code != 'boss')]");
     assertThat(cats).as("새 고양이는 바로 출전한다").hasSize(1);
     assertThat(cats.getFirst()).containsEntry("fielded", true);
     String code = (String) cats.getFirst().get("code");
@@ -364,15 +364,15 @@ class CompanyApiTest {
             postJson(
                     "/api/company/cat/field", "{\"code\":\"%s\",\"fielded\":false}".formatted(code))
                 .andExpect(status().isOk()));
-    List<Boolean> fielded = rested.read("$.idle.cats[*].fielded");
+    List<Boolean> fielded = rested.read("$.idle.cats[?(@.code != 'boss')].fielded");
     assertThat(fielded).containsOnly(false);
     postJson("/api/company/boss/field", "{\"fielded\":false}").andExpect(status().isBadRequest());
 
-    // 사장냥이 든 하나뿐인 권총은 못 가져간다. 종류만 보내거나 없는 고양이도 400.
+    // 대기할 때 내려놓은 권총은 다른 고양이가 들 수 있다. 종류만 보내거나 없는 고양이도 400.
     postJson(
             "/api/company/cat/weapon",
             "{\"code\":\"%s\",\"kind\":\"pistol\",\"grade\":\"F\"}".formatted(code))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isOk());
     postJson("/api/company/cat/weapon", "{\"code\":\"%s\",\"kind\":\"pistol\"}".formatted(code))
         .andExpect(status().isBadRequest());
     postJson("/api/company/cat/weapon", "{\"code\":\"dog\"}").andExpect(status().isBadRequest());

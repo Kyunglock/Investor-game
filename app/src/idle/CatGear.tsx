@@ -108,7 +108,12 @@ export function CatGear({
   const { drag, down, consumeClick } = useLoadoutDrag<GearCell>(acceptsTarget, (cell, target) => {
     if (target.startsWith('wearer:')) {
       const code = target.slice(7)
-      void equip(cell.weapon, code === 'boss' ? null : (code as CatCode))
+      void equip(
+        cell.weapon,
+        code === 'boss' && !company.idle?.cats.some((c) => c.code === code)
+          ? null
+          : (code as CatCode),
+      )
     } else void merge(cell.weapon)
   })
   useEffect(() => {

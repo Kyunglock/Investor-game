@@ -266,7 +266,11 @@ export function VaultChallenges({
                   <button
                     type="button"
                     className="vault-start"
-                    disabled={busy}
+                    disabled={
+                      busy ||
+                      (company.idle?.cats.some((cat) => cat.code === 'boss') &&
+                        partyFor('boss').length === 0)
+                    }
                     onClick={() => start(true)}
                   >
                     보스 도전
@@ -339,7 +343,11 @@ export function VaultChallenges({
                       <button
                         type="button"
                         className="vault-start"
-                        disabled={busy}
+                        disabled={
+                          busy ||
+                          (company.idle?.cats.some((cat) => cat.code === 'boss') &&
+                            partyFor('dungeon').length === 0)
+                        }
                         onClick={() => start(false)}
                       >
                         {floor}층 입장 · 금괴 +{dungeon.floorGold[floor - 1]}

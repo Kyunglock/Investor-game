@@ -4,10 +4,11 @@ import { loadoutOf, skillPower } from '../mental/cards'
 import { NEW_CATS } from '../mental/catRoster'
 import { DEFAULT_WEAPON, heroOf } from '../mental/hero'
 import { EXTRA_SPELLS, type ExtraSpell } from '../mental/spellbook'
-import { fieldedInOrder } from './seats'
+import { fieldedInOrder, hasStarterCat } from './seats'
 
 /** 고양이마다 전투 그림이 정해져 있다 (mates.ts MATE_LOOKS의 차례, 492번). */
 export const CAT_LOOKS = {
+  boss: NEW_CATS.length + 6,
   sky: 0,
   mint: 1,
   lilac: 2,
@@ -66,13 +67,17 @@ export function idleLoadout(
   }
   loadout.mates = cats.length
   // 사장냥이 쉬면 (672번) 고양이들만 싸운다. 고양이가 없으면(금고 도전의 빈 파티) 사장냥이 나간다(서버 IdleEngine bossOut과 같다).
-  loadout.heroBenched = company.idle?.bossFielded === false && cats.length > 0
+  loadout.heroBenched =
+    hasStarterCat(company.idle) || (company.idle?.bossFielded === false && cats.length > 0)
   loadout.mateGuns = cats.map((cat) => {
     const weapon =
       company.weapons?.find((w) => w.kind === cat.weapon?.kind && w.grade === cat.weapon.grade) ??
       DEFAULT_WEAPON
     const gun = loadoutOf(weapon, battleUpgrades)
     return {
+      skillDamage: hasStarterCat(company.idle)
+        ? (gun.damage * skillPower(weapon) * 100) / weapon.damagePercent
+        : undefined,
       kind: weapon.kind,
       grade: weapon.grade,
       damage: (gun.damage * cat.damagePercent) / 100,

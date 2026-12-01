@@ -250,14 +250,14 @@ class IdleEngineTest {
     start(1);
     tick(1000, new IdleHit(1, "bullet", 1));
     // One pistol bullet: twice the weapon's damage at half its rate (decisions.md 495).
-    assertThat(state.idle.damage).isEqualTo(2);
+    assertThat(state.idle.damage).isEqualTo(2.5);
     assertThat(state.idle.nextDamage).isZero();
     engine.beat(state, "one", sequence, "tick", List.of(new IdleHit(1, "bullet", 1)));
-    assertThat(state.idle.damage).isEqualTo(2);
+    assertThat(state.idle.damage).isEqualTo(2.5);
     tick(1000, new IdleHit(2, "bullet", 1), new IdleHit(50, "meteor", 10));
-    assertThat(state.idle.damage).isEqualTo(2);
+    assertThat(state.idle.damage).isEqualTo(2.5);
     // A bullet reported on the next wall is a pierce (520): half a bullet, queued on that wall.
-    assertThat(state.idle.nextDamage).isEqualTo(1);
+    assertThat(state.idle.nextDamage).isEqualTo(1.25);
   }
 
   /** 극광의 밤은 뒤 매도벽도 친다 (673번): 총알의 관통과 같은 비율(절반·4분의 1)까지. 다른 스킬은 맨 앞 벽에서 멈춘다. */
@@ -311,9 +311,9 @@ class IdleEngineTest {
   void forgedAmountsAreLimitedByWeaponAndAcquiredSkillStats() {
     start(1);
     tick(1000, new IdleHit(1, "bullet", 1, 1e12), new IdleHit(1, "meteor", 1, 1e12));
-    assertThat(state.idle.damage).as("one pistol critical at most").isEqualTo(4);
+    assertThat(state.idle.damage).as("one pistol critical at most").isEqualTo(5);
     tick(1000, new IdleHit(1, "bullet", 1, Double.NaN), new IdleHit(1, "bullet", 1, -1.0));
-    assertThat(state.idle.damage).isEqualTo(4);
+    assertThat(state.idle.damage).isEqualTo(5);
   }
 
   @Test
@@ -363,7 +363,7 @@ class IdleEngineTest {
   void forgedHitCountsAreBoundedByWeaponRateAndSkillsMustBeOwned() {
     start(10);
     tick(1000, new IdleHit(10, "bullet", 1000), new IdleHit(10, "meteor", 1000));
-    double dps = 1000.0 / 260;
+    double dps = 1.25 * 1000.0 / 260;
     assertThat(state.idle.damage).isCloseTo(dps * SPEED, org.assertj.core.data.Offset.offset(1e-9));
     assertThat(state.idle.wall).isEqualTo(10);
     for (int i = 0; i < 10; i++) tick(1000);
@@ -382,15 +382,15 @@ class IdleEngineTest {
         new IdleHit(1, "bullet", 1),
         new IdleHit(2, "bullet", 1),
         new IdleHit(3, "bullet", 1));
-    assertThat(state.idle.damage).isEqualTo(2);
-    assertThat(state.idle.nextDamage).isEqualTo(1);
-    assertThat(state.idle.afterNextDamage).isEqualTo(0.5);
+    assertThat(state.idle.damage).isEqualTo(2.5);
+    assertThat(state.idle.nextDamage).isEqualTo(1.25);
+    assertThat(state.idle.afterNextDamage).isEqualTo(0.625);
     // A wall past the third is out of reach.
     tick(1000, new IdleHit(4, "bullet", 1));
-    assertThat(state.idle.damage).isEqualTo(2);
+    assertThat(state.idle.damage).isEqualTo(2.5);
     // The queued damage stays until the wall comes to the front, and survives a save.
     tick(1000);
-    assertThat(state.idle.nextDamage).isEqualTo(1);
+    assertThat(state.idle.nextDamage).isEqualTo(1.25);
     JsonMapper json = JsonMapper.builder().build();
     CompanyState saved = json.readValue(json.writeValueAsString(state), CompanyState.class);
     assertThat(engine.view(saved)).isEqualTo(engine.view(state));
@@ -426,7 +426,7 @@ class IdleEngineTest {
     start(1);
     // A forged pierce report as strong as a full bullet: only 50% and 25% of the best bullet count.
     tick(1000, new IdleHit(2, "bullet", 1, 1000.0), new IdleHit(3, "bullet", 1, 1000.0));
-    double best = 2 * 2; // One pistol bullet (2) at the default critical multiplier (x2).
+    double best = 2 * 1.25 * 2; // One pistol bullet (2) at the default critical multiplier (x2).
     assertThat(state.idle.damage).isZero();
     assertThat(state.idle.nextDamage).isEqualTo(best * IdleEngine.PIERCE[1]);
     assertThat(state.idle.afterNextDamage).isEqualTo(best * IdleEngine.PIERCE[2]);
@@ -442,12 +442,13 @@ class IdleEngineTest {
         new IdleHit(2, "bullet", 1000),
         new IdleHit(3, "bullet", 1000));
     // The same number of bullets is accepted on each wall: the fire rate's budget, not three times.
-    double bullets = state.idle.damage / 2;
+    double bullets = state.idle.damage / 2.5;
     assertThat(bullets)
         .isCloseTo(SPEED / 2 * 1000.0 / 260, org.assertj.core.data.Offset.offset(1e-9));
-    assertThat(state.idle.nextDamage).isCloseTo(bullets, org.assertj.core.data.Offset.offset(1e-9));
+    assertThat(state.idle.nextDamage)
+        .isCloseTo(bullets * 1.25, org.assertj.core.data.Offset.offset(1e-9));
     assertThat(state.idle.afterNextDamage)
-        .isCloseTo(bullets / 2, org.assertj.core.data.Offset.offset(1e-9));
+        .isCloseTo(bullets * 0.625, org.assertj.core.data.Offset.offset(1e-9));
   }
 
   @Test
@@ -589,7 +590,7 @@ class IdleEngineTest {
     // 되어 6.69·365에서).
     start(1);
     double base = engine.view(state).power();
-    assertThat(base).isEqualTo(337);
+    assertThat(base).isEqualTo(363);
     state.idle.wall = 500;
     assertThat(engine.view(state).power()).as("the wall is not in it").isEqualTo(base);
     double last = base;
@@ -609,7 +610,7 @@ class IdleEngineTest {
     // 등급별 종 수와 총 공격력 배율을 확인한다.
     start(1);
     var cats = engine.view(state).cats();
-    assertThat(cats).hasSize(45);
+    assertThat(cats).hasSize(46);
     java.util.Map<String, Long> count =
         cats.stream()
             .collect(
@@ -617,7 +618,7 @@ class IdleEngineTest {
                     c -> c.grade(), java.util.stream.Collectors.counting()));
     assertThat(count)
         .containsOnly(
-            java.util.Map.entry("C", 16L),
+            java.util.Map.entry("C", 17L),
             java.util.Map.entry("B", 12L),
             java.util.Map.entry("A", 7L),
             java.util.Map.entry("S", 9L),
@@ -873,7 +874,7 @@ class IdleEngineTest {
     company.mental.equip(state, "pistol", "F");
     assertThat(engine.view(state).dps()).isEqualTo(bare);
     // 사장냥도 출전 칸 하나를 차지한다 (704번): 고양이 넷과 사장냥, 다섯 칸이다.
-    assertThat(engine.view(state).fieldSlots()).isEqualTo(4);
+    assertThat(engine.view(state).fieldSlots()).isEqualTo(5);
     assertThat(engine.view(state).bossSlot()).isZero();
   }
 
@@ -932,7 +933,9 @@ class IdleEngineTest {
     assertThatThrownBy(() -> engine.drawCats(state, random, 10))
         .isInstanceOf(investorgame.common.error.InvalidRequestException.class);
     assertThat(state.diamonds).isEqualTo(900);
-    assertThat(engine.view(state).cats()).allMatch(cat -> cat.level() == 0);
+    assertThat(engine.view(state).cats())
+        .filteredOn(cat -> !cat.code().equals("boss"))
+        .allMatch(cat -> cat.level() == 0);
 
     state.diamonds = (10) * 100L;
     engine.drawCats(state, random, 10);
@@ -940,9 +943,10 @@ class IdleEngineTest {
     var view = engine.view(state);
     // 10연차는 1,000다이아에 열한 마리다 (526번).
     assertThat(view.lastDraws()).hasSize(11);
-    assertThat(view.cats().stream().mapToInt(cat -> cat.level()).sum()).isEqualTo(11);
+    assertThat(view.cats().stream().mapToInt(cat -> cat.level()).sum()).isEqualTo(12);
     // 나온 차례의 레벨: 같은 고양이가 또 나오면 하나씩 오르고, 처음 나올 때만 새것이다.
     java.util.Map<String, Integer> seen = new java.util.HashMap<>();
+    seen.put("boss", 1);
     for (var d : view.lastDraws()) {
       int level = seen.merge(d.code(), 1, Integer::sum);
       assertThat(d.level()).isEqualTo(level);
@@ -969,7 +973,10 @@ class IdleEngineTest {
       fresh.diamonds = 1000;
       engine.drawCats(fresh, new HashSeededRandom(seed), 10);
       var view = engine.view(fresh);
-      var owned = view.cats().stream().filter(cat -> cat.level() > 0).toList();
+      var owned =
+          view.cats().stream()
+              .filter(cat -> !cat.code().equals("boss") && cat.level() > 0)
+              .toList();
       var fielded = owned.stream().filter(cat -> cat.fielded()).toList();
       assertThat(fielded).as("seed %d", seed).hasSize(Math.min(4, owned.size()));
       int weakest = fielded.stream().mapToInt(cat -> GRADES.indexOf(cat.grade())).min().orElse(0);
@@ -1002,8 +1009,8 @@ class IdleEngineTest {
     engine.drawCats(state, new HashSeededRandom(11), 10);
     var view = engine.view(state);
     assertThat(view.cats().stream().filter(cat -> cat.fielded()).map(cat -> cat.code()))
-        .hasSize(4)
-        .contains("sky", "mint", "lilac");
+        .hasSize(5)
+        .contains("boss", "sky", "mint", "lilac");
     var joined =
         view.lastDraws().stream().filter(d -> d.isNew()).map(d -> d.code()).distinct().toList();
     var best = joined.stream().mapToInt(code -> GRADES.indexOf(IdleEngine.catGrade(code))).max();
@@ -1022,8 +1029,8 @@ class IdleEngineTest {
     state.idle.fielded.add("sky");
     var before = engine.view(state).cats().getFirst();
     var roster = engine.view(state).cats();
-    assertThat(roster).hasSize(45);
-    assertThat(roster.stream().map(cat -> cat.code()).distinct().count()).isEqualTo(45);
+    assertThat(roster).hasSize(46);
+    assertThat(roster.stream().map(cat -> cat.code()).distinct().count()).isEqualTo(46);
     assertThat(roster.getFirst()).isEqualTo(before);
     assertThat(roster.subList(6, 45)).allMatch(cat -> cat.level() == 0 && !cat.fielded());
     // Each new ID is accepted for fielding and participates in both gun and skill calculations.
@@ -1056,7 +1063,9 @@ class IdleEngineTest {
     HashSeededRandom random = new HashSeededRandom(7);
     start(1);
     state.idle.wall = 60;
-    assertThat(engine.view(state).cats()).allMatch(cat -> cat.level() == 0 && !cat.fielded());
+    assertThat(engine.view(state).cats())
+        .filteredOn(cat -> !cat.code().equals("boss"))
+        .allMatch(cat -> cat.level() == 0 && !cat.fielded());
     // A skill is a cat's own ability (decisions.md 501): deep walls alone cast nothing.
     tick(3000, new IdleHit(60, "meteor", 1));
     assertThat(state.idle.damage).isZero();
@@ -1071,7 +1080,10 @@ class IdleEngineTest {
     engine.drawCat(state, random);
     assertThat(state.diamonds).isZero();
     assertThat(state.capital).isEqualTo(capital);
-    var drawn = engine.view(state).cats().stream().filter(cat -> cat.level() == 1).toList();
+    var drawn =
+        engine.view(state).cats().stream()
+            .filter(cat -> cat.level() == 1 && !cat.code().equals("boss"))
+            .toList();
     assertThat(drawn).as("a new cat is fielded at once").hasSize(1).allMatch(cat -> cat.fielded());
 
     // Duplicates raise the level; with enough draws all 45 companions are owned, four of them
@@ -1079,11 +1091,11 @@ class IdleEngineTest {
     state.diamonds = (6000) * 100L;
     for (int i = 0; i < 6000; i++) engine.drawCat(state, random);
     var cats = engine.view(state).cats();
-    assertThat(cats).hasSize(45).allMatch(cat -> cat.level() >= 1);
-    assertThat(cats.stream().mapToInt(cat -> cat.level()).sum()).isEqualTo(6001);
+    assertThat(cats).hasSize(46).allMatch(cat -> cat.level() >= 1);
+    assertThat(cats.stream().mapToInt(cat -> cat.level()).sum()).isEqualTo(6002);
     assertThat(cats.stream().filter(cat -> cat.fielded()).count())
         .isEqualTo(engine.view(state).fieldSlots())
-        .isEqualTo(4);
+        .isEqualTo(5);
     // A cat's gun: the whole weapon plus a quarter, plus a tenth a level above 1 (705; a quarter
     // times the level to the 0.1 in 646, to the 0.3 in 644), times its trait.
     var sky = cats.getFirst();
@@ -1099,7 +1111,7 @@ class IdleEngineTest {
     engine.fieldCat(state, fielded, false);
     engine.fieldCat(state, resting, true);
     assertThat(engine.view(state).cats().stream().filter(cat -> cat.fielded()).count())
-        .isEqualTo(4);
+        .isEqualTo(5);
   }
 
   @Test
@@ -1310,7 +1322,7 @@ class IdleEngineTest {
     assertThat(view.cats())
         .filteredOn(cat -> cat.fielded())
         .extracting(cat -> cat.code())
-        .containsExactlyInAnyOrder("mint", "sky", "lilac");
+        .containsExactlyInAnyOrder("boss", "mint", "sky", "lilac");
     // Only once: resting a cat afterwards is not undone.
     engine.fieldCat(state, "mint", false);
     assertThat(engine.view(state).skills().getFirst().owned()).isFalse();
@@ -1545,9 +1557,10 @@ class IdleEngineTest {
     start(16);
     for (String code : List.of("sky", "mint", "lilac", "sunset", "night"))
       state.idle.cats.put(code, 1);
-    state.idle.fielded = new java.util.ArrayList<>(List.of("sky", "mint", "lilac", "sunset"));
+    state.idle.fielded =
+        new java.util.ArrayList<>(List.of("boss", "sky", "mint", "lilac", "sunset"));
     engine.fieldCat(state, "night", true, "mint");
-    assertThat(state.idle.fielded).containsExactly("sky", "night", "lilac", "sunset");
+    assertThat(state.idle.fielded).containsExactly("boss", "sky", "night", "lilac", "sunset");
     assertThat(state.idle.cats).containsKey("mint");
   }
 
@@ -1555,20 +1568,20 @@ class IdleEngineTest {
   void 고양이는_놓은_출전_칸에_그대로_선다() {
     start(16);
     for (String code : List.of("sky", "mint", "lilac", "night")) state.idle.cats.put(code, 1);
-    state.idle.fielded = new java.util.ArrayList<>();
+    state.idle.fielded = new java.util.ArrayList<>(List.of("boss"));
     state.idle.seats.clear();
     // 빈 칸 어디에든 놓은 자리에 선다 (599번): 사이에 빈 칸이 남아도 된다. 0번 칸에는 사장냥이 서 있다 (704번).
     assertThat(engine.view(state).bossSlot()).isZero();
     engine.fieldCat(state, "night", true, null, 4);
     engine.fieldCat(state, "sky", true, null, 2);
-    assertThat(state.idle.fielded).as("칸 번호순으로 줄을 선다").containsExactly("sky", "night");
+    assertThat(state.idle.fielded).as("칸 번호순으로 줄을 선다").containsExactly("boss", "sky", "night");
     assertThat(slot("night")).isEqualTo(4);
     assertThat(slot("sky")).isEqualTo(2);
     assertThat(slot("mint")).as("쉬는 고양이는 칸이 없다").isNull();
     // 칸을 정하지 않으면 빈 칸 가운데 가장 앞에 선다.
     engine.fieldCat(state, "mint", true);
     assertThat(slot("mint")).isEqualTo(1);
-    assertThat(state.idle.fielded).containsExactly("mint", "sky", "night");
+    assertThat(state.idle.fielded).containsExactly("boss", "mint", "sky", "night");
     // 출전 중인 고양이를 다른 고양이의 칸에 놓으면 자리를 맞바꾼다. 무기는 그대로 든다.
     state.idle.catWeapons.put("mint", new CompanyState.Weapon("rifle", "S"));
     engine.fieldCat(state, "mint", true, null, 4);
@@ -1577,7 +1590,7 @@ class IdleEngineTest {
     assertThat(state.idle.catWeapons).containsKey("mint");
     // 빈 칸으로 옮긴다.
     engine.fieldCat(state, "night", true, null, 3);
-    assertThat(state.idle.fielded).containsExactly("sky", "night", "mint");
+    assertThat(state.idle.fielded).containsExactly("boss", "sky", "night", "mint");
     // 쉬던 고양이를 찬 칸에 놓으면 그 고양이와 교체한다: 빠진 고양이는 무기를 내려놓는다.
     engine.fieldCat(state, "lilac", true, null, 4);
     assertThat(slot("lilac")).isEqualTo(4);
@@ -1601,7 +1614,7 @@ class IdleEngineTest {
     for (String code : List.of("sky", "mint", "lilac", "night", "sunset")) {
       state.idle.cats.put(code, 1);
     }
-    state.idle.fielded = new java.util.ArrayList<>();
+    state.idle.fielded = new java.util.ArrayList<>(List.of("boss"));
     state.idle.seats.clear();
     for (String code : List.of("sky", "mint", "lilac", "night")) engine.fieldCat(state, code, true);
     assertThat(List.of(slot("sky"), slot("mint"), slot("lilac"), slot("night")))
@@ -1641,10 +1654,34 @@ class IdleEngineTest {
     for (String code : List.of("sky", "mint")) state.idle.cats.put(code, 1);
     state.idle.fielded = new java.util.ArrayList<>(List.of("sky", "mint"));
     state.idle.seats = new java.util.LinkedHashMap<>(java.util.Map.of("sky", 0, "mint", 3));
+    state.idle.cats.remove("boss");
     state.idle.bossSeat = null;
     assertThat(engine.view(state).bossSlot()).isZero();
     assertThat(slot("sky")).isEqualTo(1);
     assertThat(slot("mint")).isEqualTo(4);
+  }
+
+  @Test
+  void benchedStarterMigratesOnceAndNeverJoinsAnExplicitPartyAutomatically() {
+    CompanyState legacy =
+        JsonMapper.builder()
+            .build()
+            .readValue(
+                """
+        {"idle":{"cats":{"sky":1},"fielded":["sky"],"seats":{"sky":3},"bossSeat":0,"bossBenched":true}}
+        """,
+                CompanyState.class);
+    var view = engine.view(legacy);
+    assertThat(view.cats())
+        .filteredOn(cat -> cat.code().equals("boss"))
+        .singleElement()
+        .matches(cat -> cat.level() == 1 && !cat.fielded() && cat.slot() == null);
+    var originalSeats = java.util.Map.copyOf(legacy.idle.seats);
+    assertThat(engine.partyDps(legacy, List.of())).isZero();
+    assertThat(engine.partyDps(legacy, List.of("sky"))).isEqualTo(view.dps());
+    assertThat(engine.partyDps(legacy, List.of("boss", "sky"))).isGreaterThan(view.dps());
+    assertThat(legacy.idle.seats).isEqualTo(originalSeats);
+    assertThat(engine.view(legacy).bossFielded()).isFalse();
   }
 
   private Integer slot(String code) {

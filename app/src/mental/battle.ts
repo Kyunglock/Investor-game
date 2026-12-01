@@ -4289,7 +4289,10 @@ class BattleScene extends Phaser.Scene {
   }
 
   /** 스킬 피해의 바탕: 자동 전투는 무기의 실효 화력(636번)이다. 공격력 2배(588·686번)가 도는 동안 두 배다. */
-  private get attackDamage() {
+  private attackDamage(owner?: string | null) {
+    const caster = owner && this.loadout.mateGuns.find((gun) => gun.tag?.code === owner)
+    if (caster && caster.skillDamage !== undefined)
+      return caster.skillDamage * this.boost('boostDamage')
     return (this.loadout.skillDamage ?? this.loadout.damage) * this.boost('boostDamage')
   }
 
@@ -4742,7 +4745,7 @@ class BattleScene extends Phaser.Scene {
     for (const caster of this.casters) {
       if (caster.mate !== undefined && this.mates[caster.mate].drop !== 0) continue
       const boss = caster.mate === undefined
-      if (own && boss && (this.opts.idle || (this.opts.vault?.score && this.benched()))) continue
+      if (own && boss && (this.opts.idle || this.benched())) continue
       const ownCat = own && !boss
       for (const m of ownCat ? SPELLS : MAGICS) {
         if (ownCat && caster.mate !== undefined && !own[caster.mate]?.includes(m)) continue
@@ -4844,7 +4847,9 @@ class BattleScene extends Phaser.Scene {
       started: this.elapsed,
       origin,
       ribbon,
-      damage: auroraNightStats(level).damage * this.attackDamage,
+      damage:
+        auroraNightStats(level).damage *
+        this.attackDamage(mateIndex === undefined ? undefined : this.mateGun(mateIndex)?.tag?.code),
       step: 0,
       distance: 0,
       nextHit: new Map(),
@@ -5232,7 +5237,7 @@ class BattleScene extends Phaser.Scene {
     if (st.pushSeconds > 0 && !e.cell && !e.boss) {
       e.setY(Math.max(-20, e.y - st.pushSeconds * WIND_PUSH))
     }
-    this.hit(e, st.damage * this.attackDamage, angle, spell, area, owner)
+    this.hit(e, st.damage * this.attackDamage(owner), angle, spell, area, owner)
   }
 
   private endWater(s: WaterShot) {
@@ -5374,7 +5379,7 @@ class BattleScene extends Phaser.Scene {
       if (st.slowSeconds > 0) this.slow(e, st.slowFactor, st.slowSeconds)
       this.hit(
         e,
-        st.damage * this.attackDamage * factor,
+        st.damage * this.attackDamage(s.owner) * factor,
         Math.atan2(e.y - y, e.x - x),
         spell,
         true,
@@ -5487,7 +5492,7 @@ class BattleScene extends Phaser.Scene {
     }
     if (this.ramHitsMonsters) {
       // 벽이 없는 판 (698번): 멈추지 않고 달리며 지나가는 몬스터를 한 번씩 들이받고 옆으로 밀친다. 보스는 밀리지 않는다.
-      const dmg = st.damage * st.siege * this.attackDamage
+      const dmg = st.damage * st.siege * this.attackDamage(s.owner)
       for (const e of this.magicTargets()) {
         if (s.hitList.includes(e) || !sweepHits(s, e, UNITS[e.kind].r)) continue
         if (s.hitList.length === 0) {
@@ -5546,7 +5551,7 @@ class BattleScene extends Phaser.Scene {
     haptic.medium()
     this.damageStats.rams++
     const angle = Math.atan2(s.dy, s.dx)
-    const dmg = st.damage * this.attackDamage
+    const dmg = st.damage * this.attackDamage(s.owner)
     this.hit(e, dmg * st.siege, angle, 'siege', false, s.owner)
     if (st.quake > 0) {
       // 충격파와 돌기둥은 시각 효과만 낸다. 주변 적에게 피해나 밀림을 주지 않는다.
@@ -5678,7 +5683,7 @@ class BattleScene extends Phaser.Scene {
         onComplete: () => g.setVisible(false),
       })
     }
-    const dmg = st.damage * this.attackDamage
+    const dmg = st.damage * this.attackDamage(owner)
     this.hit(target, dmg, Math.PI / 2, 'lightning', false, owner)
     prev = target
     for (const o of chain) {

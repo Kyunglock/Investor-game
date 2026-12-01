@@ -26,13 +26,17 @@ export function fieldSeats<T extends { fielded: boolean; slot?: number | null }>
 }
 
 /** 출전 칸 수 (704번): 고양이 칸(fieldSlots)에 사장냥 칸 하나를 더한다. 사장냥이 쉬면 그 칸에 고양이가 선다. */
-export const seatCount = (idle: { fieldSlots?: number } | null | undefined) =>
-  (idle?.fieldSlots ?? 0) + 1
+type Roster = { cats?: readonly { code: string }[] }
+export const hasStarterCat = (idle: Roster | null | undefined) =>
+  idle?.cats?.some((cat) => cat.code === 'boss') ?? false
+
+export const seatCount = (idle: (Roster & { fieldSlots?: number }) | null | undefined) =>
+  (idle?.fieldSlots ?? 0) + (hasStarterCat(idle) ? 0 : 1)
 
 /** 사장냥이 선 칸 (704번). 쉬면 null이다. 칸 번호를 주지 않던 서버면 맨 앞이다. */
 export const bossSeat = (
-  idle: { bossFielded?: boolean; bossSlot?: number | null } | null | undefined,
-) => (idle?.bossFielded === false ? null : (idle?.bossSlot ?? 0))
+  idle: (Roster & { bossFielded?: boolean; bossSlot?: number | null }) | null | undefined,
+) => (hasStarterCat(idle) || idle?.bossFielded === false ? null : (idle?.bossSlot ?? 0))
 
 /** 출전한 고양이를 칸 번호순으로: 전투에서 사장냥 옆에 이 차례로 선다. */
 export function fieldedInOrder<T extends { fielded: boolean; slot?: number | null }>(
