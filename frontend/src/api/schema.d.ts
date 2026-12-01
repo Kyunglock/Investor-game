@@ -608,7 +608,7 @@ export interface paths {
         put?: never;
         /**
          * 다이아 또는 광고로 고양이 한 마리를 뽑는다
-         * @description 무기 뽑기와 같은 값이다. 동료 고양이는 45종(사장냥 포함 총 46종)이고 가중치대로 나온다. 새 고양이는 출전 칸이 비어 있으면 바로 출전하고,
+         * @description 무기 뽑기와 같은 값이다. 고양이는 처음부터 보유한 사장냥을 포함해 46종이고 가중치대로 나온다. 새 고양이는 출전 칸이 비어 있으면 바로 출전하고,
          *     이미 가진 고양이면 레벨이 하나 올라 그 고양이 총의 공격력이 20% 는다. 나온 고양이는 idle.lastDraws에 차례대로 담긴다.
          *     ad가 참이면 무료이며 고양이 광고 뽑기는 세션별 하루 3회까지다(한국 자정 갱신). 광고가 아니면 다이아를 사용하고, 부족하면 400.
          */
@@ -692,7 +692,7 @@ export interface paths {
         put?: never;
         /**
          * 사장냥을 쉬게 하거나 다시 내보낸다 (decisions.md 672번)
-         * @description 쉬는 동안 사장냥의 총은 쏘지 않고 출전한 고양이들만 싸운다. 고양이의 스킬은 전처럼 사장냥의 무기를 바탕으로 한다. 출전한 고양이가 한 마리도 없으면 쉴 수 없다(400).
+         * @description 일반 고양이 편성 요청에서 boss를 지정한 것과 같다. 마지막 출전 고양이는 뺄 수 없다(400).
          */
         post: operations["fieldBoss"];
         delete?: never;
@@ -815,7 +815,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 테스트판에서 동료 고양이 45종을 모두 그 레벨로 받고 빈 출전 칸을 채운다 (decisions.md 499번) */
+        /** 테스트판에서 고양이 46종을 모두 그 레벨로 받고 빈 출전 칸을 채운다 (decisions.md 499번) */
         post: operations["grantSandboxCats"];
         delete?: never;
         options?: never;
@@ -1818,7 +1818,7 @@ export interface components {
                      */
                     grade: "C" | "B" | "A" | "S" | "SS";
                     /** @enum {string} */
-                    code: "sky" | "mint" | "lilac" | "sunset" | "night" | "snow" | "caramel" | "mocha" | "peach" | "silver" | "panda" | "biscuit" | "ocean" | "lemon" | "cocoa" | "rose" | "tiger" | "cloud" | "star" | "siam" | "tilt" | "russet" | "sage" | "apricot" | "plum" | "patch" | "drowsy" | "coral" | "truffle" | "frost" | "butter" | "terra" | "wisteria" | "odd" | "pistachio" | "sand" | "blush" | "petrol" | "oat" | "ruby" | "abyss" | "dune" | "veil" | "flora" | "aurora";
+                    code: "boss" | "sky" | "mint" | "lilac" | "sunset" | "night" | "snow" | "caramel" | "mocha" | "peach" | "silver" | "panda" | "biscuit" | "ocean" | "lemon" | "cocoa" | "rose" | "tiger" | "cloud" | "star" | "siam" | "tilt" | "russet" | "sage" | "apricot" | "plum" | "patch" | "drowsy" | "coral" | "truffle" | "frost" | "butter" | "terra" | "wisteria" | "odd" | "pistachio" | "sand" | "blush" | "petrol" | "oat" | "ruby" | "abyss" | "dune" | "veil" | "flora" | "aurora";
                     /** @description 나온 직후의 레벨. 10연속에서 같은 고양이가 또 나오면 차례로 오른다 */
                     level: number;
                     /** @description 처음 얻은 고양이 */
@@ -1849,11 +1849,11 @@ export interface components {
                     /** @description 출전한 고양이 가운데 이 스킬의 가장 높은 레벨 (515번). 발동 중이 아니면 0 */
                     level: number;
                 }[];
-                /** @description 한 번에 출전하는 고양이 수 (492·493번 */
+                /** @description 모든 고양이가 함께 쓰는 출전 칸 수 */
                 fieldSlots: number;
-                /** @description 사장냥이 출전 중인가 (672번). false면 쉬고 있어 고양이들만 싸운다. 출전한 고양이가 없으면 늘 true */
+                /** @description 고양이 목록에 있는 사장냥의 출전 여부 */
                 bossFielded?: boolean;
-                /** @description 사장냥이 선 출전 칸 (704번). 출전 칸은 idle.fieldSlots + 1칸이고 사장냥도 그 가운데 하나를 차지한다. 쉬면 null */
+                /** @description 고양이 목록에 있는 사장냥의 칸 번호. 대기 중이면 null */
                 bossSlot?: number | null;
                 /** @description 최근 벽이 실제로 받은 초당 피해 (492번). dps는 모든 공격이 벽에 맞을 때의 어림값이다 */
                 wallDps: number;
@@ -1910,7 +1910,7 @@ export interface components {
                 /** @description 고양이 (488·501번). 뽑기로 얻고, 출전한 고양이만 제 총으로 함께 쏘고 제 스킬을 쓴다. 스킬은 A등급부터 있다 (561번) */
                 cats: {
                     /** @enum {string} */
-                    code: "sky" | "mint" | "lilac" | "sunset" | "night" | "snow" | "caramel" | "mocha" | "peach" | "silver" | "panda" | "biscuit" | "ocean" | "lemon" | "cocoa" | "rose" | "tiger" | "cloud" | "star" | "siam" | "tilt" | "russet" | "sage" | "apricot" | "plum" | "patch" | "drowsy" | "coral" | "truffle" | "frost" | "butter" | "terra" | "wisteria" | "odd" | "pistachio" | "sand" | "blush" | "petrol" | "oat" | "ruby" | "abyss" | "dune" | "veil" | "flora" | "aurora";
+                    code: "boss" | "sky" | "mint" | "lilac" | "sunset" | "night" | "snow" | "caramel" | "mocha" | "peach" | "silver" | "panda" | "biscuit" | "ocean" | "lemon" | "cocoa" | "rose" | "tiger" | "cloud" | "star" | "siam" | "tilt" | "russet" | "sage" | "apricot" | "plum" | "patch" | "drowsy" | "coral" | "truffle" | "frost" | "butter" | "terra" | "wisteria" | "odd" | "pistachio" | "sand" | "blush" | "petrol" | "oat" | "ruby" | "abyss" | "dune" | "veil" | "flora" | "aurora";
                     name: string;
                     /** @description 0이면 아직 없다. 또 뽑을 때마다 하나씩 오른다 */
                     level: number;
@@ -3068,7 +3068,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    code: "sky" | "mint" | "lilac" | "sunset" | "night" | "snow" | "caramel" | "mocha" | "peach" | "silver" | "panda" | "biscuit" | "ocean" | "lemon" | "cocoa" | "rose" | "tiger" | "cloud" | "star" | "siam" | "tilt" | "russet" | "sage" | "apricot" | "plum" | "patch" | "drowsy" | "coral" | "truffle" | "frost" | "butter" | "terra" | "wisteria" | "odd" | "pistachio" | "sand" | "blush" | "petrol" | "oat" | "ruby" | "abyss" | "dune" | "veil" | "flora" | "aurora";
+                    code: "boss" | "sky" | "mint" | "lilac" | "sunset" | "night" | "snow" | "caramel" | "mocha" | "peach" | "silver" | "panda" | "biscuit" | "ocean" | "lemon" | "cocoa" | "rose" | "tiger" | "cloud" | "star" | "siam" | "tilt" | "russet" | "sage" | "apricot" | "plum" | "patch" | "drowsy" | "coral" | "truffle" | "frost" | "butter" | "terra" | "wisteria" | "odd" | "pistachio" | "sand" | "blush" | "petrol" | "oat" | "ruby" | "abyss" | "dune" | "veil" | "flora" | "aurora";
                     /** @enum {string} */
                     kind?: "pistol" | "revolver" | "smg" | "shotgun" | "rifle" | "crescent" | "coil" | "hammer" | "lens" | "harpoon";
                     /** @enum {string} */

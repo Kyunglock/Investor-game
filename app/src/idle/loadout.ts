@@ -4,10 +4,11 @@ import { loadoutOf, skillPower } from '../mental/cards'
 import { NEW_CATS } from '../mental/catRoster'
 import { DEFAULT_WEAPON, heroOf } from '../mental/hero'
 import { EXTRA_SPELLS, type ExtraSpell } from '../mental/spellbook'
-import { fieldedInOrder } from './seats'
+import { fieldedInOrder, hasStarterCat } from './seats'
 
 /** 고양이마다 전투 그림이 정해져 있다 (mates.ts MATE_LOOKS의 차례, 492번). */
 export const CAT_LOOKS = {
+  boss: NEW_CATS.length + 6,
   sky: 0,
   mint: 1,
   lilac: 2,
@@ -42,10 +43,11 @@ export function idleLoadout(
 ) {
   const hero = heroOf(company)
   const battleUpgrades = upgrades ?? hero.upgrades
-  const loadout = loadoutOf(hero.weapon, battleUpgrades)
-  // 스킬은 사장냥 무기의 실효 화력을 따른다 (636번, 서버 IdleEngine과 같다).
-  loadout.skillDamage =
-    (loadout.damage * skillPower(hero.weapon)) / (hero.weapon.damagePercent / 100)
+  const rosterTeam = hasStarterCat(company.idle)
+  const baseWeapon = rosterTeam ? DEFAULT_WEAPON : hero.weapon
+  const loadout = loadoutOf(baseWeapon, battleUpgrades)
+  // 이전 형식의 편성은 공통 스킬 화력을 사용한다. 일반 편성은 아래에서 시전자별 화력을 구한다.
+  loadout.skillDamage = (loadout.damage * skillPower(baseWeapon)) / (baseWeapon.damagePercent / 100)
   // 스킬은 고양이의 고유 능력이다 (501번): 출전한 고양이가 제 총을 쏘고 제 스킬을 쓴다. 스킬은 A등급부터 있고 S등급은 둘이다 (561번).
   // 총이 없으면 기본 권총이다(서버 IdleEngine과 같다).
   // 출전 칸의 번호순으로 줄을 선다 (599번).
@@ -66,13 +68,16 @@ export function idleLoadout(
   }
   loadout.mates = cats.length
   // 사장냥이 쉬면 (672번) 고양이들만 싸운다. 고양이가 없으면(금고 도전의 빈 파티) 사장냥이 나간다(서버 IdleEngine bossOut과 같다).
-  loadout.heroBenched = company.idle?.bossFielded === false && cats.length > 0
+  loadout.heroBenched = rosterTeam || (company.idle?.bossFielded === false && cats.length > 0)
   loadout.mateGuns = cats.map((cat) => {
     const weapon =
       company.weapons?.find((w) => w.kind === cat.weapon?.kind && w.grade === cat.weapon.grade) ??
       DEFAULT_WEAPON
     const gun = loadoutOf(weapon, battleUpgrades)
     return {
+      skillDamage: rosterTeam
+        ? (gun.damage * skillPower(weapon) * 100) / weapon.damagePercent
+        : undefined,
       kind: weapon.kind,
       grade: weapon.grade,
       damage: (gun.damage * cat.damagePercent) / 100,

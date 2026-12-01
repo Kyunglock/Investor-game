@@ -62,7 +62,8 @@ export function teamDps(loadout: Loadout): number {
   const base = loadout.skillDamage ?? loadout.damage
   loadout.mateMagic?.forEach((spells, i) => {
     const level = loadout.mateMagicLevels?.[i] ?? 1
-    for (const spell of spells) total += base * spellRate(spell, level)
+    for (const spell of spells)
+      total += (loadout.mateGuns[i]?.skillDamage ?? base) * spellRate(spell, level)
   })
   return total
 }
@@ -141,6 +142,8 @@ export function vaultLoadout(
     mateGuns: loadout.mateGuns.map((gun) => ({
       ...gun,
       damage: gun.damage * damage,
+      skillDamage:
+        gun.skillDamage === undefined ? undefined : gun.skillDamage * damage * (mods.skill ?? 1),
       fireMs: Math.max(60, gun.fireMs / fire),
     })),
   }

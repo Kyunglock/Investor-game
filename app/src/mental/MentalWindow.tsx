@@ -10,6 +10,7 @@ import { useFx } from '../fx/fx'
 import { haptic } from '../fx/haptics'
 import { sfx } from '../fx/sound'
 import { CatPortrait } from '../idle/CatPortrait'
+import { hasStarterCat } from '../idle/seats'
 import { type StageTeam, stageLoadout, stageOrder, stageTeamOf } from '../idle/stageTeam'
 import { DEFENSE_SKILL_CODES, SKILL_CODES } from './actives'
 
@@ -66,7 +67,7 @@ import { StageScenery } from './StageScenery'
 import { StageSkillIcon } from './StageSkillIcon'
 import { FIRE_STYLE_NAMES, WEAPON_EFFECTS, WEAPON_TRAITS } from './weaponEffects'
 import './stage.css'
-import { type Hero, heroOf, type Weapon } from './hero'
+import { DEFAULT_WEAPON, type Hero, heroOf, type Weapon } from './hero'
 import { WallGainFlight } from './WallGainFlight'
 import { priceRise, queueWallGain, shownPrice, type WallGain } from './wallGain'
 
@@ -95,7 +96,16 @@ export function MentalWindow({
   // 매도벽 돌파 스테이지 (669번): 출전 탭에서 출전시킨 고양이를 데려간다. 출전을 누르는 순간 굳힌다.
   const [stageTeam, setStageTeam] = useState<StageTeam | null>(null)
   const team = stageTeam ?? stageTeamOf(company)
-  const [start, setStart] = useState<Loadout | undefined>(undefined)
+  const rosterTeam = hasStarterCat(company.idle)
+  const starter = company.idle?.cats.find((cat) => cat.code === team.starter)
+  const lobbyWeapon = starter
+    ? (company.weapons?.find(
+        (weapon) => weapon.kind === starter.weapon?.kind && weapon.grade === starter.weapon.grade,
+      ) ?? DEFAULT_WEAPON)
+    : heroOf(company).weapon
+  const [start, setStart] = useState<Loadout | undefined>(() =>
+    tutorial && rosterTeam ? stageLoadout(company, team.companions, team.starter) : undefined,
+  )
   const [picked, setPicked] = useState<Card[]>([])
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [sending, setSending] = useState(false)
@@ -258,7 +268,7 @@ export function MentalWindow({
             start={start}
             cards={picked}
             pauseRequest={pauseRequest}
-            stageCards={entry.kind === 'assault'}
+            stageCards={entry.kind === 'assault' || rosterTeam}
             onPick={(card) => setPicked((p) => [...p, card])}
             onDone={setOutcome}
             onQuit={onDone}
@@ -321,7 +331,12 @@ export function MentalWindow({
                 </span>
               )}
               {/* 메인 스테이지의 출전 화면에는 사장냥 뒷모습과 무기 칸을 두지 않는다 (681번). */}
-              {!crowd && <StagePortrait weapon={heroOf(company).weapon} />}
+              {!crowd &&
+                (starter ? (
+                  <CatPortrait code={starter.code} grade={starter.grade} />
+                ) : (
+                  <StagePortrait weapon={lobbyWeapon} />
+                ))}
               {mode === 'assault' && <small>패닉셀·투매를 뚫고 전진!</small>}
               {!crowd && mode !== 'assault' && (
                 <>
@@ -343,7 +358,7 @@ export function MentalWindow({
             </div>
             {!crowd && (
               <EquippedWeapon
-                weapon={heroOf(company).weapon}
+                weapon={lobbyWeapon}
                 onChange={() => {
                   sfx.tap()
                   onChangeWeapon()
@@ -382,7 +397,7 @@ export function MentalWindow({
               onClick={() => {
                 sfx.stamp()
                 haptic.medium()
-                if (entry.kind === 'assault') {
+                if (entry.kind === 'assault' || rosterTeam) {
                   // 고양이가 나오는 차례는 판마다 섞는다 (695번). 개발 서버의 확인 스크립트는 출전 칸의 차례로 고정할 수 있다.
                   const fixed =
                     import.meta.env.DEV &&

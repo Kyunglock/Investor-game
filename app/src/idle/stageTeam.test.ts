@@ -60,6 +60,21 @@ describe('스테이지 공격력 강화', () => {
     expect(stageLoadout(saved, ['sky'], null).heroBenched).toBe(false)
   })
 
+  it('사장냥도 실제 출전 순서를 따르고 대기 중이면 전투에서 빠진다', () => {
+    const saved = company(0)
+    const idle = saved.idle
+    if (!idle) throw new Error('출전 정보 누락')
+    const sky = idle.cats[0]
+    sky.slot = 0
+    const boss = { ...sky, code: 'boss' as const, name: '사장냥', slot: 3, skills: [] }
+    idle.cats.push(boss)
+    expect(stageTeamOf(saved)).toEqual({ starter: 'sky', companions: ['boss'] })
+    expect(idleLoadout(saved).mateGuns.map((gun) => gun.tag?.code)).toEqual(['sky', 'boss'])
+    boss.fielded = false
+    expect(stageTeamOf(saved)).toEqual({ starter: 'sky', companions: [] })
+    expect(idleLoadout(saved)).toMatchObject({ heroBenched: true, mates: 1 })
+  })
+
   it('일반 공격력 강화는 사장냥과 출전 고양이의 스테이지 피해를 바꾸지 않는다', () => {
     const base = stageLoadout(company(0), ['sky'])
     expect(stageLoadout(company(9900), ['sky'])).toEqual(base)

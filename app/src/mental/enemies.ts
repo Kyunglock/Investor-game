@@ -13,9 +13,10 @@ export type LocalMob = (typeof LOCAL_MOBS)[number]
 export function isLocalMob(kind: EnemyKind): kind is LocalMob {
   return (LOCAL_MOBS as readonly EnemyKind[]).includes(kind)
 }
-export type EnemyKind = 'panic' | 'dump' | 'spec' | 'stop' | 'short' | LocalMob
+export type EnemyKind = 'panic' | 'dump' | 'spec' | 'stop' | 'short' | LocalMob | 'vaultGolem'
 
 export interface EnemySpec {
+  scale?: number
   /** 충돌 판정 반지름(px). 그림(64×64)의 몸통 크기에 맞춘다. */
   r: number
   /** 파편과 설명 점의 색. */
@@ -29,7 +30,7 @@ export interface EnemySpec {
   reward: number
 }
 
-export const COMMON_ENEMIES: Record<Exclude<EnemyKind, LocalMob>, EnemySpec> = {
+export const COMMON_ENEMIES: Record<Exclude<EnemyKind, LocalMob | 'vaultGolem'>, EnemySpec> = {
   short: { r: 19, fill: '#44558c', label: '공매도', hp: 9, speed: 43, dmg: 11, reward: 45 },
   /** 패닉셀: 빠르고 떼로 */
   panic: { r: 16, fill: '#5b93e6', label: '패닉', hp: 1, speed: 95, dmg: 5, reward: 10 },
@@ -43,6 +44,16 @@ export const COMMON_ENEMIES: Record<Exclude<EnemyKind, LocalMob>, EnemySpec> = {
 
 export const ENEMIES: Record<EnemyKind, EnemySpec> = {
   ...COMMON_ENEMIES,
+  vaultGolem: {
+    label: '금고 골렘',
+    fill: '#d6aa52',
+    r: 24,
+    scale: 1.8,
+    hp: 28,
+    speed: 34,
+    dmg: 15,
+    reward: 75,
+  },
   honeyBear: { r: 17, fill: '#e6ac55', label: '꿀단지곰', hp: 5, speed: 43, dmg: 8, reward: 28 },
   pearlSeal: { r: 17, fill: '#72c7c9', label: '진주물범', hp: 2, speed: 78, dmg: 5, reward: 15 },
   starPuff: { r: 17, fill: '#b393e1', label: '별모찌', hp: 1, speed: 90, dmg: 5, reward: 10 },

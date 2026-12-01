@@ -16,6 +16,7 @@ export const MATE_LOOKS = [
     slot: cat.slot,
     atlas: cat.atlas,
   })),
+  { color: '#edb771', name: '사장냥', poses: 'heroPoses' },
 ] as const
 
 /** 고양이 사이의 가장 넓은 간격(px)과 화면 양쪽에 남길 틈(px). */

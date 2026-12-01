@@ -445,6 +445,8 @@ type Enemy = Phaser.Physics.Arcade.Image & {
   kbx: number
   kby: number
   born: number
+  approachX: number
+  drift: number
   bossShot?: BossShot
   wallBoss: ReturnType<typeof wallBoss>
   stageVariant: boolean
@@ -959,7 +961,7 @@ class BattleScene extends Phaser.Scene {
   private nextIdleRaid: number = IDLE_RAID.first
   private idleRaids = 0
   /** 사장냥이 쏜 발 수: 자동 전투에서 혼자일 때 세 발에 한 발은 벽을 노린다 (504번). */
-  private heroAims = 0
+  private leadShots = 0
   /** 액티브 스킬 (503번): 매수세례의 남은 주문 수와 시계, 불장이 끝나는 전투 초, 지금 알리는 명중의 종류. */
   private barrageLeft = 0
   private barrageClock = 0
@@ -2731,10 +2733,14 @@ class BattleScene extends Phaser.Scene {
         kind === 'panic'
           ? Math.min(4, swarmSize(spec, Math.random()))
           : swarmSize(spec, Math.random())
+      // Fit the whole group before placing it, so edge spawns keep their spacing.
+      const span = Math.min((n - 1) * (kind === 'panic' ? 34 : 22), lane.width - 32)
+      const left = Phaser.Math.Clamp(x - span / 2, lane.left + 16, lane.right - 16 - span)
+      const reverse = Math.random() < 0.5
       for (let i = 0; i < n; i++) {
         const e = this.spawn(kind, [
-          Phaser.Math.Clamp(x + (i - (n - 1) / 2) * 22, lane.left + 8, lane.right - 8),
-          y + (i % 2) * 18,
+          left + (span * i) / Math.max(1, n - 1),
+          y + (kind === 'panic' ? (reverse ? n - i - 1 : i) * 9 : (i % 2) * 18),
         ])
         if (e) out.push(e)
       }
@@ -3371,7 +3377,7 @@ class BattleScene extends Phaser.Scene {
     e.chilled = false
     e.tintKind = 0
     const v = UNITS[kind]
-    const k = unitK(kind)
+    const k = unitK(kind) * (isOrder(kind) ? 1 : 1.24)
     e.baseK = k
     e.walkOffset = Phaser.Math.Between(0, WALK_FRAMES - 1)
     e.stageVariant = this.waveTotal > 0 && !force && hasStageMonster(kind) && e.walkOffset % 2 === 1
@@ -3404,6 +3410,8 @@ class BattleScene extends Phaser.Scene {
     e.kbx = 0
     e.kby = 0
     e.born = this.elapsed
+    e.approachX = x
+    e.drift = Phaser.Math.FloatBetween(-1, 1)
     if (this.buyWall && kind !== 'cell' && kind !== 'whale') this.buyWall.sells++
     if (this.assault && (kind === 'panic' || kind === 'dump')) {
       if (this.marketStats[kind] === 0 && !this.opts.idle)
@@ -3535,6 +3543,7 @@ class BattleScene extends Phaser.Scene {
       this.opts.onBanner(`${head} · ${BOSS.name} 등장!!`, '#ff4f6d')
       this.startBoss()
     } else {
+      if (this.waveAt % 3 === 0) this.spawn('vaultGolem')
       const formation = (this.waveAt - 1) % this.stageRoster.length
       const mob = this.stageRoster[formation]
       if (formation === 0) this.wavePanic(mob)
@@ -3550,34 +3559,40 @@ class BattleScene extends Phaser.Scene {
     this.pushHud(true)
   }
 
-  private waveDump(kind: EnemyKind = 'dump') {
-    const { w } = this.view()
-    const grow = 1 + Math.min(1.5, this.curve() / 120)
-    // 세 줄로 쏟아진다: 처음 15, 뒤로 갈수록 36까지. 전에는 6~15로 '쏟아진다'는 말이 무색했다.
-    const n = Math.min(60, Math.round(15 * grow * this.crowd() * (this.assault ? 0.6 : 1)))
-    const cols = Math.ceil(n / 3)
-    for (let i = 0; i < n; i++) {
+  /** Rows follow a chevron, a diagonal or two offset flanks. Fit the spacing to the play area. */
+  private spawnFormation(kind: EnemyKind, count: number, frontY = -30) {
+    const { left, width } = this.lane()
+    const columns = Math.min(count, Math.max(2, Math.floor(width / 46)))
+    const pattern = Phaser.Math.Between(0, 2)
+    const mirror = Math.random() < 0.5
+    for (let i = 0; i < count; i++) {
+      const row = Math.floor(i / columns)
+      const inRow = Math.min(columns, count - row * columns)
+      const column = i % columns
+      const lane = (column + (row % 2 === 0 ? 0.4 : 0.6)) / inRow
+      const depth =
+        pattern === 0 ? Math.abs(lane - 0.5) * 85 : pattern === 1 ? lane * 64 : (column % 2) * 32
       this.spawn(kind, [
-        w * 0.16 + (Math.floor(i / 3) + 0.5) * ((w * 0.68) / cols),
-        -30 - (i % 3) * 44,
+        left + 20 + (mirror ? 1 - lane : lane) * (width - 40),
+        frontY - row * 43 - depth,
       ])
     }
   }
 
+  private waveDump(kind: EnemyKind = 'dump') {
+    const grow = 1 + Math.min(1.5, this.curve() / 120)
+    // 세 줄로 쏟아진다: 처음 15, 뒤로 갈수록 36까지. 전에는 6~15로 '쏟아진다'는 말이 무색했다.
+    const n = Math.min(60, Math.round(15 * grow * this.crowd() * (this.assault ? 0.6 : 1)))
+    this.spawnFormation(kind, n)
+  }
+
   private waveShort(banner = true, kind: EnemyKind = 'short') {
-    const { w } = this.view()
     // 뒤로 갈수록 여섯에서 열둘까지: 시간 판은 30초마다 하나, 웨이브 판 (690번)은 마지막 웨이브에 열둘.
     const grow = this.waveTotal
       ? waveProgress(this.waveAt, this.waveTotal) * 6
       : Math.min(6, this.elapsed / 30)
     const count = Math.min(24, Math.round((6 + grow) * this.crowd()))
-    const cols = Math.ceil(count / 2)
-    for (let i = 0; i < count; i++) {
-      this.spawn(kind, [
-        w * 0.16 + (((i % cols) + 0.5) * w * 0.68) / cols,
-        -40 - Math.floor(i / cols) * 64,
-      ])
-    }
+    this.spawnFormation(kind, count)
     if (banner) this.opts.onBanner('공매도 웨이브! 방패 대열이 밀려온다!', '#9eb7ff')
   }
 
@@ -3611,15 +3626,9 @@ class BattleScene extends Phaser.Scene {
 
   /** 투기 세력: 크고 느린 투기 몬스터 몇과 그 앞의 손절매 한 줄. */
   private raidSpec() {
-    const { w } = this.view()
-    const specs = Math.min(8, Math.round(3 * this.crowd()))
-    for (let i = 0; i < specs; i++) {
-      this.spawn('spec', [w * 0.16 + ((i + 0.5) * w * 0.68) / specs, -70])
-    }
-    const stops = Math.min(12, Math.round(5 * this.crowd()))
-    for (let i = 0; i < stops; i++) {
-      this.spawn('stop', [w * 0.16 + ((i + 0.5) * w * 0.68) / stops, -24])
-    }
+    this.spawn('vaultGolem')
+    this.spawnFormation('spec', Math.min(8, Math.round(3 * this.crowd())), -92)
+    this.spawnFormation('stop', Math.min(12, Math.round(5 * this.crowd())), -24)
   }
 
   /** 패닉셀 러시: 판 중간중간 갑자기 "패닉셀이 몰려온다!!" 하고 몇 초 동안 위에서 패닉셀이 쏟아진다. */
@@ -3869,7 +3878,13 @@ class BattleScene extends Phaser.Scene {
     else e.setTintFill(0xffffff)
     this.time.delayedCall(55, () => e.active && this.paint(e))
     // 맞는 자리에 불꽃이 튀고 살짝 들썩인다.
-    this.hitSpark.explode(3, e.x - Math.cos(angle) * 10, e.y - Math.sin(angle) * 10)
+    const monster = !isOrder(e.kind) && !e.boss
+    const contact = monster ? UNITS[e.kind].r * e.baseK * DPR : 10
+    this.hitSpark.explode(
+      this.fx(monster ? 5 : 3),
+      e.x - Math.cos(angle) * contact,
+      e.y - Math.sin(angle) * contact,
+    )
     sfx.hit()
     if (this.assault && (e.cell || e.boss)) {
       // 공격 판의 벽 칸·큰손은 1초에 여러 번 맞아 들썩임 트윈이 겹치면 크기가 조금씩 불었다: 번쩍임과 금·파편만.
@@ -3882,8 +3897,8 @@ class BattleScene extends Phaser.Scene {
       e.setScale(k)
       this.tweens.add({
         targets: e,
-        scaleX: k * 1.18,
-        scaleY: k * 0.84,
+        scaleX: k * (this.reducedMotion ? 1 : monster ? 1.28 : 1.18),
+        scaleY: k * (this.reducedMotion ? 1 : monster ? 0.76 : 0.84),
         duration: 50,
         yoyo: true,
         onComplete: () => {
@@ -3897,14 +3912,14 @@ class BattleScene extends Phaser.Scene {
     if (e.hp <= 0) {
       const wall = e.cell?.wall
       const over = -e.hp
-      this.kill(e, true)
+      this.kill(e, true, angle)
       // 매도벽은 한 묶음의 체력이다: 맨 아래 층을 부수고 남은 피해는 다음 층이 받는다.
       const next = wall && over > 0 && !wall.broken ? this.frontLayer(wall) : null
       if (next) this.hit(next, over, angle, kind)
     }
   }
 
-  private kill(e: Enemy, byPlayer: boolean) {
+  private kill(e: Enemy, byPlayer: boolean, angle = -Math.PI / 2) {
     const v = UNITS[e.kind]
     if (e.boss && this.assault) {
       e.boss = false
@@ -3952,12 +3967,6 @@ class BattleScene extends Phaser.Scene {
       } else {
         sfx.squish()
       }
-      if (e.kind === 'spec') {
-        // 멈칫은 두지 않는다 (535번): 떼로 잡으면 전투가 이어 끊겼다.
-        this.pop(e.x, e.y - 40, '투기 진압!', '#ffd84d', 30)
-      } else if (e.kind === 'stop') {
-        this.pop(e.x, e.y - 30, '손절 안 해!', '#ffd84d', 22)
-      }
     }
     // 몸은 바로 꺼지고 그림만 부풀며 사라진다. 풀로 돌아가는 것은 연출이 끝난 뒤.
     e.dying = true
@@ -3967,7 +3976,10 @@ class BattleScene extends Phaser.Scene {
     this.tweens.killTweensOf(e)
     this.tweens.add({
       targets: e,
-      scale: e.scale * 1.5,
+      ...(byPlayer && !isOrder(e.kind) && !this.reducedMotion
+        ? { x: e.x + Math.cos(angle) * 15, y: e.y + Math.sin(angle) * 15 }
+        : {}),
+      scale: e.scale * (this.reducedMotion ? 1 : 1.5),
       alpha: 0,
       duration: 170,
       ease: 'Quad.easeOut',
@@ -4219,7 +4231,7 @@ class BattleScene extends Phaser.Scene {
       return Array.from({ length: count }, () => t)
     }
     const shooters = [
-      catShoulder('hero', this.player.x, this.player.y),
+      ...(this.benched() ? [] : [catShoulder('hero', this.player.x, this.player.y)]),
       ...this.mates.map((m, i) => catShoulder(mateModel(this.mateLook(i)), m.body.x, m.body.y)),
     ]
     // 공격 판 (#593, 413번의 "위로 곧게"를 뒤집음): 자동 조준. 매도 물량(허매도 빼고)을 고양이마다 나눠 맡고, 없으면 큰손, 그것도 없으면 제 머리 위로
@@ -4250,11 +4262,11 @@ class BattleScene extends Phaser.Scene {
       const targets = spreadTargets(shooters, orders, 900).map((t, i) => t ?? wallOf(i))
       // 자동 전투 (504번): 물량이 끊이지 않아도 매도벽은 맞아야 한다. 고양이가 있으면 사장냥은 벽만 쏘고 고양이들이 물량을 맡는다. 혼자면 세 발에
       // 한 발을 벽에 쏜다(물량을 막는 손이 사장냥뿐이라 더 자주 쏘면 매수벽이 못 버틴다). 전에는 물량이 있는 동안 아무도 벽을 쏘지 않아, 깊은 벽에서 벽이 한참 깎이지 않았다.
-      if (this.opts.idle && (this.mates.length > 0 || this.heroAims % 3 === 2)) {
+      if (this.opts.idle && (shooters.length > 1 || this.leadShots % 3 === 2)) {
         const wall = wallOf(0)
         if (wall && !('cell' in wall && this.held(wall as Enemy))) targets[0] = wall
       }
-      return targets
+      return this.benched() ? [null, ...targets] : targets
     }
     // 안 누르면 고양이마다 다른 적을 노린다 (409번). 화면에 보이는 적이면 거리와 상관없이 가까운 것부터 나눠 맡는다 (715번):
     // 전에는 사장냥 총에서 520px 안의 적만 노려, 화면 위쪽에 보이는 몬스터를 두고도 쏘지 않았다.
@@ -4267,7 +4279,8 @@ class BattleScene extends Phaser.Scene {
     const targets = spreadTargets(shooters, live, Number.POSITIVE_INFINITY)
     // 웨이브 판 (690번)은 제한 시간이 없다: 가까운 몬스터가 없는 손은 멀리 있는 보스를 쏜다. 아니면 손을 대지 않는 판에서 보스 웨이브가 끝나지 않는다.
     const boss = this.bossEnemy?.active && !this.bossEnemy.dying ? this.bossEnemy : null
-    return this.waveTotal && boss ? targets.map((t) => t ?? boss) : targets
+    const assigned = this.waveTotal && boss ? targets.map((t) => t ?? boss) : targets
+    return this.benched() ? [null, ...assigned] : assigned
   }
 
   /** 초당 발사 수를 기존의 80%로 낮춘다. */
@@ -4289,7 +4302,10 @@ class BattleScene extends Phaser.Scene {
   }
 
   /** 스킬 피해의 바탕: 자동 전투는 무기의 실효 화력(636번)이다. 공격력 2배(588·686번)가 도는 동안 두 배다. */
-  private get attackDamage() {
+  private attackDamage(owner?: string | null) {
+    const caster = owner && this.loadout.mateGuns.find((gun) => gun.tag?.code === owner)
+    if (caster && caster.skillDamage !== undefined)
+      return caster.skillDamage * this.boost('boostDamage')
     return (this.loadout.skillDamage ?? this.loadout.damage) * this.boost('boostDamage')
   }
 
@@ -4413,7 +4429,7 @@ class BattleScene extends Phaser.Scene {
   /** 한 발 쏜다. mate가 없으면 사장냥, 있으면 그 고양이가 같은 수치(무기·피해·연사·강화)로 쏜다(393번). */
   private fire(now: number, target: { x: number; y: number }, mate?: Mate) {
     const p = mate ? mate.body : this.player
-    if (!mate) this.heroAims++
+    if (this.benched() ? mate === this.mates[0] : !mate) this.leadShots++
     const model = mate ? mateModel(this.mateLook(this.mates.indexOf(mate))) : 'hero'
     // 표적이 좌우로 바뀌어도 발사 순간에는 실제 총구에서 정확히 겨눈다.
     const aim = catGunAim(model, p.x, p.y, target)
@@ -4742,7 +4758,7 @@ class BattleScene extends Phaser.Scene {
     for (const caster of this.casters) {
       if (caster.mate !== undefined && this.mates[caster.mate].drop !== 0) continue
       const boss = caster.mate === undefined
-      if (own && boss && (this.opts.idle || (this.opts.vault?.score && this.benched()))) continue
+      if (own && boss && (this.opts.idle || this.benched())) continue
       const ownCat = own && !boss
       for (const m of ownCat ? SPELLS : MAGICS) {
         if (ownCat && caster.mate !== undefined && !own[caster.mate]?.includes(m)) continue
@@ -4844,7 +4860,9 @@ class BattleScene extends Phaser.Scene {
       started: this.elapsed,
       origin,
       ribbon,
-      damage: auroraNightStats(level).damage * this.attackDamage,
+      damage:
+        auroraNightStats(level).damage *
+        this.attackDamage(mateIndex === undefined ? undefined : this.mateGun(mateIndex)?.tag?.code),
       step: 0,
       distance: 0,
       nextHit: new Map(),
@@ -5232,7 +5250,7 @@ class BattleScene extends Phaser.Scene {
     if (st.pushSeconds > 0 && !e.cell && !e.boss) {
       e.setY(Math.max(-20, e.y - st.pushSeconds * WIND_PUSH))
     }
-    this.hit(e, st.damage * this.attackDamage, angle, spell, area, owner)
+    this.hit(e, st.damage * this.attackDamage(owner), angle, spell, area, owner)
   }
 
   private endWater(s: WaterShot) {
@@ -5374,7 +5392,7 @@ class BattleScene extends Phaser.Scene {
       if (st.slowSeconds > 0) this.slow(e, st.slowFactor, st.slowSeconds)
       this.hit(
         e,
-        st.damage * this.attackDamage * factor,
+        st.damage * this.attackDamage(s.owner) * factor,
         Math.atan2(e.y - y, e.x - x),
         spell,
         true,
@@ -5487,7 +5505,7 @@ class BattleScene extends Phaser.Scene {
     }
     if (this.ramHitsMonsters) {
       // 벽이 없는 판 (698번): 멈추지 않고 달리며 지나가는 몬스터를 한 번씩 들이받고 옆으로 밀친다. 보스는 밀리지 않는다.
-      const dmg = st.damage * st.siege * this.attackDamage
+      const dmg = st.damage * st.siege * this.attackDamage(s.owner)
       for (const e of this.magicTargets()) {
         if (s.hitList.includes(e) || !sweepHits(s, e, UNITS[e.kind].r)) continue
         if (s.hitList.length === 0) {
@@ -5546,7 +5564,7 @@ class BattleScene extends Phaser.Scene {
     haptic.medium()
     this.damageStats.rams++
     const angle = Math.atan2(s.dy, s.dx)
-    const dmg = st.damage * this.attackDamage
+    const dmg = st.damage * this.attackDamage(s.owner)
     this.hit(e, dmg * st.siege, angle, 'siege', false, s.owner)
     if (st.quake > 0) {
       // 충격파와 돌기둥은 시각 효과만 낸다. 주변 적에게 피해나 밀림을 주지 않는다.
@@ -5678,7 +5696,7 @@ class BattleScene extends Phaser.Scene {
         onComplete: () => g.setVisible(false),
       })
     }
-    const dmg = st.damage * this.attackDamage
+    const dmg = st.damage * this.attackDamage(owner)
     this.hit(target, dmg, Math.PI / 2, 'lightning', false, owner)
     prev = target
     for (const o of chain) {
@@ -6445,7 +6463,7 @@ class BattleScene extends Phaser.Scene {
         continue
       }
       const v = UNITS[e.kind]
-      // 일자로 내려온다 (333번): 옆으로 흔들리거나 돌지 않는다. 목표는 멘탈벽 또는 플레이어의 높이.
+      // 목표는 멘탈벽 또는 플레이어의 높이.
       const targetY = this.wallZone ? this.wallY() : p.y
       const d = Math.abs(targetY - e.y) || 1
       // 원거리 공격은 없다 (340번): 손절매도 다른 적처럼 곧장 내려와 부딪힌다.
@@ -6469,7 +6487,7 @@ class BattleScene extends Phaser.Scene {
       if (e.kind === 'spec') {
         // 투기: 부풀다가 터진다.
         const s = 1 + Math.min(1, (this.elapsed - e.born) / 9) * 0.9
-        e.setScale(ENEMY_K * (s + Math.sin(time / 90) * 0.04))
+        e.setScale(e.baseK * (s + Math.sin(time / 90) * 0.04))
         if (s >= 1.9) {
           const pd = Math.hypot(p.x - e.x, p.y - e.y)
           if (pd < 150 || (this.wallZone && d < 150)) {
@@ -6479,6 +6497,19 @@ class BattleScene extends Phaser.Scene {
           this.kill(e, false)
           continue
         }
+      }
+      // Steer toward an arc around the entry point. Stuns and slows also affect lateral travel.
+      let sideways = 0
+      if (!e.boss && !e.bossShot && !isOrder(e.kind) && sy > 0) {
+        const age = this.elapsed - e.born
+        const frequency = e.kind === 'coinCrab' ? 2.5 : 0.85 + Math.abs(e.drift)
+        const margin = (this.assault ? LANE_LEFT : 0) + 24
+        const tx = Phaser.Math.Clamp(
+          e.approachX + Math.sin(age * frequency) * e.drift * 46,
+          margin,
+          w - margin,
+        )
+        sideways = Phaser.Math.Clamp((tx - e.x) * 2, -sy * 0.7, sy * 0.7)
       }
       if (e.boss && this.assault) {
         // 큰손 (413번): 대량 매도벽 바로 앞에서 좌우로 천천히 오간다. 벽을 가리고 서서, 비키는 틈에 벽을 쏜다.
@@ -6501,7 +6532,7 @@ class BattleScene extends Phaser.Scene {
           if (e.wallPushUntil <= this.elapsed) this.kill(e, false)
           continue
         }
-        // 매도 물량 (413번): 벽 앞에서 일직선으로 곧게 내려온다. 사장냥 쪽으로 꺾이거나 흔들리지 않는다. 오르는 만큼 함께 내려간다.
+        // 벽을 지나간 적은 풀에 돌려준다.
         if (e.y > h + 40) {
           e.disableBody(true, true)
           continue
@@ -6524,7 +6555,7 @@ class BattleScene extends Phaser.Scene {
             stunned ? 0 : (tx - e.x) * 8 + e.kbx,
             sy * motion.speed + e.kby + this.climbV,
           )
-        } else e.setVelocity(e.kbx, sy + e.kby + this.climbV)
+        } else e.setVelocity(e.kbx + sideways, sy + e.kby + this.climbV)
       } else if (this.mode === 'advance') {
         // 길막 적은 천천히 사장냥 쪽으로 다가오고, 아래로 지나가면 다시 위에서 내려온다. 달려드는 패닉은 지나가면 사라진다.
         if (e.y > h + 50) {
@@ -6536,10 +6567,11 @@ class BattleScene extends Phaser.Scene {
           }
         }
         const drift = Phaser.Math.Clamp(p.x - e.x, -1, 1) * 25
-        e.setVelocity(e.kbx + (e.blocker ? drift : 0), (e.blocker ? sy * 0.55 : sy * 1.4) + e.kby)
+        e.setVelocity(
+          e.kbx + (e.blocker ? drift : sideways),
+          (e.blocker ? sy * 0.55 : sy * 1.4) + e.kby,
+        )
       } else {
-        const sideways =
-          e.kind === 'coinCrab' ? Math.cos((this.elapsed - e.born) * 2.5) * sy * 0.65 : 0
         e.setVelocity(e.kbx + sideways, sy + e.kby)
       }
       e.kbx *= 0.86

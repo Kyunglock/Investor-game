@@ -340,12 +340,13 @@ class IdleEngine {
           "dune",
           "veil",
           "flora",
-          "aurora");
+          "aurora",
+          "boss");
   private static final String[] CAT_NAMES = {
     "하늘냥", "민트냥", "라일락냥", "노을냥", "밤냥", "눈꽃냥", "카라멜냥", "모카냥", "복숭아냥", "은빛냥", "판다냥", "비스킷냥", "바다냥",
     "레몬냥", "코코아냥", "로즈냥", "호랑냥", "구름냥", "별빛냥", "샴냥", "짝귀냥", "단풍냥", "세이지냥", "살구냥", "자두냥", "조각냥",
     "졸린냥", "산호냥", "트러플냥", "서리냥", "버터냥", "테라냥", "등꽃냥", "오드냥", "피스타냥", "모래냥", "볼터치냥", "청록냥", "오트냥",
-    "홍염냥", "심해냥", "사막별냥", "그림자냥", "봄꽃냥", "극광냥"
+    "홍염냥", "심해냥", "사막별냥", "그림자냥", "봄꽃냥", "극광냥", "사장냥"
   };
   // 고양이 등급 (decisions.md 539번): 종마다 정해져 있다. C 16 · B 12 · A 7 · S 4종이고 S는 스킬마다 하나다.
   static final List<String> CAT_GRADES = List.of("C", "B", "A", "S", "SS");
@@ -393,15 +394,16 @@ class IdleEngine {
 
   private static final double[] CAT_FIRE = {
     1.25, 1, 1, 1.1, 1, 1.4, 1.25, 1, 1, 1.1, 1, 1.4, 1.25, 1, 1, 1.1, 1, 1.4, 1.25, 1, 1, 1.1, 1,
-    1.4, 1.25, 1, 1, 1.1, 1, 1.4, 1.25, 1, 1, 1.1, 1, 1.4, 1.25, 1, 1, 1, 1.25, 1.1, 1.4, 1.1, 1.25
+    1.4, 1.25, 1, 1, 1.1, 1, 1.4, 1.25, 1, 1, 1.1, 1, 1.4, 1.25, 1, 1, 1, 1.25, 1.1, 1.4, 1.1, 1.25,
+    1
   };
   private static final double[] CAT_DAMAGE = {
     1, 1.25, 1, 1.1, 1.1, 1, 1, 1.25, 1, 1.1, 1.1, 1, 1, 1.25, 1, 1.1, 1.1, 1, 1, 1.25, 1, 1.1, 1.1,
-    1, 1, 1.25, 1, 1.1, 1.1, 1, 1, 1.25, 1, 1.1, 1.1, 1, 1, 1.25, 1, 1.25, 1, 1.1, 1, 1.1, 1.25
+    1, 1, 1.25, 1, 1.1, 1.1, 1, 1, 1.25, 1, 1.1, 1.1, 1, 1, 1.25, 1, 1.25, 1, 1.1, 1, 1.1, 1.25, 1
   };
   private static final double[] CAT_CRITICAL = {
     1, 1, 1.5, 1, 1.25, 1, 1, 1, 1.5, 1, 1.25, 1, 1, 1, 1.5, 1, 1.25, 1, 1, 1, 1.5, 1, 1.25, 1, 1,
-    1, 1.5, 1, 1.25, 1, 1, 1, 1.5, 1, 1.25, 1, 1, 1, 1.5, 1.25, 1, 1.25, 1, 1.5, 1.5
+    1, 1.5, 1, 1.25, 1, 1, 1, 1.5, 1, 1.25, 1, 1, 1, 1.5, 1.25, 1, 1.25, 1, 1.5, 1.5, 1
   };
   // Each cat's own skills, as indexes into CODES (501, 561). C and B grade cats have none, an A
   // grade cat has one and an S grade cat has two.
@@ -439,9 +441,7 @@ class IdleEngine {
   private static final String[] OLD_SKILL_CATS = {"mint", "sky", "lilac", "sunset"};
   // Cats used to join at these walls. Saves from then keep them.
   private static final long[] CAT_LEGACY_WALLS = {15, 50};
-  private static final int FIELD_SLOTS = 4;
-  // 출전 칸 (704번): 사장냥도 고양이와 같은 칸 하나를 차지한다. 사장냥이 쉬면 그 칸에 고양이가 하나 더 선다.
-  private static final int SEATS = FIELD_SLOTS + 1;
+  private static final int FIELD_SLOTS = 5;
   static final String BOSS = "boss";
   // 고양이 총의 몫 (705번): 무기의 CAT_POWER(25%)에서 시작해 레벨이 하나 오를 때마다 CAT_LEVEL_STEP(무기의 10%)씩 는다. 고유 특성과
   // 등급 배수가 이 몫 전체에 곱해진다. C등급은 Lv1 125%, Lv5 165%, Lv10 215%다. 전에는 25% × 레벨^0.1(646번)이라 Lv100도 140%에
@@ -527,6 +527,13 @@ class IdleEngine {
         }
       }
     }
+    // Merge the starter's legacy seat once. Its roster entry persists even while benched.
+    if (c.idle.cats.putIfAbsent(BOSS, 1) == null
+        && (!c.idle.bossBenched || c.idle.fielded.isEmpty())) {
+      if (!c.idle.fielded.contains(BOSS)) c.idle.fielded.add(BOSS);
+      if (c.idle.seats == null) c.idle.seats = new LinkedHashMap<>();
+      c.idle.seats.put(BOSS, c.idle.bossSeat);
+    }
     if (!c.idle.catSkills) {
       // Skills used to unlock at these walls (water, meteor, bolt, ram). A save that had one keeps
       // it as a cat with that skill, fielded while a slot is free (501).
@@ -572,27 +579,23 @@ class IdleEngine {
   private List<Shooter> shooters(CompanyState c, double damageUp, double fireUp) {
     CompanyState.Idle s = state(c);
     List<Shooter> shooters = new ArrayList<>();
-    shooters.add(shooter(c.weapon, damageUp, fireUp, 1.0));
+
     for (String code : s.fielded) {
       int cat = CATS.indexOf(code);
       shooters.add(
           shooter(
-              s.catWeapons.get(code),
-              damageUp * catDamage(cat, s.cats.get(code)),
+              weaponOf(c, code),
+              damageUp,
+              catDamage(cat, s.cats.get(code)),
               fireUp * CAT_FIRE[cat],
               CAT_CRITICAL[cat]));
     }
     return shooters;
   }
 
-  /** 사장냥이 쉬고 있다 (672번). 출전한 고양이가 없으면(금고 도전의 빈 파티 포함) 쉬지 못하고 나가 싸운다: 전장에 아무도 없는 일은 없다. */
-  private static boolean bossOut(CompanyState.Idle s) {
-    return s.bossBenched && !s.fielded.isEmpty();
-  }
-
-  /** 실제로 쏘는 총 (672번): shooters의 맨 앞은 늘 사장냥의 총이고(스킬 피해의 바탕이라 쉬어도 남는다), 사장냥이 쉬면 그 총은 쏘지 않는다. */
-  private List<Shooter> firing(CompanyState c, List<Shooter> shooters) {
-    return bossOut(state(c)) ? shooters.subList(1, shooters.size()) : shooters;
+  // Keep the starter's equipment in the existing weapon slot for other game modes and old saves.
+  private CompanyState.Weapon weaponOf(CompanyState c, String code) {
+    return BOSS.equals(code) ? c.weapon : c.idle.catWeapons.get(code);
   }
 
   // 680: every cat's gun gets the whole weapon on top of its old share, and the SS cat twice the
@@ -615,7 +618,11 @@ class IdleEngine {
 
   /** A cat without a gun, and a company from before weapons, shoots the starting pistol. */
   private Shooter shooter(
-      CompanyState.Weapon weapon, double damageUp, double fireUp, double catCritical) {
+      CompanyState.Weapon weapon,
+      double damageUp,
+      double catDamage,
+      double fireUp,
+      double catCritical) {
     String kind = weapon == null ? MentalEngine.PISTOL : weapon.kind;
     CompanyProperties.Weapon stats =
         engine.mental.stats(
@@ -623,7 +630,7 @@ class IdleEngine {
     double damage = Math.min(1_000_000_000, stats.damagePercent() / 100.0 * damageUp);
     double power = 1 + Math.max(0, Math.min(3, stats.power())) * 0.4;
     return new Shooter(
-        damage,
+        Math.min(1_000_000_000, damage * catDamage),
         1000.0 / stats.fireMs() * fireUp,
         power,
         ("revolver".equals(kind) ? REVOLVER_CRITICAL : CRITICAL) * catCritical,
@@ -819,6 +826,8 @@ class IdleEngine {
   private double partyDps(CompanyState c, List<String> party, boolean permanentOnly) {
     CompanyState.Idle s = state(c);
     List<String> fielded = s.fielded;
+    var seats = s.seats;
+    s.seats = new LinkedHashMap<>();
     s.fielded =
         party.stream()
             .filter(code -> code != null && CATS.contains(code) && s.cats.getOrDefault(code, 0) > 0)
@@ -829,6 +838,7 @@ class IdleEngine {
       return dps(c, permanentOnly);
     } finally {
       s.fielded = fielded;
+      s.seats = seats;
     }
   }
 
@@ -843,7 +853,7 @@ class IdleEngine {
             ? shooters(c, 1 + MentalEngine.fishBonus(c, "damage") / 100.0, 1)
             : shooters(c);
     double total = 0;
-    for (Shooter shooter : firing(c, shooters)) {
+    for (Shooter shooter : shooters) {
       total += shooter.damage() * shooter.perSecond() * shooter.power() / 1.25;
     }
     for (String code : s.fielded) {
@@ -852,7 +862,7 @@ class IdleEngine {
       int level = skillLevel(s.cats.getOrDefault(code, 1)) - 1;
       for (int skill : CAT_SKILLS[cat]) {
         total +=
-            shooters.getFirst().skill()
+            shooters.get(s.fielded.indexOf(code)).skill()
                 * SKILL_DAMAGE[skill][level]
                 * (skill == 1 || skill >= 12 ? SKILL_HITS[skill][level] : 1)
                 / COOLDOWNS[skill][level];
@@ -876,9 +886,9 @@ class IdleEngine {
     CompanyState.Idle s = state(c);
     List<Shooter> shooters = shooters(c);
     double total = 0;
-    for (int i = bossOut(s) ? 1 : 0; i < shooters.size(); i++) {
+    for (int i = 0; i < shooters.size(); i++) {
       Shooter shooter = shooters.get(i);
-      CompanyState.Weapon weapon = i == 0 ? c.weapon : s.catWeapons.get(s.fielded.get(i - 1));
+      CompanyState.Weapon weapon = weaponOf(c, s.fielded.get(i));
       double chance =
           weapon != null && "revolver".equals(weapon.kind) ? REVOLVER_CHANCE : CRITICAL_CHANCE;
       total +=
@@ -894,7 +904,7 @@ class IdleEngine {
       int level = skillLevel(s.cats.getOrDefault(code, 1)) - 1;
       for (int skill : CAT_SKILLS[cat]) {
         total +=
-            shooters.getFirst().skill()
+            shooters.get(s.fielded.indexOf(code)).skill()
                 * SKILL_DAMAGE[skill][level]
                 * SKILL_HITS[skill][level]
                 / COOLDOWNS[skill][level];
@@ -1103,13 +1113,10 @@ class IdleEngine {
     // Match the damage shown at collision, bounded by owned attacks and server stats.
     // A contact is not a second of DPS: fire upgrades must never multiply a single hit.
     List<Shooter> shooters = shooters(c);
-    Shooter hero = shooters.getFirst();
-    // 사장냥이 쉬면 (672번) 총알은 고양이들의 것뿐이다: 한 발의 바탕도 맨 앞 고양이의 총이다. 스킬의 바탕은 그대로 사장냥의 무기다.
-    List<Shooter> firing = firing(c, shooters);
-    Shooter gunner = firing.getFirst();
+    Shooter gunner = shooters.getFirst();
     double bulletMax = 0;
     double bulletsPerSecond = 0;
-    for (Shooter shooter : firing) {
+    for (Shooter shooter : shooters) {
       bulletMax =
           Math.max(
               bulletMax,
@@ -1140,11 +1147,14 @@ class IdleEngine {
         int at = CATS.indexOf(cat);
         if (at < 0 || !casts(at, kind - 1)) continue;
         int level = skillLevel(s.cats.getOrDefault(cat, 1)) - 1;
-        perHit = Math.max(perHit, SKILL_DAMAGE[kind - 1][level]);
+        perHit =
+            Math.max(
+                perHit,
+                shooters.get(s.fielded.indexOf(cat)).skill() * SKILL_DAMAGE[kind - 1][level]);
         perSecond += SKILL_HITS[kind - 1][level] / COOLDOWNS[kind - 1][level];
         gained += active * SKILL_HITS[kind - 1][level] / COOLDOWNS[kind - 1][level];
       }
-      double damage = damageBoost * (kind == 0 ? gunner.damage() : hero.skill()) * perHit;
+      double damage = damageBoost * (kind == 0 ? gunner.damage() : 1) * perHit;
       double maxDamage = kind == 0 ? bulletMax : damage;
       s.hitCredits[kind] =
           Math.min(Math.max(2, SPEED * GRACE_MS / 1000 * perSecond), s.hitCredits[kind] + gained);
@@ -1496,14 +1506,11 @@ class IdleEngine {
    */
   private static void seat(CompanyState.Idle s) {
     if (s.seats == null) s.seats = new LinkedHashMap<>();
-    if (s.bossSeat == null || s.bossSeat < 0 || s.bossSeat >= SEATS) s.bossSeat = 0;
     s.seats.keySet().retainAll(s.fielded);
     java.util.Set<Integer> taken = new java.util.HashSet<>();
-    // 사장냥이 선 칸 (704번)은 고양이가 차지하지 못한다.
-    if (!s.bossBenched) taken.add(s.bossSeat);
     for (String code : s.fielded) {
       Integer at = s.seats.get(code);
-      if (at == null || at < 0 || at >= SEATS || !taken.add(at)) s.seats.remove(code);
+      if (at == null || at < 0 || at >= FIELD_SLOTS || !taken.add(at)) s.seats.remove(code);
     }
     for (String code : s.fielded) {
       if (s.seats.containsKey(code)) continue;
@@ -1517,12 +1524,11 @@ class IdleEngine {
 
   /** 빈 출전 칸이 있다 (704번): 사장냥이 서 있으면 칸 하나를 차지한다. */
   private static boolean hasRoom(CompanyState.Idle s) {
-    return s.fielded.size() + (s.bossBenched ? 0 : 1) < SEATS;
+    return s.fielded.size() < FIELD_SLOTS;
   }
 
   /** 그 칸에 선 고양이, 사장냥이면 BOSS, 비었으면 null (704번). */
   private static String seatedAt(CompanyState.Idle s, int slot) {
-    if (!s.bossBenched && s.bossSeat != null && s.bossSeat == slot) return BOSS;
     return s.fielded.stream()
         .filter(k -> Integer.valueOf(slot).equals(s.seats.get(k)))
         .findFirst()
@@ -1530,68 +1536,16 @@ class IdleEngine {
   }
 
   /** 출전에서 빠진 고양이는 들던 무기를 내려놓는다 (598번). */
-  private static void bench(CompanyState.Idle s, String code) {
+  private void bench(CompanyState c, String code) {
+    CompanyState.Idle s = c.idle;
+    if (BOSS.equals(code)) engine.mental.unequip(c);
     s.fielded.remove(code);
     s.seats.remove(code);
     s.catWeapons.remove(code);
   }
 
-  /**
-   * 사장냥을 칸에 세운다 (704번): 고양이와 같다. slot을 주면 그 칸에(고양이가 있으면 쉬던 사장냥은 그 고양이와 교체하고, 서 있던 사장냥은 자리를 맞바꾼다),
-   * replaceCode를 주면 그 고양이와 교체하고, 둘 다 없으면 전에 서던 칸(차 있으면 빈 칸 가운데 가장 앞)에 선다.
-   */
-  private void placeBoss(CompanyState.Idle s, String replaceCode, Integer slot) {
-    seat(s);
-    if (slot != null) {
-      if (slot < 0 || slot >= SEATS) throw new InvalidRequestException("없는 출전 칸이다: " + slot);
-      String there = seatedAt(s, slot);
-      if (BOSS.equals(there)) return;
-      if (there != null) {
-        if (s.bossBenched) bench(s, there);
-        else s.seats.put(there, s.bossSeat);
-      }
-      s.bossSeat = slot;
-      s.bossBenched = false;
-    } else if (replaceCode != null) {
-      if (!s.bossBenched || !s.fielded.contains(replaceCode)) {
-        throw new InvalidRequestException("출전 구성이 바뀌었어요. 다시 골라 주세요");
-      }
-      s.bossSeat = s.seats.get(replaceCode);
-      bench(s, replaceCode);
-      s.bossBenched = false;
-    } else {
-      if (!s.bossBenched) return;
-      if (s.fielded.size() >= SEATS) {
-        throw new InvalidRequestException("출전 칸이 꽉 찼어요. 뺄 고양이를 골라 주세요");
-      }
-      if (seatedAt(s, s.bossSeat) != null) {
-        int free = 0;
-        while (seatedAt(s, free) != null) free++;
-        s.bossSeat = free;
-      }
-      s.bossBenched = false;
-    }
-    seat(s);
-    s.hitCredits = new double[KINDS];
-  }
-
-  /**
-   * 사장냥을 쉬게 하거나 다시 내보낸다 (672번). 출전한 고양이가 한 마리도 없으면 쉴 수 없다: 누군가는 싸워야 한다. 쉬는 동안 사장냥의 총은 쏘지 않고, 고양이의
-   * 스킬은 전처럼 사장냥의 무기를 바탕으로 한다.
-   */
   void fieldBoss(CompanyState c, boolean fielded) {
-    CompanyState.Idle s = state(c);
-    if (!fielded && s.fielded.isEmpty()) {
-      throw new InvalidRequestException("출전한 고양이가 있어야 사장냥이 쉴 수 있어요");
-    }
-    if (fielded) {
-      placeBoss(s, null, null);
-      return;
-    }
-    if (s.bossBenched) return;
-    s.bossBenched = true;
-    seat(s);
-    s.hitCredits = new double[KINDS];
+    fieldCat(c, BOSS, fielded);
   }
 
   /** Validate the whole swap before changing the team; a stale target must not remove anyone. */
@@ -1601,27 +1555,19 @@ class IdleEngine {
    */
   void fieldCat(CompanyState c, String code, boolean fielded, String replaceCode, Integer slot) {
     CompanyState.Idle s = state(c);
-    // 사장냥도 출전 칸 하나를 차지한다 (704번): 고양이와 같은 요청으로 세우고 옮기고 교체한다.
-    if (BOSS.equals(code)) {
-      if (fielded) placeBoss(s, replaceCode, slot);
-      else fieldBoss(c, false);
-      return;
-    }
     if (!s.cats.containsKey(code)) throw new InvalidRequestException("가지지 않은 고양이다: " + code);
     seat(s);
     if (slot != null && replaceCode == null && fielded) {
-      if (slot < 0 || slot >= SEATS) throw new InvalidRequestException("없는 출전 칸이다: " + slot);
+      if (slot < 0 || slot >= FIELD_SLOTS) throw new InvalidRequestException("없는 출전 칸이다: " + slot);
       String there = seatedAt(s, slot);
       if (code.equals(there)) return;
       if (s.fielded.contains(code)) {
         // 출전 중인 고양이를 옮긴다: 그 칸에 있던 고양이(사장냥 포함)는 비운 자리로 간다.
-        if (BOSS.equals(there)) s.bossSeat = s.seats.get(code);
-        else if (there != null) s.seats.put(there, s.seats.get(code));
+        if (there != null) s.seats.put(there, s.seats.get(code));
         s.seats.put(code, slot);
       } else {
         // 쉬던 고양이를 찬 칸에 놓으면 그 칸의 고양이(사장냥 포함, 704번)와 교체한다.
-        if (BOSS.equals(there)) s.bossBenched = true;
-        else if (there != null) bench(s, there);
+        if (there != null) bench(c, there);
         s.fielded.add(code);
         s.seats.put(code, slot);
       }
@@ -1629,15 +1575,7 @@ class IdleEngine {
       s.hitCredits = new double[KINDS];
       return;
     }
-    if (BOSS.equals(replaceCode)) {
-      // 사장냥과 교체한다 (704번): 고양이가 사장냥의 칸을 물려받고 사장냥은 쉰다.
-      if (!fielded || s.fielded.contains(code) || s.bossBenched) {
-        throw new InvalidRequestException("출전 구성이 바뀌었어요. 다시 골라 주세요");
-      }
-      s.bossBenched = true;
-      s.fielded.add(code);
-      s.seats.put(code, s.bossSeat);
-    } else if (replaceCode != null) {
+    if (replaceCode != null) {
       if (!fielded
           || code.equals(replaceCode)
           || s.fielded.contains(code)
@@ -1645,7 +1583,7 @@ class IdleEngine {
         throw new InvalidRequestException("출전 구성이 바뀌었어요. 다시 골라 주세요");
       }
       Integer at = s.seats.get(replaceCode);
-      bench(s, replaceCode);
+      bench(c, replaceCode);
       // 교체한 고양이는 그 칸을 물려받는다 (599번).
       s.fielded.add(code);
       s.seats.put(code, at);
@@ -1657,11 +1595,11 @@ class IdleEngine {
       s.fielded.add(code);
     } else if (s.fielded.contains(code)) {
       // 사장냥이 쉬는 동안 (672번) 마지막 고양이는 뺄 수 없다: 최소 한 마리는 싸운다.
-      if (s.bossBenched && s.fielded.size() == 1) {
-        throw new InvalidRequestException("사장냥이 쉬는 동안 마지막 고양이는 뺄 수 없어요");
+      if (s.fielded.size() == 1) {
+        throw new InvalidRequestException("마지막 출전 고양이는 뺄 수 없어요");
       }
       // 출전에서 빠진 고양이는 들던 무기를 내려놓는다 (598번): 그 무기는 다른 고양이가 바로 들 수 있다.
-      bench(s, code);
+      bench(c, code);
     }
     seat(s);
     s.hitCredits = new double[KINDS];
@@ -1674,6 +1612,14 @@ class IdleEngine {
   void equipCat(CompanyState c, String code, String kind, String grade) {
     CompanyState.Idle s = state(c);
     if (!s.cats.containsKey(code)) throw new InvalidRequestException("가지지 않은 고양이다: " + code);
+    if (BOSS.equals(code)) {
+      if (kind == null && grade == null) engine.mental.unequip(c);
+      else {
+        requireFreeForBoss(c, kind, grade);
+        engine.mental.equip(c, kind, grade);
+      }
+      return;
+    }
     if (kind == null && grade == null) {
       s.catWeapons.remove(code);
       return;
@@ -1785,7 +1731,7 @@ class IdleEngine {
                 code -> {
                   int level = s.cats.getOrDefault(code, 0);
                   int cat = CATS.indexOf(code);
-                  CompanyState.Weapon weapon = s.catWeapons.get(code);
+                  CompanyState.Weapon weapon = weaponOf(c, code);
                   return new CompanyView.IdleCat(
                       code,
                       CAT_NAMES[cat],
@@ -1882,7 +1828,7 @@ class IdleEngine {
             c.skillGuideSeen),
         // 최고 기록 (654번): 통과한 가장 높은 벽. 환생해도 남는다(best와 같은 셈).
         Math.max(s.best, Math.max(s.wall - 1, s.bossCleared)),
-        !bossOut(s),
-        bossOut(s) ? null : s.bossSeat);
+        s.fielded.contains(BOSS),
+        s.seats.get(BOSS));
   }
 }

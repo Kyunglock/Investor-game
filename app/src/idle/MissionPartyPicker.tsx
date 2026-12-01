@@ -173,7 +173,7 @@ export function MissionPartyPicker({
                 선발로
               </button>
             )}
-            {cat.code === starter ? (
+            {cat.code === starter && byCode.has('boss') ? null : cat.code === starter ? (
               <button type="button" className="idle-cat-field" onClick={() => onStarter?.(null)}>
                 사장냥 선발
               </button>

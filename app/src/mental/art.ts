@@ -330,7 +330,64 @@ export function hasStageMonster(kind: UnitKind): kind is keyof typeof STAGE_MONS
   return Object.hasOwn(STAGE_MONSTER_COL, kind)
 }
 
+/** 황동 손잡이가 달린 금고 몸통과 좌우로 엇갈려 딛는 주철 발. */
+function drawVaultGolem(c: CanvasRenderingContext2D, frame: number) {
+  const step = Math.sin((frame * 2 * Math.PI) / WALK_FRAMES)
+  const lift = Math.abs(step)
+  c.fillStyle = '#42454044'
+  c.beginPath()
+  c.ellipse(32, 56, 25, 4, 0, 0, Math.PI * 2)
+  c.fill()
+  c.lineWidth = 1.8
+  c.strokeStyle = '#302e31'
+  const plate = (x: number, y: number, w: number, h: number, color: string, radius = 3) => {
+    c.beginPath()
+    c.roundRect(x, y, w, h, radius)
+    c.fillStyle = color
+    c.fill()
+    c.stroke()
+  }
+  for (const side of [-1, 1]) {
+    const y = 46 - Math.max(0, side * step) * 3
+    const x = 24 + side * 11
+    plate(x + 2, y - 5, 11, 11, '#52616a')
+    plate(x, y + 3, 16, 7, '#667981')
+  }
+  c.save()
+  c.translate(step * 1.1, -lift * 1.8)
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? 3 : 48
+    plate(x + 2, 23 + side * step, 10, 17, '#606f72')
+    plate(x, 32 + side * step * 2, 13, 12, '#c39b50')
+  }
+  plate(11, 10, 42, 37, '#52616a', 5)
+  plate(13, 9, 38, 32, '#b9c7bd', 4)
+  plate(17, 12, 30, 25, '#677d7d')
+  plate(20, 15, 24, 6, '#293840', 2)
+  c.fillStyle = '#ffd577'
+  c.fillRect(22, 17, 6, 2.5)
+  c.fillRect(36, 17, 6, 2.5)
+  c.beginPath()
+  c.arc(32, 29, 7, 0, Math.PI * 2)
+  c.fillStyle = '#d7ac55'
+  c.fill()
+  c.stroke()
+  c.beginPath()
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3 - Math.PI / 2
+    c.moveTo(32, 29)
+    c.lineTo(32 + Math.cos(a) * 5, 29 + Math.sin(a) * 5)
+  }
+  c.stroke()
+  c.restore()
+}
+
 export function bakeEnemies(scene: Phaser.Scene, stageVariants: boolean) {
+  for (let frame = 0; frame < WALK_FRAMES; frame++) {
+    bake(scene, enemyKey('vaultGolem', frame), ENEMY_SIZE, ENEMY_SIZE, (c) =>
+      drawVaultGolem(c, frame),
+    )
+  }
   const source = scene.textures.get('art-enemies').getSourceImage() as HTMLImageElement
   const kinds = ['panic', 'dump', 'spec', 'stop', 'short', ...LOCAL_MOBS] as const
   for (const [i, kind] of kinds.entries()) {
