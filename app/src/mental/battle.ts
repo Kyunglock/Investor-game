@@ -801,7 +801,7 @@ class BattleScene extends Phaser.Scene {
   /** 공격 판의 큰손 체력 막대 (457번): 위 HUD가 아니라 보스 바로 아래에 붙어 따라다닌다. */
   private wallBossLabel?: Phaser.GameObjects.Text
   private bossBar: Phaser.GameObjects.Graphics | null = null
-  private ladder: Phaser.GameObjects.Graphics | null = null
+  private catWake?: Phaser.GameObjects.Graphics
   private speedLines: Phaser.GameObjects.Image[] = []
   private chips: Phaser.GameObjects.Particles.ParticleEmitter | null = null
   private fills: Phaser.GameObjects.Text[] = []
@@ -1736,7 +1736,7 @@ class BattleScene extends Phaser.Scene {
         .setDepth(8.7)
         .setVisible(false)
     }
-    this.ladder = this.add.graphics().setDepth(8)
+    if (this.opts.idle && !this.reducedMotion) this.catWake = this.add.graphics().setDepth(4.65)
     if (!this.reducedMotion) {
       for (let i = 0; i < 9; i++) {
         this.speedLines.push(
@@ -3307,8 +3307,7 @@ class BattleScene extends Phaser.Scene {
   private drawClimb(dt: number) {
     const spec = this.assault
     const book = this.book
-    const ladder = this.ladder
-    if (!spec || !book || !ladder) return
+    if (!spec || !book) return
     const { h } = this.view()
     const lane = this.lane()
     const step = 46
@@ -3321,8 +3320,15 @@ class BattleScene extends Phaser.Scene {
       book.fillRect(lane.left - 6, y, 4, step / 2)
       book.fillRect(lane.right + 2, y, 4, step / 2)
     }
-    // 오른쪽 가격 눈금은 뺐다 (416번).
-    ladder.clear()
+    this.catWake?.clear()
+    const wake = this.catWake
+    const rush = Math.max(this.momentum, this.wallFlight.strength)
+    if (wake && rush > 0.02) {
+      if (this.player.visible) this.drawCatWake(wake, this.player, rush, 0)
+      for (const [i, mate] of this.mates.entries()) {
+        if (mate.body.visible && mate.drop === 0) this.drawCatWake(wake, mate.body, rush, i + 1)
+      }
+    }
     // 속도선: 오를 때만, 빠를수록 짙게.
     const speed = this.climbV
     const k = Phaser.Math.Clamp(
@@ -3337,6 +3343,33 @@ class BattleScene extends Phaser.Scene {
         line.x = Phaser.Math.Between(lane.left, lane.right)
       }
       line.setAlpha(speed > 0 ? 0.12 + k * 0.6 : Math.max(0, line.alpha - dt * 3))
+    }
+  }
+
+  /** 발뒤꿈치 양옆에서 발걸음을 번갈아 따라가는 먼지와 가는 바람선. */
+  private drawCatWake(
+    g: Phaser.GameObjects.Graphics,
+    body: Phaser.GameObjects.Image,
+    rush: number,
+    seat: number,
+  ) {
+    const feetY = body.y + body.displayHeight * 0.34
+    for (const side of [-1, 1]) {
+      const travel = Phaser.Math.Wrap(this.climbed / 180 + seat * 0.37 + side * 0.25, 0, 1)
+      const alpha = body.alpha * rush * Math.sin(Math.PI * travel)
+      const x = body.x + side * body.displayWidth * (0.22 + 0.14 * travel)
+      const y = feetY + travel * rush * body.displayHeight * 0.46
+      const size = 2 + 3 * travel
+      g.fillStyle(0xab754b, alpha * 0.48).fillEllipse(x, y + 1, size * 2.2, size)
+      g.fillStyle(0xffe7bd, alpha * 0.9).fillEllipse(x - side, y, size * 1.8, size)
+      g.fillStyle(0xfdf7e9, alpha * 0.84).fillTriangle(
+        x + side * 3,
+        y + 2,
+        x + side * 5,
+        y + 3,
+        x + side * (5 + rush * 3),
+        y + 3 + rush * 18,
+      )
     }
   }
 
@@ -6277,6 +6310,7 @@ class BattleScene extends Phaser.Scene {
       !this.circuit &&
       this.walls.some((wall) => !wall.broken && (this.opts.idle || wall.arrived))
     ) {
+      this.catWake?.clear()
       this.circuitIndex++
       // 무너져 재건을 기다리는 매수벽은 되채울 것이 없다.
       const held = this.opts.idle && this.buyWall?.active ? this.buyWall : null
