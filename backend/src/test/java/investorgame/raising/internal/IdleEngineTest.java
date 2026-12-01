@@ -586,8 +586,7 @@ class IdleEngineTest {
 
   @Test
   void powerIsOneNumberThatEveryUpgradeRaisesAndTheWallDoesNotChange() {
-    // 전투력 (538·635번): 권총·강화 없음이면 100 × √(2배속 × 초당 피해와 매수 주문의 합 5.69) = 337 (688번: 매수 주문이 1.5에서 1.0이
-    // 되어 6.69·365에서).
+    // 첫 고양이는 C등급 Lv.1의 총 피해 배율(125%)로 시작한다.
     start(1);
     double base = engine.view(state).power();
     assertThat(base).isEqualTo(363);

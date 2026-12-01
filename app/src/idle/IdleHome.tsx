@@ -464,8 +464,8 @@ export function IdleHome({
               onSkills={
                 tutorialMenuLocked(company, 'skills')
                   ? undefined
-                  : () => {
-                      setWearer(wearer)
+                  : (code) => {
+                      setWearer(code)
                       navigate('skills')
                     }
               }

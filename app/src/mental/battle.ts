@@ -959,7 +959,7 @@ class BattleScene extends Phaser.Scene {
   private nextIdleRaid: number = IDLE_RAID.first
   private idleRaids = 0
   /** 사장냥이 쏜 발 수: 자동 전투에서 혼자일 때 세 발에 한 발은 벽을 노린다 (504번). */
-  private heroAims = 0
+  private leadShots = 0
   /** 액티브 스킬 (503번): 매수세례의 남은 주문 수와 시계, 불장이 끝나는 전투 초, 지금 알리는 명중의 종류. */
   private barrageLeft = 0
   private barrageClock = 0
@@ -4219,7 +4219,7 @@ class BattleScene extends Phaser.Scene {
       return Array.from({ length: count }, () => t)
     }
     const shooters = [
-      catShoulder('hero', this.player.x, this.player.y),
+      ...(this.benched() ? [] : [catShoulder('hero', this.player.x, this.player.y)]),
       ...this.mates.map((m, i) => catShoulder(mateModel(this.mateLook(i)), m.body.x, m.body.y)),
     ]
     // 공격 판 (#593, 413번의 "위로 곧게"를 뒤집음): 자동 조준. 매도 물량(허매도 빼고)을 고양이마다 나눠 맡고, 없으면 큰손, 그것도 없으면 제 머리 위로
@@ -4250,11 +4250,11 @@ class BattleScene extends Phaser.Scene {
       const targets = spreadTargets(shooters, orders, 900).map((t, i) => t ?? wallOf(i))
       // 자동 전투 (504번): 물량이 끊이지 않아도 매도벽은 맞아야 한다. 고양이가 있으면 사장냥은 벽만 쏘고 고양이들이 물량을 맡는다. 혼자면 세 발에
       // 한 발을 벽에 쏜다(물량을 막는 손이 사장냥뿐이라 더 자주 쏘면 매수벽이 못 버틴다). 전에는 물량이 있는 동안 아무도 벽을 쏘지 않아, 깊은 벽에서 벽이 한참 깎이지 않았다.
-      if (this.opts.idle && (this.mates.length > 0 || this.heroAims % 3 === 2)) {
+      if (this.opts.idle && (shooters.length > 1 || this.leadShots % 3 === 2)) {
         const wall = wallOf(0)
         if (wall && !('cell' in wall && this.held(wall as Enemy))) targets[0] = wall
       }
-      return targets
+      return this.benched() ? [null, ...targets] : targets
     }
     // 안 누르면 고양이마다 다른 적을 노린다 (409번). 화면에 보이는 적이면 거리와 상관없이 가까운 것부터 나눠 맡는다 (715번):
     // 전에는 사장냥 총에서 520px 안의 적만 노려, 화면 위쪽에 보이는 몬스터를 두고도 쏘지 않았다.
@@ -4267,7 +4267,8 @@ class BattleScene extends Phaser.Scene {
     const targets = spreadTargets(shooters, live, Number.POSITIVE_INFINITY)
     // 웨이브 판 (690번)은 제한 시간이 없다: 가까운 몬스터가 없는 손은 멀리 있는 보스를 쏜다. 아니면 손을 대지 않는 판에서 보스 웨이브가 끝나지 않는다.
     const boss = this.bossEnemy?.active && !this.bossEnemy.dying ? this.bossEnemy : null
-    return this.waveTotal && boss ? targets.map((t) => t ?? boss) : targets
+    const assigned = this.waveTotal && boss ? targets.map((t) => t ?? boss) : targets
+    return this.benched() ? [null, ...assigned] : assigned
   }
 
   /** 초당 발사 수를 기존의 80%로 낮춘다. */
@@ -4416,7 +4417,7 @@ class BattleScene extends Phaser.Scene {
   /** 한 발 쏜다. mate가 없으면 사장냥, 있으면 그 고양이가 같은 수치(무기·피해·연사·강화)로 쏜다(393번). */
   private fire(now: number, target: { x: number; y: number }, mate?: Mate) {
     const p = mate ? mate.body : this.player
-    if (!mate) this.heroAims++
+    if (this.benched() ? mate === this.mates[0] : !mate) this.leadShots++
     const model = mate ? mateModel(this.mateLook(this.mates.indexOf(mate))) : 'hero'
     // 표적이 좌우로 바뀌어도 발사 순간에는 실제 총구에서 정확히 겨눈다.
     const aim = catGunAim(model, p.x, p.y, target)

@@ -330,6 +330,10 @@ class CompanyApiTest {
   void 고양이는_다이아로_뽑아_출전시키고_가진_무기를_들린다() throws Exception {
     mvc.perform(post("/api/company").cookie(session)).andExpect(status().isCreated());
     DocumentContext opened = json(mvc.perform(get("/api/company").cookie(session)));
+    // 이 시드는 시작 고양이와 다른 고양이를 뽑아 두 마리 사이의 교체를 검증한다.
+    jdbc.sql("UPDATE raising_company SET seed = 7 WHERE id = CAST(:id AS uuid)")
+        .param("id", opened.read("$.companyId", String.class))
+        .update();
     List<Integer> levels = opened.read("$.idle.cats[?(@.code != 'boss')].level");
     assertThat(levels).as("고양이는 벽을 돌파해도 저절로 오지 않는다 (488번)").containsOnly(0).hasSize(45);
     long diamonds = opened.read("$.diamonds.amount", Long.class);

@@ -41,7 +41,7 @@ export function IdleCats({
   /** 메뉴를 오가도 선택한 고양이를 유지한다. null은 사장냥이다. */
   picked: CatCode | null
   onPick: (code: CatCode | null) => void
-  onSkills?: () => void
+  onSkills?: (code: CatCode | null) => void
   tab: LoadoutTab
   onTab: (tab: LoadoutTab) => void
 }) {
@@ -66,14 +66,8 @@ export function IdleCats({
   const seats = fieldSeats(idle?.cats ?? [], slots, bossAt)
   // 인벤토리: 가진 고양이를 등급순으로 먼저, 없는 고양이를 등급순으로 뒤에.
   const sorted = sortCats(idle?.cats ?? [])
-  const cat =
-    (idle?.cats ?? []).find(
-      (c) =>
-        c.code ===
-          (picked ??
-            (rosterIncludesStarter ? (seats.find((seat) => seat)?.code ?? 'boss') : null)) &&
-        c.level > 0,
-    ) ?? null
+  const selectedCode = picked ?? (rosterIncludesStarter ? seats.find((seat) => seat)?.code : null)
+  const cat = sorted.find((c) => c.code === selectedCode && c.level > 0) ?? null
   const occupied = fielded.length + (rosterIncludesStarter || bossResting ? 0 : 1)
   const full = occupied >= slots
   const lastFighter = occupied <= 1
@@ -257,7 +251,7 @@ export function IdleCats({
   const gunSlot = (code: CatCode | null, name: string, held: Weapon, bare: boolean) => (
     <button
       type="button"
-      className={`idle-gun-slot ${bare ? 'is-bare' : ''} ${gearOpen && picked === code ? 'is-picked' : ''} ${bare ? '' : 'is-held'} ${gunDrag.drag?.item === (code ?? 'boss') ? 'is-lifted' : ''} ${gunDrag.drag && gunDrag.drag.item !== (code ?? 'boss') ? 'is-drop-ready' : ''} ${gunOverWearer === (code ?? 'boss') ? 'is-drop-over' : ''}`}
+      className={`idle-gun-slot ${bare ? 'is-bare' : ''} ${gearOpen && (cat?.code ?? null) === code ? 'is-picked' : ''} ${bare ? '' : 'is-held'} ${gunDrag.drag?.item === (code ?? 'boss') ? 'is-lifted' : ''} ${gunDrag.drag && gunDrag.drag.item !== (code ?? 'boss') ? 'is-drop-ready' : ''} ${gunOverWearer === (code ?? 'boss') ? 'is-drop-over' : ''}`}
       data-testid="gun-slot"
       data-code={code ?? 'boss'}
       data-kind={held.kind}
@@ -501,7 +495,11 @@ export function IdleCats({
             </button>
           )}
           {onSkills ? (
-            <button type="button" className="cat-skills-link" onClick={onSkills}>
+            <button
+              type="button"
+              className="cat-skills-link"
+              onClick={() => onSkills(cat?.code ?? null)}
+            >
               {cat?.name ?? hero.name} 정보·스킬 보기
             </button>
           ) : (
