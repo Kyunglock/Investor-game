@@ -63,7 +63,10 @@ export function VaultParty({
           </strong>
         </span>
       </header>
-      <ul className="vault-party-row">
+      <ul
+        className="vault-party-row"
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, slots)}, minmax(0, 1fr))` }}
+      >
         {Array.from({ length: slots }, (_, index) => {
           const cat = byCode.get(party[index])
           return (

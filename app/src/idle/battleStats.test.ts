@@ -14,6 +14,7 @@ import {
 /** 14:03:00 (UTC): 14:00 ~ 14:10 창의 3분째. */
 const T = Date.UTC(2026, 10, 21, 14, 3, 0)
 const cats = [
+  { code: 'boss', name: '사장냥', skills: [] },
   { code: 'night', name: '밤냥', skills: [{ code: 'bolt', name: '번개 스킬' }] },
   { code: 'sky', name: '하늘냥', skills: [] },
 ]

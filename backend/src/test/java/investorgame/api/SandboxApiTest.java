@@ -194,9 +194,9 @@ class SandboxApiTest {
         json(
             mvc.perform(tool("cats", "{\"level\":10}", in)).andExpect(status().isOk()).andReturn());
     List<Integer> catLevels = cats.read("$.idle.cats[*].level");
-    assertThat(catLevels).hasSize(45).containsOnly(10);
+    assertThat(catLevels).hasSize(46).containsOnly(10);
     assertThat(cats.read("$.idle.cats[?(@.fielded == true)].code").toString())
-        .isEqualTo("[\"sky\",\"mint\",\"lilac\",\"sunset\"]");
+        .isEqualTo("[\"sky\",\"mint\",\"lilac\",\"sunset\",\"boss\"]");
     DocumentContext armed =
         json(
             mvc.perform(tool("weapon", "{\"grade\":\"S\"}", in))

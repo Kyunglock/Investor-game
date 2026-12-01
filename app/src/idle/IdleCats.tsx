@@ -16,7 +16,7 @@ import { sortCats } from './catGrade'
 import { plusLabel } from './catPlus'
 import { FieldCatPortrait } from './FieldCatPortrait'
 import { fieldSteps, recommendParty } from './party'
-import { bossSeat, fieldSeats, seatCount } from './seats'
+import { bossSeat, fieldSeats, hasStarterCat, seatCount } from './seats'
 import { skillNames } from './skills'
 import { useLoadoutDrag } from './useLoadoutDrag'
 
@@ -41,7 +41,7 @@ export function IdleCats({
   /** 메뉴를 오가도 선택한 고양이를 유지한다. null은 사장냥이다. */
   picked: CatCode | null
   onPick: (code: CatCode | null) => void
-  onSkills?: () => void
+  onSkills?: (code: CatCode | null) => void
   tab: LoadoutTab
   onTab: (tab: LoadoutTab) => void
 }) {
@@ -57,7 +57,8 @@ export function IdleCats({
   const same = (w: Weapon, held: Cat['weapon']) => w.kind === held?.kind && w.grade === held.grade
   const fielded = (idle?.cats ?? []).filter((cat) => cat.fielded)
   // 사장냥이 쉰다 (672번): 고양이들만 싸운다. 그동안 마지막 고양이는 뺄 수 없다.
-  const bossResting = idle?.bossFielded === false
+  const rosterIncludesStarter = hasStarterCat(idle)
+  const bossResting = !rosterIncludesStarter && idle?.bossFielded === false
   // 출전 칸 (599번): 고양이는 놓은 칸에 그대로 선다. 사이에 빈 칸이 있을 수 있다.
   // 사장냥도 그 가운데 한 칸을 차지한다 (704번): 전용 칸이 아니라 고양이와 같이 옮기고 교체한다. 쉬면 그 칸에 고양이가 선다.
   const slots = seatCount(idle)
@@ -65,10 +66,11 @@ export function IdleCats({
   const seats = fieldSeats(idle?.cats ?? [], slots, bossAt)
   // 인벤토리: 가진 고양이를 등급순으로 먼저, 없는 고양이를 등급순으로 뒤에.
   const sorted = sortCats(idle?.cats ?? [])
-  const cat = (idle?.cats ?? []).find((c) => c.code === picked && c.level > 0) ?? null
-  const occupied = fielded.length + (bossResting ? 0 : 1)
+  const selectedCode = picked ?? (rosterIncludesStarter ? seats.find((seat) => seat)?.code : null)
+  const cat = sorted.find((c) => c.code === selectedCode && c.level > 0) ?? null
+  const occupied = fielded.length + (rosterIncludesStarter || bossResting ? 0 : 1)
   const full = occupied >= slots
-  const lastFighter = bossResting && (idle?.cats ?? []).filter((c) => c.fielded).length <= 1
+  const lastFighter = occupied <= 1
   // 교체 (#910): 출전 칸이 다 찼을 때 쉬는 고양이를 세우려면 뺄 고양이를 출전 칸에서 고른다. 사장냥 칸도 고를 수 있고, 쉬는 사장냥도 이렇게 세운다 (704번).
   // 누구를 세우려는지 적어 둔다: 밖에서 다른 고양이를 골라 주거나 교체가 끝나 그 고양이가 출전하면 저절로 풀린다.
   const [swapFor, setSwapFor] = useState<CatCode | 'boss' | null>(null)
@@ -143,7 +145,7 @@ export function IdleCats({
     const cats = now?.cats ?? []
     const c = cats.find((c) => c.code === code)
     if ((code !== 'boss' && !c) || target === `slot:${code}`) return
-    const benched = code === 'boss' ? now?.bossFielded === false : !c?.fielded
+    const benched = c ? !c.fielded : now?.bossFielded === false
     const boss = bossSeat(now)
     const seated = fieldSeats(cats, seatCount(now), boss)
     // 그 칸에 선 쪽: 사장냥이면 'boss' (704번).
@@ -151,8 +153,8 @@ export function IdleCats({
     // 놓은 칸의 번호 (599번): 빈 칸은 이름에 번호가 있고, 찬 칸은 그 고양이(또는 사장냥)가 선 칸이다.
     const at = target.startsWith('slot:empty')
       ? Number(target.slice(10))
-      : target === 'slot:boss'
-        ? (boss ?? -1)
+      : target === 'slot:boss' && boss !== null
+        ? boss
         : seated.findIndex((seat) => seat?.code === target.slice(5))
     if (at < 0) return
     const there = occupant(at)
@@ -161,7 +163,7 @@ export function IdleCats({
     if (benched && there) await store.fieldCat(code, true, there as CatCode | 'boss')
     else await store.fieldCat(code, true, undefined, at)
     if (!useRaisingStore.getState().error) {
-      onPick(code === 'boss' ? null : code)
+      onPick(code === 'boss' && !rosterIncludesStarter ? null : code)
       haptic.light()
       sfx.tap()
     }
@@ -215,7 +217,7 @@ export function IdleCats({
     if (failed()) return
     if (theirs) await wear(from, theirs)
     if (!failed()) {
-      onPick(to === 'boss' ? null : to)
+      onPick(to === 'boss' && !rosterIncludesStarter ? null : to)
       haptic.light()
       sfx.tap()
     }
@@ -249,7 +251,7 @@ export function IdleCats({
   const gunSlot = (code: CatCode | null, name: string, held: Weapon, bare: boolean) => (
     <button
       type="button"
-      className={`idle-gun-slot ${bare ? 'is-bare' : ''} ${gearOpen && picked === code ? 'is-picked' : ''} ${bare ? '' : 'is-held'} ${gunDrag.drag?.item === (code ?? 'boss') ? 'is-lifted' : ''} ${gunDrag.drag && gunDrag.drag.item !== (code ?? 'boss') ? 'is-drop-ready' : ''} ${gunOverWearer === (code ?? 'boss') ? 'is-drop-over' : ''}`}
+      className={`idle-gun-slot ${bare ? 'is-bare' : ''} ${gearOpen && (cat?.code ?? null) === code ? 'is-picked' : ''} ${bare ? '' : 'is-held'} ${gunDrag.drag?.item === (code ?? 'boss') ? 'is-lifted' : ''} ${gunDrag.drag && gunDrag.drag.item !== (code ?? 'boss') ? 'is-drop-ready' : ''} ${gunOverWearer === (code ?? 'boss') ? 'is-drop-over' : ''}`}
       data-testid="gun-slot"
       data-code={code ?? 'boss'}
       data-kind={held.kind}
@@ -346,7 +348,7 @@ export function IdleCats({
               ) : c ? (
                 <button
                   type="button"
-                  className={`idle-cat-slot ${picked === c.code ? 'is-picked' : ''} ${drag?.item === c.code ? 'is-lifted' : ''} ${drag || swapping ? 'is-drop-ready' : ''} ${drag?.over === `slot:${c.code}` ? 'is-drop-over' : ''}`}
+                  className={`idle-cat-slot ${cat?.code === c.code ? 'is-picked' : ''} ${drag?.item === c.code ? 'is-lifted' : ''} ${drag || swapping ? 'is-drop-ready' : ''} ${drag?.over === `slot:${c.code}` ? 'is-drop-over' : ''}`}
                   data-testid="cat-slot"
                   data-loadout-target={`slot:${c.code}`}
                   data-code={c.code}
@@ -460,11 +462,7 @@ export function IdleCats({
               aria-pressed={cat.fielded}
               // 사장냥이 쉬는 동안 (672번) 마지막 고양이는 뺄 수 없다: 최소 한 마리는 싸운다.
               disabled={busy || (cat.fielded && lastFighter)}
-              title={
-                cat.fielded && lastFighter
-                  ? '사장냥이 쉬는 동안 마지막 고양이는 뺄 수 없어요'
-                  : undefined
-              }
+              title={cat.fielded && lastFighter ? '마지막 출전 고양이는 뺄 수 없어요' : undefined}
               onClick={() => {
                 sfx.tap()
                 haptic.light()
@@ -497,7 +495,11 @@ export function IdleCats({
             </button>
           )}
           {onSkills ? (
-            <button type="button" className="cat-skills-link" onClick={onSkills}>
+            <button
+              type="button"
+              className="cat-skills-link"
+              onClick={() => onSkills(cat?.code ?? null)}
+            >
               {cat?.name ?? hero.name} 정보·스킬 보기
             </button>
           ) : (
@@ -567,7 +569,7 @@ export function IdleCats({
                 ) : undefined
               }
               cats={sorted}
-              picked={picked}
+              picked={cat?.code ?? null}
               onPick={pick}
               down={busy ? undefined : down}
               consumeClick={consumeClick}

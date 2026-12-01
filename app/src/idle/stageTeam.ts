@@ -1,8 +1,8 @@
 import type { Company } from '@web/api/client'
 import { type Loadout, loadoutOf, STAGE_TEAM_MAX } from '../mental/cards'
-import { heroOf } from '../mental/hero'
+import { DEFAULT_WEAPON, heroOf } from '../mental/hero'
 import { idleLoadout } from './loadout'
-import { fieldedInOrder } from './seats'
+import { fieldedInOrder, hasStarterCat } from './seats'
 
 export type StageTeam = { starter: string | null; companions: string[] }
 
@@ -13,8 +13,11 @@ export type StageTeam = { starter: string | null; companions: string[] }
 export function stageTeamOf(company: Company): StageTeam {
   const companions = fieldedInOrder(company.idle?.cats ?? [])
     .map((cat) => cat.code)
-    .slice(0, STAGE_TEAM_MAX)
-  const starter = company.idle?.bossFielded === false ? (companions.shift() ?? null) : null
+    .slice(0, STAGE_TEAM_MAX + (hasStarterCat(company.idle) ? 1 : 0))
+  const starter =
+    hasStarterCat(company.idle) || company.idle?.bossFielded === false
+      ? (companions.shift() ?? null)
+      : null
   return { starter, companions }
 }
 
@@ -58,7 +61,13 @@ export function stageLoadout(
         company.idle?.rebirth?.upgrades.find((upgrade) => upgrade.kind === 'damage')?.bonus ?? 0,
     },
   ]
-  const base = loadoutOf(hero.weapon, upgrades)
+  const lead = company.idle?.cats.find((cat) => cat.code === starter)
+  const weapon = lead
+    ? (company.weapons?.find(
+        (w) => w.kind === lead.weapon?.kind && w.grade === lead.weapon.grade,
+      ) ?? DEFAULT_WEAPON)
+    : hero.weapon
+  const base = loadoutOf(weapon, upgrades)
   if (team.length === 0) return base
   const full = idleLoadout(company, team, upgrades)
   const cats = team.flatMap((code) => (company.idle?.cats ?? []).filter((c) => c.code === code))

@@ -378,7 +378,7 @@ class PassTest {
     CompanyView.PassReward last = rewards.passView(c).lastRewards().getFirst();
     assertThat(last.cat()).isNotNull();
     assertThat(last.catName()).isNotBlank();
-    assertThat(idle.view(c).cats().stream().mapToInt(cat -> cat.level()).sum()).isEqualTo(1);
+    assertThat(idle.view(c).cats().stream().mapToInt(cat -> cat.level()).sum()).isEqualTo(2);
     // 한 시즌을 다 받으면 다이아 4,240 (659번, 644번에는 1,060).
     rewards.claimPass(c, null, random);
     assertThat(c.diamonds).isEqualTo(4_240);

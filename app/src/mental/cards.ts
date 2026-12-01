@@ -390,6 +390,7 @@ export interface Loadout {
 
 /** 고양이 한 마리의 총 (488번): 무기와 강화·고양이 레벨을 더한 수치. */
 export interface MateGun {
+  skillDamage?: number
   kind: WeaponKind
   grade: Weapon['grade']
   damage: number
@@ -472,7 +473,11 @@ export function applyCard(loadout: Loadout, card: Card): Loadout {
         ...loadout,
         damage: loadout.damage * 1.1,
         skillDamage: loadout.skillDamage === undefined ? undefined : loadout.skillDamage * 1.1,
-        mateGuns: loadout.mateGuns.map((gun) => ({ ...gun, damage: gun.damage * 1.1 })),
+        mateGuns: loadout.mateGuns.map((gun) => ({
+          ...gun,
+          damage: gun.damage * 1.1,
+          skillDamage: gun.skillDamage === undefined ? undefined : gun.skillDamage * 1.1,
+        })),
       }
     case 'spd':
       return {

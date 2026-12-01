@@ -5,7 +5,7 @@ import { haptic } from '../fx/haptics'
 import { GunSprite } from '../mental/GunSprite'
 import type { Weapon } from '../mental/hero'
 import { CatPortrait } from './CatPortrait'
-import { bossSeat, fieldSeats, seatCount } from './seats'
+import { bossSeat, fieldSeats, hasStarterCat, seatCount } from './seats'
 import { useLoadoutDrag } from './useLoadoutDrag'
 
 export type Reward = { cat: CatCode } | { weapon: Pick<Weapon, 'kind' | 'grade'> }
@@ -33,7 +33,9 @@ export function RewardPlacement({
   const cats = company.idle?.cats ?? []
   const alreadyFielded = 'cat' in reward && cats.some((c) => c.code === reward.cat && c.fielded)
   const targets = [
-    ...('weapon' in reward ? [{ id: 'boss', code: null as CatCode | null, name: '사장냥' }] : []),
+    ...('weapon' in reward && !hasStarterCat(company.idle)
+      ? [{ id: 'boss', code: null as CatCode | null, name: '사장냥' }]
+      : []),
     // 출전 칸 그대로 (599번): 빈 칸에 놓으면 그 칸에 선다.
     // 사장냥이 선 칸 (704번)은 고양이 칸이 아니라 빼고 보인다. 칸 번호는 그대로다.
     ...fieldSeats(cats, seatCount(company.idle), bossSeat(company.idle))

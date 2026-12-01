@@ -44,7 +44,10 @@ export function weaponsOf(company: Company): Weapon[] {
 
 /** 이 무기를 든 이들 (530번): 사장냥이 먼저, 그다음 고양이. 한 명이 한 개씩 든다. */
 export function holdersOf(company: Company, w: Pick<Weapon, 'kind' | 'grade' | 'equipped'>) {
-  const holders: Holder[] = w.equipped ? [{ code: null, name: BOSS_NAME }] : []
+  const holders: Holder[] =
+    w.equipped && !company.idle?.cats.some((cat) => cat.code === 'boss')
+      ? [{ code: null, name: BOSS_NAME }]
+      : []
   for (const cat of company.idle?.cats ?? []) {
     if (cat.weapon?.kind === w.kind && cat.weapon.grade === w.grade)
       holders.push({ code: cat.code, name: cat.name })

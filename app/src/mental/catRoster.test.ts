@@ -9,9 +9,10 @@ import { MATE_LOOKS } from './mates'
 /** Contract IDs, inventory selection, and combat lookup must agree for every cat. */
 describe('46종 고양이', () => {
   it('사장냥 한 종과 동료 45종의 코드·전투 모습이 일치한다', () => {
-    expect(MATE_LOOKS).toHaveLength(45)
+    expect(MATE_LOOKS).toHaveLength(46)
     expect(NEW_CATS).toHaveLength(39)
-    expect(Object.keys(CAT_LOOKS)).toHaveLength(45)
+    expect(Object.keys(CAT_LOOKS)).toHaveLength(46)
+    expect(MATE_LOOKS[CAT_LOOKS.boss].poses).toBe('heroPoses')
     expect(CAT_LOOKS.sky).toBe(0)
     expect(CAT_LOOKS.snow).toBe(5)
     for (const cat of NEW_CATS) {
