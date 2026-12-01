@@ -3543,6 +3543,7 @@ class BattleScene extends Phaser.Scene {
       this.opts.onBanner(`${head} · ${BOSS.name} 등장!!`, '#ff4f6d')
       this.startBoss()
     } else {
+      if (this.waveAt % 3 === 0) this.spawn('vaultGolem')
       const formation = (this.waveAt - 1) % this.stageRoster.length
       const mob = this.stageRoster[formation]
       if (formation === 0) this.wavePanic(mob)
@@ -3625,6 +3626,7 @@ class BattleScene extends Phaser.Scene {
 
   /** 투기 세력: 크고 느린 투기 몬스터 몇과 그 앞의 손절매 한 줄. */
   private raidSpec() {
+    this.spawn('vaultGolem')
     this.spawnFormation('spec', Math.min(8, Math.round(3 * this.crowd())), -92)
     this.spawnFormation('stop', Math.min(12, Math.round(5 * this.crowd())), -24)
   }
