@@ -1,7 +1,4 @@
-// Real Phaser contacts on the idle sell wall. The screen breaks the wall first and the server
-// follows (decisions.md 532): time alone never creates damage, only pierced bullets reach the walls
-// behind, a wall breaks at the hit whatever the heartbeat's delay, what is left of the breaking hit
-// is on the next wall, and a server that credits less never brings a wall back.
+// Real Phaser bullet contacts must stop at the first sell wall, including the shot that breaks it.
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
@@ -51,7 +48,7 @@ function mockServer(wall, credit = 1) {
         const depth = hit.depth ?? hit.wall - front
         if (depth === 0) {
           if (Math.abs(hit.wall - front) <= 20) direct += hit.damage * credit
-        } else if (hit.kind === 'bullet' && (depth === 1 || depth === 2)) {
+        } else if (hit.kind === 'auroraNight' && (depth === 1 || depth === 2)) {
           const at = hit.wall - front - 1
           if (at < 0 || at >= s.queued.length) continue
           const before = s.queued[at]
@@ -349,36 +346,14 @@ try {
   await page.waitForFunction(() =>
     window.idleTest.hits.some((h) => h.wall === 16 && h.kind === 'bullet'),
   )
-  // Bullet pierce (decisions.md 520): the bullet that hit the front wall goes on through the two
-  // walls behind it, at 50% and 25%.
-  await page.waitForFunction(() =>
-    window.idleTest.hits.some((h) => h.wall === 17 && h.kind === 'bullet'),
-  )
-  await page.waitForFunction(() =>
-    window.idleTest.hits.some((h) => h.wall === 18 && h.kind === 'bullet'),
-  )
   await page.evaluate(() => window.idleTest.fire(100, 5))
   await page.waitForFunction(() =>
     window.idleTest.hits.some((h) => h.wall === 16 && h.kind === 'meteor'),
   )
   await page.waitForTimeout(1500)
   const hits = await hitLog()
-  // Skills and explosions stop at the front wall: only bullets reach the walls behind.
-  assert(hits.every((hit) => hit.wall === 16 || hit.kind === 'bullet'))
-  assert(hits.every((hit) => hit.wall >= 16 && hit.wall <= 18))
-  // The depth sent to the server is the number of walls the bullet had gone through (532).
-  assert(hits.every((hit) => hit.depth === hit.wall - 16))
-  // A bullet is twice the weapon's damage (decisions.md 495), or twice that again on a pistol
-  // critical (487); each wall it goes through halves it.
-  const share = { 16: 1, 17: 0.5, 18: 0.25 }
-  assert(
-    hits
-      .filter((hit) => hit.kind === 'bullet')
-      .every((hit) => hit.damage === share[hit.wall] || hit.damage === 2 * share[hit.wall]),
-  )
-  // One bullet reports each wall once: as many pierced hits as front hits (give or take one in flight).
-  const bullets = (wall) => hits.filter((hit) => hit.kind === 'bullet' && hit.wall === wall).length
-  assert(bullets(17) <= bullets(16) && bullets(18) <= bullets(17), 'pierce without a front hit')
+  assert(hits.every((hit) => hit.wall === 16 && hit.depth === 0))
+  assert(hits.filter((hit) => hit.kind === 'bullet').every((hit) => [1, 2].includes(hit.damage)))
   assert(
     hits.filter((hit) => hit.kind === 'meteor').every((hit) => hit.damage > 0 && hit.damage <= 4.8),
   )
@@ -427,7 +402,7 @@ try {
   await page.evaluate(() => window.idleTest.stop())
 
   // The break: wall 21 has 3 left and no answer ever comes. The first bullet (20, or 40 on a
-  // critical) breaks it on the spot and what is left of it is on wall 22.
+  // critical) breaks it on the spot without passing damage on to wall 22.
   await page.evaluate(
     ([hp21, hp22, hp23]) => {
       window.startIdleTest(
@@ -472,13 +447,11 @@ try {
   assert.equal(bottomed.length, 0, 'the broken wall stood at the bottom')
   const gone = broke.frames.find((f) => f.t >= broke.at && f.wall !== 21)
   assert(gone && gone.t - broke.at < 250, `wall 21 fell ${gone && gone.t - broke.at} ms late`)
-  // Leftover (532): everything that hit wall 21 beyond its 3, plus the pierced hits on wall 22.
-  const sum = (list) => list.reduce((total, hit) => total + hit.damage, 0)
-  const direct = sum(broke.hits.filter((hit) => hit.depth === 0))
-  const pierced = sum(broke.hits.filter((hit) => hit.wall === 22 && hit.depth === 1))
-  assert(direct > 3 && pierced > 0)
-  const next = maxHp(22) - pierced - (direct - 3)
-  assert(Math.abs(broke.hp - next) < 1e-6, `wall 22 has ${broke.hp}, expected ${next}`)
+  assert(broke.hits.every((hit) => hit.depth === 0))
+  const damageTo = (wall) =>
+    broke.hits.filter((hit) => hit.wall === wall).reduce((total, hit) => total + hit.damage, 0)
+  assert.equal(damageTo(21), 3)
+  assert.equal(broke.hp, maxHp(22) - damageTo(22))
 
   // The debt: the server handled that beat but credited almost nothing, wall 21 still has 300
   // there. The screen does not bring wall 21 back, and wall 22 does not get its health back.
@@ -586,7 +559,7 @@ try {
   const half = await realRun(browser, { delay: 300, until: 3, credit: 0.5 })
   assert(half.stall < 100, `a wall stood bottomed out for ${half.stall} ms on debt`)
   console.log(
-    `PASS: no timer contacts, real bullet/pierce contacts, no health bounce, break at the hit with leftover, debt, independent boss, pause; longest stall by answer delay ${stalls.join(', ')}`,
+    `PASS: no timer contacts, real front-wall bullet contacts, no health bounce, break without bullet overflow, debt, independent boss, pause; longest stall by answer delay ${stalls.join(', ')}`,
   )
 } finally {
   await browser.close()

@@ -36,8 +36,8 @@ class IdleEngineTest {
     CompanyState saved =
         json.readValue(
             """
-        {"capital":12345,"diamonds":80,"idle":{"wall":25,"bread":120,"bakingMillis":1234,"bundleMillis":1800000}}
-        """,
+            {"capital":12345,"diamonds":80,"idle":{"wall":25,"bread":120,"bakingMillis":1234,"bundleMillis":1800000}}
+            """,
             CompanyState.class);
     assertThat(engine.view(saved).wall()).isEqualTo(25);
     assertThat(saved.capital).isEqualTo(12345);
@@ -256,11 +256,10 @@ class IdleEngineTest {
     assertThat(state.idle.damage).isEqualTo(2);
     tick(1000, new IdleHit(2, "bullet", 1), new IdleHit(50, "meteor", 10));
     assertThat(state.idle.damage).isEqualTo(2);
-    // A bullet reported on the next wall is a pierce (520): half a bullet, queued on that wall.
-    assertThat(state.idle.nextDamage).isEqualTo(1);
+    assertThat(state.idle.nextDamage).isZero();
   }
 
-  /** 극광의 밤은 뒤 매도벽도 친다 (673번): 총알의 관통과 같은 비율(절반·4분의 1)까지. 다른 스킬은 맨 앞 벽에서 멈춘다. */
+  /** 극광의 밤은 뒤 매도벽도 친다 (673번): 절반·4분의 1 비율까지. 다른 스킬은 맨 앞 벽에서 멈춘다. */
   @Test
   void auroraNightAlsoHitsTheQueuedWalls() {
     start(1);
@@ -374,26 +373,18 @@ class IdleEngineTest {
   }
 
   @Test
-  void bulletsPierceIntoTheTwoWallsBehindAtHalfAndQuarterDamageAndPersist() {
-    // 총알 관통 (decisions.md 520번): 맨 앞 벽 100% → 다음 벽 50% → 그다음 벽 25%.
+  void bulletsStopAtTheFrontWallWithOrWithoutExplicitDepth() {
     start(1);
     tick(
         1000,
         new IdleHit(1, "bullet", 1),
         new IdleHit(2, "bullet", 1),
-        new IdleHit(3, "bullet", 1));
+        new IdleHit(3, "bullet", 1),
+        new IdleHit(2, "bullet", 1, 4.0, 1),
+        new IdleHit(3, "bullet", 1, 4.0, 2));
     assertThat(state.idle.damage).isEqualTo(2);
-    assertThat(state.idle.nextDamage).isEqualTo(1);
-    assertThat(state.idle.afterNextDamage).isEqualTo(0.5);
-    // A wall past the third is out of reach.
-    tick(1000, new IdleHit(4, "bullet", 1));
-    assertThat(state.idle.damage).isEqualTo(2);
-    // The queued damage stays until the wall comes to the front, and survives a save.
-    tick(1000);
-    assertThat(state.idle.nextDamage).isEqualTo(1);
-    JsonMapper json = JsonMapper.builder().build();
-    CompanyState saved = json.readValue(json.writeValueAsString(state), CompanyState.class);
-    assertThat(engine.view(saved)).isEqualTo(engine.view(state));
+    assertThat(state.idle.nextDamage).isZero();
+    assertThat(state.idle.afterNextDamage).isZero();
   }
 
   @Test
@@ -419,35 +410,6 @@ class IdleEngineTest {
     // 열 번째 벽은 이제 보통 벽이다 (550번).
     assertThat(IdleEngine.pierceBlocked(10, 1)).isFalse();
     assertThat(IdleEngine.pierceBlocked(11, 2)).isFalse();
-  }
-
-  @Test
-  void piercedDamageIsCappedAtTheWallsShareOfOneBullet() {
-    start(1);
-    // A forged pierce report as strong as a full bullet: only 50% and 25% of the best bullet count.
-    tick(1000, new IdleHit(2, "bullet", 1, 1000.0), new IdleHit(3, "bullet", 1, 1000.0));
-    double best = 2 * 2; // One pistol bullet (2) at the default critical multiplier (x2).
-    assertThat(state.idle.damage).isZero();
-    assertThat(state.idle.nextDamage).isEqualTo(best * IdleEngine.PIERCE[1]);
-    assertThat(state.idle.afterNextDamage).isEqualTo(best * IdleEngine.PIERCE[2]);
-    assertThat(IdleEngine.PIERCE).containsExactly(1, 0.5, 0.25);
-  }
-
-  @Test
-  void oneBulletThroughThreeWallsSpendsOneHitOfTheBudget() {
-    start(1);
-    tick(
-        1000,
-        new IdleHit(1, "bullet", 1000),
-        new IdleHit(2, "bullet", 1000),
-        new IdleHit(3, "bullet", 1000));
-    // The same number of bullets is accepted on each wall: the fire rate's budget, not three times.
-    double bullets = state.idle.damage / 2;
-    assertThat(bullets)
-        .isCloseTo(SPEED / 2 * 1000.0 / 260, org.assertj.core.data.Offset.offset(1e-9));
-    assertThat(state.idle.nextDamage).isCloseTo(bullets, org.assertj.core.data.Offset.offset(1e-9));
-    assertThat(state.idle.afterNextDamage)
-        .isCloseTo(bullets / 2, org.assertj.core.data.Offset.offset(1e-9));
   }
 
   @Test
@@ -482,29 +444,6 @@ class IdleEngineTest {
   }
 
   @Test
-  void aWallBehindNeverBreaksBeforeTheOneInFront() {
-    start(1);
-    state.battleLevels.put("damage", 10000);
-    for (int i = 0; i < 30; i++) {
-      tick(1000, new IdleHit(2, "bullet", 1000), new IdleHit(3, "bullet", 1000));
-    }
-    assertThat(state.idle.wall).isEqualTo(1);
-    assertThat(state.idle.nextDamage).isEqualTo(IdleEngine.maxHp(2) - 1);
-    assertThat(state.idle.afterNextDamage).isEqualTo(IdleEngine.maxHp(3) - 1);
-    assertThat(engine.view(state).upcoming()).allMatch(wall -> wall.hp() == 1);
-    // Breaking the front wall brings the next one forward with its last point of health: it needs
-    // a hit of its own, and so does the one after it.
-    tick(1000, new IdleHit(1, "bullet", 1, IdleEngine.maxHp(1)));
-    assertThat(state.idle.wall).isEqualTo(2);
-    assertThat(engine.view(state).hp()).isEqualTo(1);
-    tick(1000);
-    assertThat(state.idle.wall).isEqualTo(2);
-    tick(1000, new IdleHit(2, "bullet", 1, 1.0));
-    assertThat(state.idle.wall).isEqualTo(3);
-    assertThat(engine.view(state).hp()).isEqualTo(1);
-  }
-
-  @Test
   void savesWithAQueuedWallAlreadyAtZeroKeepItsLastPoint() {
     start(1);
     state.idle.nextDamage = IdleEngine.maxHp(2);
@@ -515,45 +454,31 @@ class IdleEngineTest {
   }
 
   @Test
-  void whatIsLeftOfTheBreakingDamageGoesOnToTheNextWall() {
-    // 화면이 먼저 벽을 부순다 (532번): 넘친 피해와 그 뒤의 명중은 다음 벽의 것이다.
+  void lethalBulletStopsButLaterDirectShotsCanHitTheNewFront() {
     state.battleLevels.put("damage", 10000);
     start(1);
-    tick(1000, new IdleHit(1, "bullet", 1, IdleEngine.maxHp(1) + 5));
-    assertThat(state.idle.wall).isEqualTo(2);
-    assertThat(state.idle.damage).isEqualTo(5);
-    // The screen was already two walls on when it sent these: direct hits are damage to the front
-    // wall here, whichever wall the screen names.
+    state.idle.damage = IdleEngine.maxHp(1) - 1;
     tick(
-        1000,
-        new IdleHit(3, "bullet", 1, IdleEngine.maxHp(2), 0),
-        new IdleHit(4, "bullet", 1, 3.0, 1));
-    assertThat(state.idle.wall).isEqualTo(3);
-    assertThat(state.idle.damage).isCloseTo(5, offset(1e-9));
-    assertThat(state.idle.nextDamage).isEqualTo(3);
-    // One huge hit runs through several walls, and no circuit breaker stops it at 6 (533).
-    tick(1000, new IdleHit(3, "bullet", 1000));
-    assertThat(state.idle.wall).isGreaterThan(6);
-    assertThat(state.idle.circuitSeconds).isZero();
+        2000,
+        new IdleHit(1, "bullet", 1, 50.0, 0),
+        new IdleHit(1, "bullet", 1, 50.0, 0),
+        new IdleHit(2, "bullet", 1, 3.0, 0));
+    assertThat(state.idle.wall).isEqualTo(2);
+    assertThat(state.idle.damage).isCloseTo(3, offset(1e-9));
+    assertThat(state.idle.nextDamage).isZero();
   }
 
   @Test
-  void piercedHitsKeepToTheWallTheyNameEvenFarBehind() {
+  void auroraHitsKeepToTheQueuedWallTheyName() {
     start(1);
-    state.battleLevels.put("damage", 10000);
-    tick(
-        1000,
-        new IdleHit(4, "bullet", 1, 2.0, 2),
-        new IdleHit(6, "bullet", 1, 4.0, 1),
-        new IdleHit(8, "bullet", 1, 4.0, 1),
-        new IdleHit(1, "bullet", 1, 4.0, 1));
-    assertThat(state.idle.wall).isEqualTo(1);
-    assertThat(state.idle.damage).isZero();
-    assertThat(state.idle.farDamage).containsExactly(2, 0, 4, 0);
-    // They come forward as the walls in front break.
-    tick(1000, new IdleHit(1, "bullet", 1, IdleEngine.maxHp(1), 0));
-    assertThat(state.idle.afterNextDamage).isEqualTo(2);
-    assertThat(state.idle.farDamage).containsExactly(0, 4, 0, 0);
+    state.idle.cats.putAll(java.util.Map.of("aurora", 1, "night", 1));
+    state.idle.fielded.addAll(List.of("aurora", "night"));
+    tick(3000, new IdleHit(4, "auroraNight", 1, 0.01, 2));
+    double credited = state.idle.farDamage[0];
+    assertThat(credited).isPositive();
+    state.idle.damage = IdleEngine.maxHp(1) - 1;
+    tick(1000, new IdleHit(1, "bullet", 1, 1.0));
+    assertThat(state.idle.afterNextDamage).isEqualTo(credited);
   }
 
   @Test
@@ -799,24 +724,25 @@ class IdleEngineTest {
     assertThat(state.idle.circuitSeconds).isEqualTo(IdleEngine.CIRCUIT_SECONDS);
     assertThat(engine.view(state).bossChallenge()).isTrue();
     double waiting = state.idle.damage;
-    assertThat(waiting).isCloseTo(IdleEngine.maxHp(50) + 5, offset(1e-9));
+    assertThat(waiting).isZero();
     // No hit counts during the halt: two real seconds are three of its four game seconds.
     tick(2000, new IdleHit(50, "bullet", 1, 100.0, 0));
     assertThat(state.idle.circuitSeconds).isEqualTo(1);
     assertThat(state.idle.damage).isEqualTo(waiting);
     assertThat(state.idle.wall).isEqualTo(50);
-    // Trading resumes: what waited on the boss breaks it, and wall 51 does not halt.
+    // Trading resumes with the boss at full health until another bullet lands.
     tick(1000);
     assertThat(state.idle.circuitSeconds).isZero();
+    assertThat(state.idle.wall).isEqualTo(50);
+    tick(1000, new IdleHit(50, "bullet", 1, IdleEngine.maxHp(50), 0));
     assertThat(state.idle.wall).isEqualTo(51);
-    assertThat(state.idle.damage).isCloseTo(5, offset(1e-9));
 
-    // 이미 깬 보스는 다시 지날 때 멈추지 않는다 (663번): 환생한 뒤 49번 벽에서 한 방에 보스까지 뚫는다.
+    // 이미 깬 보스는 다시 지날 때 멈추지 않는다 (663번).
     assertThat(state.idle.bossCleared).isEqualTo(50);
     start(49);
     tick(1000, new IdleHit(49, "bullet", 1, IdleEngine.maxHp(49) + IdleEngine.maxHp(50) + 5, 0));
     assertThat(state.idle.circuitSeconds).isZero();
-    assertThat(state.idle.wall).isEqualTo(51);
+    assertThat(state.idle.wall).isEqualTo(50);
     // 아직 깨지 않은 다음 보스(100)는 그대로 서킷브레이커로 시작한다.
     start(99);
     tick(1000, new IdleHit(99, "bullet", 1, IdleEngine.maxHp(99) + 5, 0));

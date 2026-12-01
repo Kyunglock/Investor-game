@@ -30,7 +30,7 @@ export interface BattleStats {
   damage: Record<string, number>
   /** 매도벽이 아닌 것을 맞힌 피해 (647번): 열쇠는 damage와 같다. 넘친 피해(남은 체력보다 큰 몫)는 빼고 센다. */
   orders: Record<string, number>
-  /** 총알 명중 수와 그 가운데 치명타 수. 관통으로 뒤 벽을 맞힌 것도 한 번씩 센다. */
+  /** 총알 명중 수와 그 가운데 치명타 수. */
   shots: number
   crits: number
   /** 가장 큰 한 방(전투의 피해). */

@@ -143,10 +143,7 @@ class IdleEngine {
 
   private static final double BOSS_HP = 3;
 
-  /**
-   * Bullet pierce (520): every bullet goes through the front wall into the two behind it, weaker at
-   * each wall. The app's IDLE_PIERCE holds the same shares.
-   */
+  /** 극광의 밤이 앞 벽과 뒤 두 벽에 주는 피해 비율. */
   static final double[] PIERCE = {1, 0.5, 0.25};
 
   /**
@@ -1129,6 +1126,7 @@ class IdleEngine {
     for (int i = 0; i < FAR && s.farDamage != null && i < s.farDamage.length; i++) {
       queued[2 + i] = s.farDamage[i];
     }
+    Map<Long, Double> bulletContacts = new LinkedHashMap<>();
     for (int kind = 0; kind <= SKILLS && active > 0; kind++) {
       if (kind > 0 && casters[kind - 1] == 0) continue;
       // A skill is cast by each fielded cat that has it, at that cat's level (515): the hit budget
@@ -1167,14 +1165,9 @@ class IdleEngine {
           if (depth == 0 ? Math.abs(offset) > AHEAD : offset < 1 || offset > queued.length)
             continue;
         }
-        // Only a bullet's pierce reaches the queued walls (520): explosions and skills stop at the
-        // front wall.
-        // 극광의 밤 (673번) is the one skill that does: its ribbon sweeps the whole lane, so it hits the
-        // queued walls at the same halving shares as a pierced bullet.
-        if (depth > 0 && kind != 0 && !"auroraNight".equals(code)) continue;
-        // A 대량 매도벽 (the boss, every 50th wall) cannot be pierced: not when it is the screen's front
-        // wall,
-        // and a pierced bullet neither hits it nor goes past it. Matches the app's idlePierceReach.
+        // 극광의 밤만 뒤쪽 벽을 맞힌다. 이전 버전 총알의 관통 보고도 버린다.
+        if (depth > 0 && !"auroraNight".equals(code)) continue;
+        if (kind == 0 && offset < 0) continue;
         if (depth > 0 && pierceBlocked(hit.wall(), depth)) continue;
         double reported =
             hit.damage() == null ? damage * PIERCE[depth] * hit.count() : hit.damage();
@@ -1182,7 +1175,8 @@ class IdleEngine {
         int count = Math.min(hit.count(), 1000 - counts[depth]);
         counts[depth] += count;
         double amount = Math.min(reported / hit.count(), maxDamage * PIERCE[depth]) * count;
-        if (depth == 0) direct += amount;
+        if (kind == 0) bulletContacts.merge(hit.wall(), amount, Double::sum);
+        else if (depth == 0) direct += amount;
         else pierced[depth][(int) offset - 1] += amount;
       }
       int most = Math.max(counts[0], Math.max(counts[1], counts[2]));
@@ -1190,6 +1184,17 @@ class IdleEngine {
       s.hitCredits[kind] -= accepted;
       if (counts[0] > 0) {
         double amount = direct * Math.min(counts[0], accepted) / counts[0];
+        if (kind == 0) {
+          // 화면이 서버 응답 전에 다음 벽을 맞힐 수 있으므로 벽 번호별로 실제 남은 체력까지만 받는다.
+          for (var contact : bulletContacts.entrySet()) {
+            long wall = contact.getKey();
+            long offset = wall - front;
+            double prior =
+                offset == 0 ? s.damage : offset <= queued.length ? queued[(int) offset - 1] : 0;
+            double credited = contact.getValue() * accepted / counts[0];
+            amount += Math.min(credited, Math.max(0, maxHp(wall) - prior));
+          }
+        }
         s.damage += amount;
         dealt += amount;
       }
