@@ -93,6 +93,11 @@ export function CatRosterGrid({
               {c.level > 0 && <i>{plusLabel(c.level)}</i>}
               {readable && <b className="roster-cat-name">{c.name}</b>}
             </button>
+            {c.fielded && (
+              <span className="idle-cat-fielded-label" aria-hidden="true">
+                출전 중
+              </span>
+            )}
           </li>
         ) : (
           // biome-ignore lint/suspicious/noArrayIndexKey: 빈 칸은 자리 번호가 곧 열쇠다.
