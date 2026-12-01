@@ -224,7 +224,7 @@ import {
   waveCurve,
   waveKind,
   waveProgress,
-  waveStreamCount,
+  waveStream,
   waveStreamKind,
   waveStreamReward,
   waveXp,
@@ -3525,8 +3525,9 @@ class BattleScene extends Phaser.Scene {
     this.waveRest = STAGE_WAVE.rest
     const last = this.waveAt >= this.waveTotal
     const head = last ? '마지막 웨이브' : `웨이브 ${this.waveAt}/${this.waveTotal}`
-    this.waveStream = waveStreamCount(this.waveAt, this.waveTotal, this.crowd())
-    this.waveStreamEvery = STAGE_WAVE.pour / this.waveStream
+    const stream = waveStream(this.spec.stage, this.waveAt, this.waveTotal, this.crowd())
+    this.waveStream = stream.count
+    this.waveStreamEvery = stream.interval
     this.waveStreamClock = 0
     if (last && this.defenseBoss) {
       this.bossCalled = true

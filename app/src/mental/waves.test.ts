@@ -14,7 +14,7 @@ import {
   waveCurve,
   waveKind,
   waveProgress,
-  waveStreamCount,
+  waveStream,
   waveStreamKind,
   waveStreamReward,
   waveXp,
@@ -64,15 +64,28 @@ it('웨이브 판 (690번): 난이도 곡선은 첫 웨이브에서 시작해 �
 })
 
 it('웨이브 판 (690번): 줄기의 몬스터는 뒤 웨이브일수록, 적 수 배율이 클수록 많다', () => {
-  // 시간 판의 생성 간격(700ms → 200ms)으로 pour초 동안 나오던 만큼.
-  expect(waveStreamCount(1, 10, 1)).toBe(Math.round((STAGE_WAVE.pour * 1000) / 700))
-  expect(waveStreamCount(10, 10, 1)).toBe(Math.round((STAGE_WAVE.pour * 1000) / 200))
-  expect(waveStreamCount(10, 10, 2)).toBe(2 * waveStreamCount(10, 10, 1))
-  const counts = Array.from({ length: 10 }, (_, i) => waveStreamCount(i + 1, 10, 2))
+  const count = (at: number, scale: number) => waveStream(3, at, 10, scale).count
+  expect(count(1, 1)).toBe(Math.round((STAGE_WAVE.pour * 1000) / 700))
+  expect(count(10, 1)).toBe(Math.round((STAGE_WAVE.pour * 1000) / 200))
+  expect(count(10, 2)).toBe(2 * count(10, 1))
+  const counts = Array.from({ length: 10 }, (_, i) => count(i + 1, 2))
   for (let i = 1; i < counts.length; i++) {
     expect(counts[i]).toBeGreaterThanOrEqual(counts[i - 1])
   }
-  expect(waveStreamCount(1, 10, 0)).toBeGreaterThanOrEqual(1)
+  expect(count(1, 0)).toBeGreaterThanOrEqual(1)
+})
+
+it('첫 두 스테이지의 줄기는 같은 밀도로 짧게 나오고 다음 챕터에서는 다시 줄어들지 않는다', () => {
+  for (const [stage, seconds] of [
+    [1, 6],
+    [2, 8],
+    [3, 10],
+    [11, 10],
+  ]) {
+    const stream = waveStream(stage, 10, 10, 2)
+    expect(stream.interval).toBeCloseTo(0.1)
+    expect(stream.count * stream.interval).toBeCloseTo(seconds)
+  }
 })
 
 it('웨이브 판의 경험치 (694번): 웨이브 하나를 다 물리치면 한 번에서 한 번 반 레벨이 오른다', () => {

@@ -16,7 +16,7 @@ export const STAGE_WAVE = {
   first: 1,
   /** 웨이브를 다 물리친 뒤 다음 웨이브까지 쉬는 시간(초). */
   rest: 1.5,
-  /** 줄기가 쏟아지는 시간(초): 시간 판(363번)이 이만큼 동안 내던 몬스터가 한 웨이브의 줄기다. */
+  /** 기본 줄기 시간(초). 첫 두 스테이지에서는 첫 클리어까지 더 빨리 닿게 줄인다. */
   pour: 10,
   /** 웨이브 하나를 다 물리치면 오르는 레벨 수 (694번): 한 번에서 한 번 반 사이. */
   levels: 1.25,
@@ -62,12 +62,14 @@ export function waveCurve(at: number, total: number): number {
 }
 
 /**
- * 한 웨이브의 줄기에 나오는 몬스터 수: 시간 판의 생성 간격(700ms에서 200ms까지 줄어든다)으로 STAGE_WAVE.pour초 동안 나오던 만큼. countScale은 그
- * 웨이브에 걸린 적 수 배율이다.
+ * 첫 스테이지부터 줄기를 6초, 8초, 10초로 늘린다. 한꺼번에 몰리는 떼 뒤에 이어질 몬스터 수와
+ * 생성 간격은 같은 시간으로 계산해, 짧은 줄기에 몬스터를 몰아넣지 않는다.
  */
-export function waveStreamCount(at: number, total: number, countScale: number): number {
-  const every = Math.max(200, 700 - waveCurve(at, total) * 2.6) / Math.max(0.1, countScale)
-  return Math.max(1, Math.round((STAGE_WAVE.pour * 1000) / every))
+export function waveStream(stage: number, at: number, total: number, countScale: number) {
+  const seconds = stage === 1 ? 6 : stage === 2 ? 8 : STAGE_WAVE.pour
+  const everyMs = Math.max(200, 700 - waveCurve(at, total) * 2.6) / Math.max(0.1, countScale)
+  const count = Math.max(1, Math.round((seconds * 1000) / everyMs))
+  return { count, interval: seconds / count }
 }
 
 /** 패닉셀 러시: 정해진 파도와 따로, 판 중간중간 갑자기 패닉셀이 몰려온다. 다음 러시까지 22~34초. */
