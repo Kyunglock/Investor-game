@@ -445,6 +445,8 @@ type Enemy = Phaser.Physics.Arcade.Image & {
   kbx: number
   kby: number
   born: number
+  approachX: number
+  drift: number
   bossShot?: BossShot
   wallBoss: ReturnType<typeof wallBoss>
   stageVariant: boolean
@@ -2731,10 +2733,14 @@ class BattleScene extends Phaser.Scene {
         kind === 'panic'
           ? Math.min(4, swarmSize(spec, Math.random()))
           : swarmSize(spec, Math.random())
+      // Fit the whole group before placing it, so edge spawns keep their spacing.
+      const span = Math.min((n - 1) * (kind === 'panic' ? 34 : 22), lane.width - 32)
+      const left = Phaser.Math.Clamp(x - span / 2, lane.left + 16, lane.right - 16 - span)
+      const reverse = Math.random() < 0.5
       for (let i = 0; i < n; i++) {
         const e = this.spawn(kind, [
-          Phaser.Math.Clamp(x + (i - (n - 1) / 2) * 22, lane.left + 8, lane.right - 8),
-          y + (i % 2) * 18,
+          left + (span * i) / Math.max(1, n - 1),
+          y + (kind === 'panic' ? (reverse ? n - i - 1 : i) * 9 : (i % 2) * 18),
         ])
         if (e) out.push(e)
       }
@@ -3371,7 +3377,7 @@ class BattleScene extends Phaser.Scene {
     e.chilled = false
     e.tintKind = 0
     const v = UNITS[kind]
-    const k = unitK(kind)
+    const k = unitK(kind) * (isOrder(kind) ? 1 : 1.24)
     e.baseK = k
     e.walkOffset = Phaser.Math.Between(0, WALK_FRAMES - 1)
     e.stageVariant = this.waveTotal > 0 && !force && hasStageMonster(kind) && e.walkOffset % 2 === 1
@@ -3404,6 +3410,8 @@ class BattleScene extends Phaser.Scene {
     e.kbx = 0
     e.kby = 0
     e.born = this.elapsed
+    e.approachX = x
+    e.drift = Phaser.Math.FloatBetween(-1, 1)
     if (this.buyWall && kind !== 'cell' && kind !== 'whale') this.buyWall.sells++
     if (this.assault && (kind === 'panic' || kind === 'dump')) {
       if (this.marketStats[kind] === 0 && !this.opts.idle)
@@ -3550,34 +3558,40 @@ class BattleScene extends Phaser.Scene {
     this.pushHud(true)
   }
 
-  private waveDump(kind: EnemyKind = 'dump') {
-    const { w } = this.view()
-    const grow = 1 + Math.min(1.5, this.curve() / 120)
-    // 세 줄로 쏟아진다: 처음 15, 뒤로 갈수록 36까지. 전에는 6~15로 '쏟아진다'는 말이 무색했다.
-    const n = Math.min(60, Math.round(15 * grow * this.crowd() * (this.assault ? 0.6 : 1)))
-    const cols = Math.ceil(n / 3)
-    for (let i = 0; i < n; i++) {
+  /** Rows follow a chevron, a diagonal or two offset flanks. Fit the spacing to the play area. */
+  private spawnFormation(kind: EnemyKind, count: number, frontY = -30) {
+    const { left, width } = this.lane()
+    const columns = Math.min(count, Math.max(2, Math.floor(width / 46)))
+    const pattern = Phaser.Math.Between(0, 2)
+    const mirror = Math.random() < 0.5
+    for (let i = 0; i < count; i++) {
+      const row = Math.floor(i / columns)
+      const inRow = Math.min(columns, count - row * columns)
+      const column = i % columns
+      const lane = (column + (row % 2 === 0 ? 0.4 : 0.6)) / inRow
+      const depth =
+        pattern === 0 ? Math.abs(lane - 0.5) * 85 : pattern === 1 ? lane * 64 : (column % 2) * 32
       this.spawn(kind, [
-        w * 0.16 + (Math.floor(i / 3) + 0.5) * ((w * 0.68) / cols),
-        -30 - (i % 3) * 44,
+        left + 20 + (mirror ? 1 - lane : lane) * (width - 40),
+        frontY - row * 43 - depth,
       ])
     }
   }
 
+  private waveDump(kind: EnemyKind = 'dump') {
+    const grow = 1 + Math.min(1.5, this.curve() / 120)
+    // 세 줄로 쏟아진다: 처음 15, 뒤로 갈수록 36까지. 전에는 6~15로 '쏟아진다'는 말이 무색했다.
+    const n = Math.min(60, Math.round(15 * grow * this.crowd() * (this.assault ? 0.6 : 1)))
+    this.spawnFormation(kind, n)
+  }
+
   private waveShort(banner = true, kind: EnemyKind = 'short') {
-    const { w } = this.view()
     // 뒤로 갈수록 여섯에서 열둘까지: 시간 판은 30초마다 하나, 웨이브 판 (690번)은 마지막 웨이브에 열둘.
     const grow = this.waveTotal
       ? waveProgress(this.waveAt, this.waveTotal) * 6
       : Math.min(6, this.elapsed / 30)
     const count = Math.min(24, Math.round((6 + grow) * this.crowd()))
-    const cols = Math.ceil(count / 2)
-    for (let i = 0; i < count; i++) {
-      this.spawn(kind, [
-        w * 0.16 + (((i % cols) + 0.5) * w * 0.68) / cols,
-        -40 - Math.floor(i / cols) * 64,
-      ])
-    }
+    this.spawnFormation(kind, count)
     if (banner) this.opts.onBanner('공매도 웨이브! 방패 대열이 밀려온다!', '#9eb7ff')
   }
 
@@ -3611,15 +3625,8 @@ class BattleScene extends Phaser.Scene {
 
   /** 투기 세력: 크고 느린 투기 몬스터 몇과 그 앞의 손절매 한 줄. */
   private raidSpec() {
-    const { w } = this.view()
-    const specs = Math.min(8, Math.round(3 * this.crowd()))
-    for (let i = 0; i < specs; i++) {
-      this.spawn('spec', [w * 0.16 + ((i + 0.5) * w * 0.68) / specs, -70])
-    }
-    const stops = Math.min(12, Math.round(5 * this.crowd()))
-    for (let i = 0; i < stops; i++) {
-      this.spawn('stop', [w * 0.16 + ((i + 0.5) * w * 0.68) / stops, -24])
-    }
+    this.spawnFormation('spec', Math.min(8, Math.round(3 * this.crowd())), -92)
+    this.spawnFormation('stop', Math.min(12, Math.round(5 * this.crowd())), -24)
   }
 
   /** 패닉셀 러시: 판 중간중간 갑자기 "패닉셀이 몰려온다!!" 하고 몇 초 동안 위에서 패닉셀이 쏟아진다. */
@@ -3869,7 +3876,13 @@ class BattleScene extends Phaser.Scene {
     else e.setTintFill(0xffffff)
     this.time.delayedCall(55, () => e.active && this.paint(e))
     // 맞는 자리에 불꽃이 튀고 살짝 들썩인다.
-    this.hitSpark.explode(3, e.x - Math.cos(angle) * 10, e.y - Math.sin(angle) * 10)
+    const monster = !isOrder(e.kind) && !e.boss
+    const contact = monster ? UNITS[e.kind].r * e.baseK * DPR : 10
+    this.hitSpark.explode(
+      this.fx(monster ? 5 : 3),
+      e.x - Math.cos(angle) * contact,
+      e.y - Math.sin(angle) * contact,
+    )
     sfx.hit()
     if (this.assault && (e.cell || e.boss)) {
       // 공격 판의 벽 칸·큰손은 1초에 여러 번 맞아 들썩임 트윈이 겹치면 크기가 조금씩 불었다: 번쩍임과 금·파편만.
@@ -3882,8 +3895,8 @@ class BattleScene extends Phaser.Scene {
       e.setScale(k)
       this.tweens.add({
         targets: e,
-        scaleX: k * 1.18,
-        scaleY: k * 0.84,
+        scaleX: k * (this.reducedMotion ? 1 : monster ? 1.28 : 1.18),
+        scaleY: k * (this.reducedMotion ? 1 : monster ? 0.76 : 0.84),
         duration: 50,
         yoyo: true,
         onComplete: () => {
@@ -3897,14 +3910,14 @@ class BattleScene extends Phaser.Scene {
     if (e.hp <= 0) {
       const wall = e.cell?.wall
       const over = -e.hp
-      this.kill(e, true)
+      this.kill(e, true, angle)
       // 매도벽은 한 묶음의 체력이다: 맨 아래 층을 부수고 남은 피해는 다음 층이 받는다.
       const next = wall && over > 0 && !wall.broken ? this.frontLayer(wall) : null
       if (next) this.hit(next, over, angle, kind)
     }
   }
 
-  private kill(e: Enemy, byPlayer: boolean) {
+  private kill(e: Enemy, byPlayer: boolean, angle = -Math.PI / 2) {
     const v = UNITS[e.kind]
     if (e.boss && this.assault) {
       e.boss = false
@@ -3952,12 +3965,6 @@ class BattleScene extends Phaser.Scene {
       } else {
         sfx.squish()
       }
-      if (e.kind === 'spec') {
-        // 멈칫은 두지 않는다 (535번): 떼로 잡으면 전투가 이어 끊겼다.
-        this.pop(e.x, e.y - 40, '투기 진압!', '#ffd84d', 30)
-      } else if (e.kind === 'stop') {
-        this.pop(e.x, e.y - 30, '손절 안 해!', '#ffd84d', 22)
-      }
     }
     // 몸은 바로 꺼지고 그림만 부풀며 사라진다. 풀로 돌아가는 것은 연출이 끝난 뒤.
     e.dying = true
@@ -3967,7 +3974,10 @@ class BattleScene extends Phaser.Scene {
     this.tweens.killTweensOf(e)
     this.tweens.add({
       targets: e,
-      scale: e.scale * 1.5,
+      ...(byPlayer && !isOrder(e.kind) && !this.reducedMotion
+        ? { x: e.x + Math.cos(angle) * 15, y: e.y + Math.sin(angle) * 15 }
+        : {}),
+      scale: e.scale * (this.reducedMotion ? 1 : 1.5),
       alpha: 0,
       duration: 170,
       ease: 'Quad.easeOut',
@@ -6451,7 +6461,7 @@ class BattleScene extends Phaser.Scene {
         continue
       }
       const v = UNITS[e.kind]
-      // 일자로 내려온다 (333번): 옆으로 흔들리거나 돌지 않는다. 목표는 멘탈벽 또는 플레이어의 높이.
+      // 목표는 멘탈벽 또는 플레이어의 높이.
       const targetY = this.wallZone ? this.wallY() : p.y
       const d = Math.abs(targetY - e.y) || 1
       // 원거리 공격은 없다 (340번): 손절매도 다른 적처럼 곧장 내려와 부딪힌다.
@@ -6475,7 +6485,7 @@ class BattleScene extends Phaser.Scene {
       if (e.kind === 'spec') {
         // 투기: 부풀다가 터진다.
         const s = 1 + Math.min(1, (this.elapsed - e.born) / 9) * 0.9
-        e.setScale(ENEMY_K * (s + Math.sin(time / 90) * 0.04))
+        e.setScale(e.baseK * (s + Math.sin(time / 90) * 0.04))
         if (s >= 1.9) {
           const pd = Math.hypot(p.x - e.x, p.y - e.y)
           if (pd < 150 || (this.wallZone && d < 150)) {
@@ -6485,6 +6495,19 @@ class BattleScene extends Phaser.Scene {
           this.kill(e, false)
           continue
         }
+      }
+      // Steer toward an arc around the entry point. Stuns and slows also affect lateral travel.
+      let sideways = 0
+      if (!e.boss && !e.bossShot && !isOrder(e.kind) && sy > 0) {
+        const age = this.elapsed - e.born
+        const frequency = e.kind === 'coinCrab' ? 2.5 : 0.85 + Math.abs(e.drift)
+        const margin = (this.assault ? LANE_LEFT : 0) + 24
+        const tx = Phaser.Math.Clamp(
+          e.approachX + Math.sin(age * frequency) * e.drift * 46,
+          margin,
+          w - margin,
+        )
+        sideways = Phaser.Math.Clamp((tx - e.x) * 2, -sy * 0.7, sy * 0.7)
       }
       if (e.boss && this.assault) {
         // 큰손 (413번): 대량 매도벽 바로 앞에서 좌우로 천천히 오간다. 벽을 가리고 서서, 비키는 틈에 벽을 쏜다.
@@ -6507,7 +6530,7 @@ class BattleScene extends Phaser.Scene {
           if (e.wallPushUntil <= this.elapsed) this.kill(e, false)
           continue
         }
-        // 매도 물량 (413번): 벽 앞에서 일직선으로 곧게 내려온다. 사장냥 쪽으로 꺾이거나 흔들리지 않는다. 오르는 만큼 함께 내려간다.
+        // 벽을 지나간 적은 풀에 돌려준다.
         if (e.y > h + 40) {
           e.disableBody(true, true)
           continue
@@ -6530,7 +6553,7 @@ class BattleScene extends Phaser.Scene {
             stunned ? 0 : (tx - e.x) * 8 + e.kbx,
             sy * motion.speed + e.kby + this.climbV,
           )
-        } else e.setVelocity(e.kbx, sy + e.kby + this.climbV)
+        } else e.setVelocity(e.kbx + sideways, sy + e.kby + this.climbV)
       } else if (this.mode === 'advance') {
         // 길막 적은 천천히 사장냥 쪽으로 다가오고, 아래로 지나가면 다시 위에서 내려온다. 달려드는 패닉은 지나가면 사라진다.
         if (e.y > h + 50) {
@@ -6542,10 +6565,11 @@ class BattleScene extends Phaser.Scene {
           }
         }
         const drift = Phaser.Math.Clamp(p.x - e.x, -1, 1) * 25
-        e.setVelocity(e.kbx + (e.blocker ? drift : 0), (e.blocker ? sy * 0.55 : sy * 1.4) + e.kby)
+        e.setVelocity(
+          e.kbx + (e.blocker ? drift : sideways),
+          (e.blocker ? sy * 0.55 : sy * 1.4) + e.kby,
+        )
       } else {
-        const sideways =
-          e.kind === 'coinCrab' ? Math.cos((this.elapsed - e.born) * 2.5) * sy * 0.65 : 0
         e.setVelocity(e.kbx + sideways, sy + e.kby)
       }
       e.kbx *= 0.86
