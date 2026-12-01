@@ -257,26 +257,32 @@ test('다른 고양이나 사장냥이 든 무기는 못 가져가고 합치기�
   const api = page.request
   expect((await api.post('/api/sessions')).ok()).toBe(true)
   let company = await companyOf(await api.post('/api/company'))
-  const owned = () => (company.idle?.cats ?? []).filter((cat) => cat.level > 0)
+  // 사장냥은 이미 기본 권총을 든다. 무기를 주고받을 빈손 고양이 두 마리를 따로 모은다.
+  const companions = () =>
+    (company.idle?.cats ?? []).filter((cat) => cat.level > 0 && cat.code !== 'boss')
   const copies = (w: { kind: string; grade: string }) =>
     company.weapons?.find((x) => x.kind === w.kind && x.grade === w.grade)?.count ?? 0
 
   // 고양이를 한 마리씩 뽑아 두 마리를 모은다. 같은 고양이만 나오면(드물다) 다이아가 떨어지기 전에 그만둔다.
-  for (let i = 0; i < 6 && owned().length < 2; i++) {
+  for (let i = 0; i < 6 && companions().length < 2; i++) {
     company = await companyOf(await api.post('/api/company/cat/draw', { data: { count: 1 } }))
   }
-  if (owned().length < 2) {
+  if (companions().length < 2) {
     test.info().annotations.push({
       type: 'skip-one-cat',
       description: '여섯 번을 뽑아도 고양이가 한 종류뿐이었다',
     })
     return
   }
-  const [first, second] = owned()
+  const [first, second] = companions()
 
   // 사장냥이 든 하나뿐인 무기는 고양이가 못 든다.
   const held = company.weapons?.find((w) => w.equipped)
   expect(held?.count).toBe(1)
+  expect(company.idle?.cats.find((cat) => cat.code === 'boss')?.weapon).toEqual({
+    kind: held?.kind,
+    grade: held?.grade,
+  })
   const fromBoss = await api.post('/api/company/cat/weapon', {
     data: { code: first.code, kind: held?.kind, grade: held?.grade },
   })
