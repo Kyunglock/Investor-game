@@ -9,6 +9,7 @@ const STRIDE: Record<EnemyKind, number> = {
   spec: 32,
   stop: 42,
   short: 36,
+  vaultGolem: 44,
   honeyBear: 31,
   pearlSeal: 42,
   starPuff: 34,
