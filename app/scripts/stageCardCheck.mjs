@@ -99,7 +99,9 @@ try {
     await page.locator('[data-testid=assault-stage][data-stage="1"]').click()
     // 스테이지: 첫 카드 석 장에 사장냥의 스킬과 고양이 마법 강화가 나온다.
     // 출전 화면: 무기를 보고 들어간다.
-    await expect(page.getByTestId('stage-mode')).toContainText('디펜스 · 몬스터 10웨이브')
+    await expect(page.getByTestId('stage-mode')).toContainText(
+      '디펜스 · 몬스터 10웨이브 · 마지막 웨이브에 보스',
+    )
     // 출전 화면의 출전 고양이 줄 (682번): 출전 칸의 차례대로, 쉬는 노을냥은 없다.
     const lobbyCats = page.getByTestId('stage-lobby-cat')
     assert.deepEqual(await lobbyCats.evaluateAll((els) => els.map((el) => el.dataset.code)), [

@@ -102,7 +102,12 @@ describe('번호 스테이지 초반 난이도', () => {
 describe('스테이지의 판 (676번)', () => {
   it('번호 스테이지의 판에 적의 수가 두 배고, 시간 대신 웨이브를 물리친다 (690번)', () => {
     const base = stageSpec(3)
-    expect(crowdStageSpec(3)).toEqual({ ...base, countScale: base.countScale * 2, waves: 11 })
+    expect(crowdStageSpec(3)).toEqual({
+      ...base,
+      countScale: base.countScale * 2,
+      boss: true,
+      waves: 11,
+    })
     expect(crowdStageSpec(10).boss).toBe(true)
   })
 

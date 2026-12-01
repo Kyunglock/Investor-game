@@ -144,14 +144,15 @@ export function stageWaves(stage: number, perChapter: number = PER_CHAPTER): num
 export const STAGE_CROWD = 2
 
 /**
- * 메인 화면의 스테이지 (decisions.md 676번): 디펜스다. 번호 스테이지의 판(stageSpec)에 적의 수만 STAGE_CROWD배로 늘린다. 체력·빠르기·멘탈
- * 피해와 챕터 끝의 보스는 그대로다. 시간을 버티는 대신 몬스터 웨이브(stageWaves)를 다 물리치면 깬다 (690번).
+ * 메인 화면의 스테이지 (decisions.md 676번): 디펜스다. 번호 스테이지의 적 수를 STAGE_CROWD배로 늘리고,
+ * 모든 스테이지의 마지막 웨이브에 보스가 등장한다. 보스를 쓰러뜨리면 클리어한다.
  */
 export function crowdStageSpec(stage: number, perChapter: number = PER_CHAPTER): StageSpec {
   const spec = stageSpec(stage, perChapter)
   return {
     ...spec,
     countScale: spec.countScale * STAGE_CROWD,
+    boss: true,
     waves: stageWaves(stage, perChapter),
   }
 }
