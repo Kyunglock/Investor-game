@@ -794,8 +794,8 @@ class BattleScene extends Phaser.Scene {
   /** 중간 매도벽을 부쉈는데 중간 큰손이 아직 살아 있다: 잡으면 잡몹 구간이 시작된다. */
   private buyWall: BuyWall | null = null
   private buyWallFx: BuyWallFx | null = null
-  /** 지금 오르는 빠르기(px/s)와 지금까지 오른 거리(px): 배경·호가 줄·가격 눈금이 이만큼 내려간다. */
-  private climbV = 0
+  /** 매수벽 붕괴로 전장이 후퇴할 때 적에게 적용하는 세로 속도(px/s). */
+  private retreatVelocityY = 0
   private climbed = 0
   private book: Phaser.GameObjects.Graphics | null = null
   /** 공격 판의 큰손 체력 막대 (457번): 위 HUD가 아니라 보스 바로 아래에 붙어 따라다닌다. */
@@ -2868,8 +2868,8 @@ class BattleScene extends Phaser.Scene {
     // 고속 구간에서는 벽 칸의 순간이동 거리를 배경에 그대로 더하지 않는다.
     const flight = this.wallFlight.strength
     const scroll = walkScroll * (1 - flight) + dt * IDLE_MOMENTUM_SCROLL * 1.2 * flight
-    this.climbV = dt > 0 ? scroll / dt : 0
-    this.groundV = this.climbV
+    this.groundV = dt > 0 ? scroll / dt : 0
+    this.retreatVelocityY = dt > 0 ? Math.min(0, move) / dt : 0
     this.climbed += scroll
     if (scroll !== 0) {
       for (const bg of [this.bg, this.bg2]) {
@@ -2931,7 +2931,6 @@ class BattleScene extends Phaser.Scene {
       this.whaleSummon(boss)
     }
     this.drawClimb(dt)
-    this.climbV = dt > 0 ? move / dt : 0
   }
 
   /**
@@ -3324,7 +3323,7 @@ class BattleScene extends Phaser.Scene {
     // 오른쪽 가격 눈금은 뺐다 (416번).
     ladder.clear()
     // 속도선: 오를 때만, 빠를수록 짙게.
-    const speed = this.climbV
+    const speed = this.groundV
     const k = Phaser.Math.Clamp(
       (speed - ASSAULT_MOTION.drift * 0.5) / (ASSAULT_MOTION.dash - ASSAULT_MOTION.drift),
       0,
@@ -6501,7 +6500,7 @@ class BattleScene extends Phaser.Scene {
           if (e.wallPushUntil <= this.elapsed) this.kill(e, false)
           continue
         }
-        // 매도 물량 (413번): 벽 앞에서 일직선으로 곧게 내려온다. 사장냥 쪽으로 꺾이거나 흔들리지 않는다. 오르는 만큼 함께 내려간다.
+        // 매도 물량 (413번): 벽 앞에서 일직선으로 곧게 내려온다. 사장냥 쪽으로 꺾이거나 흔들리지 않는다.
         if (e.y > h + 40) {
           e.disableBody(true, true)
           continue
@@ -6522,9 +6521,9 @@ class BattleScene extends Phaser.Scene {
           e.setAngle(this.reducedMotion ? 0 : motion.angle)
           e.setVelocity(
             stunned ? 0 : (tx - e.x) * 8 + e.kbx,
-            sy * motion.speed + e.kby + this.climbV,
+            sy * motion.speed + e.kby + this.retreatVelocityY,
           )
-        } else e.setVelocity(e.kbx, sy + e.kby + this.climbV)
+        } else e.setVelocity(e.kbx, sy + e.kby + this.retreatVelocityY)
       } else if (this.mode === 'advance') {
         // 길막 적은 천천히 사장냥 쪽으로 다가오고, 아래로 지나가면 다시 위에서 내려온다. 달려드는 패닉은 지나가면 사라진다.
         if (e.y > h + 50) {
