@@ -179,7 +179,16 @@ try {
     })
     await expect(pick).toBeVisible({ timeout: 15000 })
     await expect(pick.locator('[data-card=cat-skill]')).toContainText(`${first.name} 강화`)
-    await expect(pick.locator('[data-card=cat-skill]')).toContainText('★☆☆☆☆ → ★★☆☆☆')
+    const stars = pick.locator('[data-card=cat-skill]').getByTestId('card-level')
+    await expect(stars).toHaveText('★★☆☆☆')
+    assert.ok(
+      await stars.evaluate((el) => {
+        const label = el.getBoundingClientRect()
+        const card = el.closest('button').getBoundingClientRect()
+        return label.left >= card.left && label.right <= card.right
+      }),
+      'all five stars fit inside the card',
+    )
     await expect(pick.locator('[data-card=cat]')).toContainText('하늘냥 출전')
     for (const skill of first.skills)
       await expect(
