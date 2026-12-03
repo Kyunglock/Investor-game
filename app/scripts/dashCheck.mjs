@@ -142,7 +142,9 @@ try {
   assert.ok(strong.quickest <= 0.25, `walls follow at once: pace ${strong.quickest}`)
   assert.ok(strong.topMomentum > 0.8, `the dash fills: momentum ${strong.topMomentum}`)
   assert.ok(strong.topGround > 900, `the ground rushes by: ${strong.topGround} px/s`)
-  assert.ok(strong.perSecond > 1, `walls fall fast: ${strong.perSecond}/s`)
+  // 깬 벽 수는 기계의 빠르기와 매수 티켓의 장수를 탄다: 티켓을 반으로 줄인 뒤 (727번) CI의 기계에서는 초당 1~1.5벽이 나온다.
+  // 여러 발이 필요한 벽(아래)은 8초에 하나도 깨지 못하므로, 이어서 깨지는지만 본다.
+  assert.ok(strong.perSecond >= 0.5, `walls keep falling: ${strong.perSecond}/s`)
   // 총알 여러 발이 필요한 벽: 기세가 한 번도 차지 않고 벽 앞에서는 배경이 멈춘다.
   // 매수 주문이 시장가 매도만큼 세지고 세 장씩 나가면서 (711·712번) 체력 40인 벽은 매수 주문 두 묶음에 깨져 기세가 찼다.
   // 느린 벽은 체력을 넉넉히 줘 매수 주문으로도 몇 초가 걸리게 한다.
