@@ -17,8 +17,9 @@ type Active = NonNullable<NonNullable<Company['idle']>['actives']>[number]
  * 액티브 스킬 단추 (decisions.md 503번). 누르면 서버가 대기 시간을 보고 받아 주고, 받아 준 뒤에 전투가 효과를 낸다. 남은 대기 시간은 접속
  * 신호마다 서버가 다시 알려 준다.
  *
- * 왼쪽에 광고 스킬이 선다 (588번): 광고를 본 뒤에 쓴다. 광고를 불러오지 못하면 알림을 띄운다 (589번, app/ads.ts). 사장냥의 고유 스킬은
- * 자동 전투에서 없앴다: 매도벽 돌파 스테이지의 레벨업 카드로 나온다 (667번, mental/cards.ts).
+ * 왼쪽에 광고 스킬이 선다 (588번): 광고를 본 뒤에 쓴다. 첫 매도벽부터 서고, 셋을 함께 켤 수 있다 (728번). 광고를 불러오지 못하면
+ * 알림을 띄운다 (589번, app/ads.ts). 사장냥의 고유 스킬은 자동 전투에서 없앴다: 매도벽 돌파 스테이지의 레벨업 카드로 나온다 (667번,
+ * mental/cards.ts).
  */
 export function IdleActives({ company, connected }: { company: Company; connected: boolean }) {
   const [selectedAd, setSelectedAd] = useState<ActiveCode | null>(null)
@@ -36,10 +37,8 @@ export function IdleActives({ company, connected }: { company: Company; connecte
   // 거래 정지는 화면이 벽을 부순 때 시작한다 (532번): 서버가 알기 전에도 단추가 잠긴다.
   const halted = useShownIdle(idle).circuitSeconds > 0
   const ads = actives.filter((active) => active.ad)
-  const activeAd = ads.find((active) => active.left > 0)
   const unavailable = (active: Active) => {
     if (active.left > 0) return `사용 중 · ${Math.ceil(active.left)}초 남음`
-    if (active.ad && activeAd) return `${activeAd.name} 사용 중 · 동시에 하나만 쓸 수 있어요`
     if (!connected) return '연결을 확인하고 있어요'
     if (halted) return '거래 정지가 끝나면 쓸 수 있어요'
     if (active.readyIn > 0) return `${Math.ceil(active.readyIn)}초 뒤에 쓸 수 있어요`
@@ -81,7 +80,6 @@ export function IdleActives({ company, connected }: { company: Company; connecte
   }
   const selected = ads.find((active) => active.code === selectedAd)
   const button = (active: Active) => {
-    const blockedByAd = active.ad && !!activeAd && activeAd.code !== active.code
     const wait = Math.ceil(active.readyIn)
     // 효과가 도는 동안에는 지속 시간, 그 뒤에는 재사용 대기를 원형 음영으로 나타낸다.
     const left = active.ad ? Math.ceil(active.left) : 0
@@ -94,7 +92,7 @@ export function IdleActives({ company, connected }: { company: Company; connecte
         type="button"
         data-testid="idle-ad-active"
         data-code={active.code}
-        data-ready={wait === 0 && !blockedByAd}
+        data-ready={wait === 0}
         data-on={left > 0 || undefined}
         disabled={
           pending !== null || (!active.ad && (!connected || halted || wait > 0 || left > 0))
@@ -102,11 +100,9 @@ export function IdleActives({ company, connected }: { company: Company; connecte
         aria-label={
           left > 0
             ? `${active.name} · ${left}초 남았어요`
-            : blockedByAd
-              ? `${active.name} · 다른 광고 스킬 사용 중`
-              : wait > 0
-                ? `${active.name} · ${wait}초 뒤에 쓸 수 있어요`
-                : `${active.name} · ${ACTIVE_HINTS[active.code]}${active.ad ? ' · 광고 효과 자세히 보기' : ''}`
+            : wait > 0
+              ? `${active.name} · ${wait}초 뒤에 쓸 수 있어요`
+              : `${active.name} · ${ACTIVE_HINTS[active.code]}${active.ad ? ' · 광고 효과 자세히 보기' : ''}`
         }
         title={`${active.name} · ${ACTIVE_HINTS[active.code]}${active.ad ? ' · 광고 효과 자세히 보기' : ''}`}
         aria-busy={pending === active.code}
@@ -122,7 +118,9 @@ export function IdleActives({ company, connected }: { company: Company; connecte
           <i
             className="idle-active-shade"
             aria-hidden="true"
-            style={{ background: `conic-gradient(transparent ${1 - shade}turn, #21162e99 0)` }}
+            style={{
+              background: `conic-gradient(transparent ${1 - shade}turn, #21162e99 0)`,
+            }}
           />
         )}
         {pending === active.code && <span className="idle-active-pending" aria-hidden="true" />}
@@ -209,7 +207,7 @@ function AdSkillDetails({
       <p>
         광고를 끝까지 보면 적용돼요.
         <br />
-        광고 효과 3종 중 하나만 동시에 쓸 수 있어요.
+        광고 효과 3종을 함께 쓸 수 있어요.
       </p>
       {blocked && <p role="status">{blocked}</p>}
       {notice && <p role="alert">{notice}</p>}

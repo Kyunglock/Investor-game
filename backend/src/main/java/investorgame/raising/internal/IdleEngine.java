@@ -968,10 +968,10 @@ class IdleEngine {
 
   /**
    * 고유 스킬(587번)은 장착한 것만 쓴다. 광고 스킬(588번)은 광고를 본 뒤(ad)에만 쓴다: 아직 광고를 붙이지 않아 화면이 보낸 값을 그대로 믿는다 (#888).
+   * 광고 스킬은 첫 매도벽부터 쓰고, 셋을 함께 켤 수 있다 (728번): 100벽 해금과 "한 번에 하나"는 없앴다. 같은 스킬은 끝나야 다시 쓴다.
    */
   void useActive(CompanyState c, String code, boolean ad) {
     CompanyState.Idle s = state(c);
-    if (!skillsUnlocked(c)) throw new InvalidRequestException("100 매도벽 돌파 시 해금돼요");
     int at = ACTIVES.indexOf(code);
     if (at < 0) throw new InvalidRequestException("없는 스킬이다: " + code);
     // 사장냥의 고유 스킬은 자동 전투에서 없앴다 (667번): 매도벽 돌파 스테이지의 레벨업 카드로만 나온다.
@@ -979,11 +979,6 @@ class IdleEngine {
       throw new InvalidRequestException("스테이지의 레벨업 카드로 쓰는 스킬이다: " + ACTIVE_NAMES[at]);
     }
     if (at >= UNIQUE && !ad) throw new InvalidRequestException("광고를 본 뒤에 쓸 수 있다");
-    if (at >= UNIQUE
-        && ACTIVES.subList(UNIQUE, ACTIVES.size()).stream()
-            .anyMatch(boost -> s.activeUntil.getOrDefault(boost, 0.0) > s.activeSeconds + 1e-9)) {
-      throw new InvalidRequestException("광고 스킬은 한 번에 하나만 쓸 수 있다");
-    }
     if (s.activeReady.getOrDefault(code, 0.0) > s.activeSeconds + 1e-9) {
       throw new InvalidRequestException("아직 쓸 수 없다");
     }

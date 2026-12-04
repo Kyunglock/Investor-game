@@ -119,7 +119,7 @@ try {
     for (const code of ['boostFire', 'boostDamage', 'boostBuy']) {
       await page.locator(`[data-testid=idle-ad-active][data-code=${code}]`).click()
       await expect(page.getByTestId('ad-skill-details')).toContainText('3분 동안')
-      await expect(page.getByTestId('ad-skill-details')).toContainText('하나만 동시에')
+      await expect(page.getByTestId('ad-skill-details')).toContainText('3종을 함께')
       assert.equal(calls.length, 0)
       assert.equal(await back(), true)
       await expect(page.getByTestId('ad-skill-details')).toHaveCount(0)
@@ -143,8 +143,9 @@ try {
     await expect(page.getByTestId('ad-skill-details')).toHaveCount(0)
     assert.deepEqual(calls, [{ code: 'boostDamage', ad: true }])
     await page.locator('[data-testid=idle-ad-active][data-code=boostFire]').click()
-    await expect(page.getByTestId('ad-skill-confirm')).toBeDisabled()
-    await expect(page.getByTestId('ad-skill-details')).toContainText('공격력 2배 사용 중')
+    // 다른 광고 스킬이 도는 동안에도 쓸 수 있다 (728번).
+    await expect(page.getByTestId('ad-skill-confirm')).toBeEnabled()
+    await expect(page.getByTestId('ad-skill-details')).not.toContainText('사용 중')
     await page.screenshot({ path: `/tmp/skill-help-${width}.png` })
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('ad-skill-details')).toHaveCount(0)
@@ -152,7 +153,7 @@ try {
     assert.deepEqual(errors, [])
     await page.close()
   }
-  console.log('광고 스킬 설명·실행 분리·취소·실패·중복 방지·효과 중 안내·뒤로 가기 통과')
+  console.log('광고 스킬 설명·실행 분리·취소·실패·중복 방지·함께 쓰기·뒤로 가기 통과')
 } finally {
   await browser.close()
 }
