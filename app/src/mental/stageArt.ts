@@ -95,6 +95,52 @@ export function drawBuyWall(
   c.restore()
 }
 
+/** 대량 매도벽으로 선 기본 블록의 색상(hue): 명암과 채도는 보통 블록 그대로 두고 색만 보라로 바꾼다(빨강은 매수벽 색이라 피한다). */
+const CLASSIC_BOSS_HUE = '#a020f0'
+
+/**
+ * 예전의 기본 매도벽 (732번): 장난감 블록 여섯 개를 파랗게 물들여 한 줄로 세운다. 금 간 블록은 crack만큼 는다. boss면 같은 블록을 보라로
+ * 물들인다. 360×60으로 그린 것을 width에 맞춰 늘인다.
+ */
+export function drawClassicSellWall(
+  c: CanvasRenderingContext2D,
+  source: HTMLImageElement,
+  boss: boolean,
+  crack: number,
+  width: number,
+) {
+  const plain = document.createElement('canvas')
+  plain.width = Math.max(1, Math.ceil(width))
+  plain.height = 60
+  const p = plain.getContext('2d')
+  if (!p) return
+  const w = source.width / 2
+  const h = source.height / 2
+  const cracked = [2, 4, 1].slice(0, crack)
+  p.scale(plain.width / 360, 1)
+  // 아래쪽 원본은 산호색이다: 같은 모양을 매도는 파랑으로 그린다.
+  p.filter = 'hue-rotate(200deg)'
+  for (let i = 0; i < 6; i++) {
+    drawSprite(
+      p,
+      source,
+      { x: cracked.includes(i) ? w : 0, y: h, w, h },
+      { x: i * 60, y: 0, w: 60, h: 60 },
+    )
+  }
+  c.save()
+  c.drawImage(plain, 0, 0, width, 60)
+  if (boss) {
+    c.globalCompositeOperation = 'hue'
+    c.fillStyle = CLASSIC_BOSS_HUE
+    c.fillRect(0, 0, width, 60)
+    // 한 번에 덮어야 한다: destination-in은 그리는 모양 밖을 모두 지운다.
+    c.globalCompositeOperation = 'destination-in'
+    c.drawImage(plain, 0, 0, width, 60)
+  }
+  c.restore()
+}
+
 /**
  * 전투용 반투명 멘탈벽 (멘탈 보호 스테이지 전용). 앞쪽 방어선이 기존 충돌 영역(전체 폭 × 48px)에 맞고, 뒤쪽 유리 면은 장식이다. #662에서 장난감
  * 블록으로 바꿨던 것을 예전 그림으로 되돌렸다. 매도벽 돌파의 장난감 매수벽과 따로 쓴다.
