@@ -44,10 +44,16 @@ try {
   // 손을 댄 자리로 쏘기 (718·719번): 화면 가운데를 누르고 있으면 주문이 그 자리의 세로 한 줄로 뜬다.
   await page.mouse.move(195, 330)
   await page.mouse.down()
+  // 주문은 금세 사라지고 한 묶음이 뜨는 간격도 길어졌다(727번). 한순간에 셋이 보이기를 기다리지 않고, 본 것을 모아 센다.
+  let held = 0
   await expect
-    .poll(async () => ((await orders()) ?? []).filter((x) => Math.abs(x - 195) < 1).length, {
-      timeout: 60000,
-    })
+    .poll(
+      async () => {
+        held += ((await orders()) ?? []).filter((x) => Math.abs(x - 195) < 1).length
+        return held
+      },
+      { timeout: 120000, intervals: [100] },
+    )
     .toBeGreaterThan(2)
   await page.mouse.up()
   assert.deepEqual(errors, [])
