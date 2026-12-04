@@ -267,7 +267,7 @@ export function TenReveal({
             {holding && <b className="jackpot-title">✦ {shown.hold} ✦</b>}
             <small className="ten-single-hint">
               {holding
-                ? '잠시 감상해요…'
+                ? '\u00a0'
                 : !opened
                   ? '카드가 열려요'
                   : at + 1 < cards.length
