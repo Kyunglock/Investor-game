@@ -900,12 +900,13 @@ try {
       await expect
         .poll(async () => (await queuedWalls()).map((wall) => wall.boss))
         .toEqual([false, true])
-      assert.match((await queuedWalls())[1].crack, /^sell-wall-toy-city-fort-/)
+      // 처음 쉰 벽은 예전의 기본 블록 벽이다 (732번): 쉰한 번째부터 전장의 벽이 선다.
+      assert.match((await queuedWalls())[1].crack, /^sell-wall-classic-fort-/)
       company.idle.wall = 49
       await expect
         .poll(async () => (await queuedWalls()).map((wall) => wall.crack))
         .toEqual([
-          expect.stringMatching(/^sell-wall-toy-city-fort-/),
+          expect.stringMatching(/^sell-wall-classic-fort-/),
           expect.stringMatching(/^sell-wall-neon-street-wall-/),
         ])
       // The boss challenge comes by itself and starts with a circuit breaker.

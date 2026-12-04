@@ -32,7 +32,14 @@ import {
   spellSprites,
   stoneRam,
 } from './spellSprites'
-import { drawArenaSellWall, drawBuyWall, drawMentalWall, drawSprite, STAGE_HERO } from './stageArt'
+import {
+  drawArenaSellWall,
+  drawBuyWall,
+  drawClassicSellWall,
+  drawMentalWall,
+  drawSprite,
+  STAGE_HERO,
+} from './stageArt'
 import { BULLET_ART, drawWeaponBullet, drawWeaponImpact, WEAPON_GRADES } from './weaponVisuals'
 
 /** 승인한 캐주얼 시안의 투명 스프라이트를 Phaser 텍스처로 굽고, 무기·벽·탄환을 실시간 상태에 맞춰 합성한다. */
@@ -855,11 +862,15 @@ export function sellWallTexture(
   boss: boolean,
   crack: number,
   aspect: number,
+  /** 자동 전투의 처음 쉰 벽 (732번): 전장의 벽 대신 예전의 기본 블록 벽으로 그린다. */
+  classic = false,
 ) {
-  const key = `sell-wall-${map.key}-${boss ? 'fort' : 'wall'}-${crack}`
+  const key = `sell-wall-${classic ? 'classic' : map.key}-${boss ? 'fort' : 'wall'}-${crack}`
   const old = scene.textures.exists(key) ? scene.textures.get(key) : undefined
   if (!old || wallAspects.get(old) !== aspect) {
-    const source = scene.textures.get('art-sellWalls').getSourceImage() as HTMLImageElement
+    const source = scene.textures
+      .get(classic ? 'art-wallBlocks' : 'art-sellWalls')
+      .getSourceImage() as HTMLImageElement
     const width = Math.max(1, CELL_TEX.h * aspect)
     // Keep broad panels sharp on tablets while fitting within a 4096px texture at DPR 3.
     const rasterWidth = Math.min(1360, Math.ceil(width))
@@ -877,7 +888,8 @@ export function sellWallTexture(
         // Phaser fits this canvas to the physics body. Compose in final screen proportions.
         c.save()
         c.scale(rasterWidth / width, 1)
-        drawArenaSellWall(c, source, ARENA_MAPS.indexOf(map), boss, crack, width)
+        if (classic) drawClassicSellWall(c, source, boss, crack, width)
+        else drawArenaSellWall(c, source, ARENA_MAPS.indexOf(map), boss, crack, width)
         c.restore()
       },
       Boolean(old),

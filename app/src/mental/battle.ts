@@ -35,6 +35,7 @@ import {
   ARENA_MAPS,
   ARENA_SHEETS,
   arenaMap,
+  classicWall,
   type StageRoster,
   stageArenaMap,
 } from './arenaMaps'
@@ -534,6 +535,8 @@ interface Mate {
 /** 공격 판(413번)의 매도벽 하나: 칸들(적 풀의 'cell')과 뒤 판, 가격 이름표. y는 맨 아랫줄의 아래 끝(화면 y)이고 오를 때 함께 내려온다. */
 interface WallState {
   map: (typeof ARENA_MAPS)[number]
+  /** 자동 전투의 처음 쉰 벽 (732번): 예전의 기본 블록 벽으로 그린다. */
+  classic: boolean
   spec: AssaultWall
   index: number
   y: number
@@ -1833,6 +1836,7 @@ class BattleScene extends Phaser.Scene {
         : this.opts.vault
           ? arenaMap(this.opts.vault.mapWall)
           : stageArenaMap(this.opts.mapStage ?? 1),
+      classic: Boolean(this.opts.idle) && classicWall(this.idleWall),
       spec: ws,
       index,
       y,
@@ -1929,7 +1933,7 @@ class BattleScene extends Phaser.Scene {
 
   private wallTexture(wall: WallState, crack: number) {
     const aspect = (this.lane().width / wall.cols - CELL_GAP) / (this.layerHeight() - CELL_GAP)
-    return sellWallTexture(this, wall.map, wall.spec.boss, crack, aspect)
+    return sellWallTexture(this, wall.map, wall.spec.boss, crack, aspect, wall.classic)
   }
 
   /** 칸 크기를 화면 폭에 맞춘다(만들 때와 화면 크기가 바뀔 때, 층이 부서졌을 때). */
