@@ -98,6 +98,9 @@ class CompanyState {
 
     int catDraws;
 
+    /** S급 이상이 나오지 않고 이어진 고양이 뽑기의 수 (729번): 아홉이면 다음 뽑기는 S급 이상이다. 화면에는 보내지 않는다. */
+    int catDrySpell;
+
     /** 마지막 고양이 뽑기(한 번 또는 10연속, 517번)에서 나온 고양이, 나온 차례대로. kind는 비고 grade 대신 level을 쓴다. */
     List<Pulled> lastDraws = new ArrayList<>();
 
