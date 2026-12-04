@@ -2513,6 +2513,9 @@ class BattleScene extends Phaser.Scene {
         index: wall.index,
         upcoming: this.idleQueue?.inspect() ?? [],
         bottom: wall.y + 4,
+        /** 벽의 왼쪽·오른쪽 끝 (arrowWallCheck.mjs). */
+        left: this.lane().left,
+        right: this.lane().left + this.lane().width,
         arrived: wall.arrived,
         held: wall.cells.some((e) => this.held(e)),
         hp: wall.cells.reduce((sum, e) => sum + e.hp, 0),
@@ -3219,6 +3222,10 @@ class BattleScene extends Phaser.Scene {
       nextWallIn: this.nextWallIn,
       /** 날아가는 총알 수. */
       bullets: (this.bullets.getChildren() as Bullet[]).filter((b) => b.active).length,
+      /** 날아가는 스킬(화살 등)의 자리: 당기는 중인 화살은 뺀다 (arrowWallCheck.mjs). */
+      skillShots: this.waters
+        .filter((shot) => shot.active && shot.drawRemaining <= 0)
+        .map((shot) => ({ spell: shot.spell, x: shot.x, y: shot.y })),
       /** 화면에 남은 매도 물량·몬스터 수(벽 칸·큰손 빼고). */
       flows: (this.enemies.getChildren() as Enemy[]).filter(
         (e) => e.active && !e.dying && !e.cell && !e.boss,
@@ -5197,17 +5204,30 @@ class BattleScene extends Phaser.Scene {
       }
     }
     const angle = Math.atan2(s.dy, s.dx)
+    const arrow = isArrowSpell(s.spell)
     for (const e of this.magicTargets()) {
-      if (s.hitList.includes(e) || !sweepHits(s, e, UNITS[e.kind].r)) continue
+      if (s.hitList.includes(e)) continue
+      // 화살은 매도벽의 칸을 생긴 대로(네모) 맞힌다 (730번): 칸의 한가운데(반지름)만 보면 비껴 간 화살이 벽을 그냥 지나간다.
+      const touches =
+        sweepHits(s, e, UNITS[e.kind].r) ||
+        (arrow && e.cell && this.areaDistance(e, s.x, s.y) <= Math.max(s.half, s.depth))
+      if (!touches) continue
       if (!st.pierce) {
         this.waterSplash(s, st, e.x, e.y)
         return
       }
       if (this.opts.idle && !this.reducedMotion && s.hitList.length === 0)
         this.ring(e.x, e.y, s.color, Math.min(30, 16 + s.level * 2), 220)
+      // 맞아서 부서지면 칸이 지워지므로 맞히기 전에 본다.
+      const wasCell = Boolean(e.cell)
       s.hitList.push(e)
       if (!this.isVaultGuardian(e)) this.waterFx.explode(this.fx(2 + tier), e.x, e.y)
       this.waterHit(e, st, angle, false, s.spell, s.owner)
+      // 화살은 매도벽을 뚫지 못한다 (730번): 벽의 칸에 박히면 거기서 끝난다. 매도 물량과 몬스터는 전처럼 뚫고 간다.
+      if (arrow && wasCell) {
+        this.endWater(s)
+        return
+      }
     }
   }
 
