@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -705,11 +706,13 @@ class IdleEngineTest {
     for (int i = 0; i < draws; i++) {
       drawn.merge(IdleEngine.catGrade(engine.grantCat(state, random).kind), 1, Integer::sum);
     }
-    assertThat(drawn.get("C") * 100.0 / draws).isCloseTo(60.8, offset(2.0));
-    assertThat(drawn.get("B") * 100.0 / draws).isCloseTo(28, offset(2.0));
-    assertThat(drawn.get("A") * 100.0 / draws).isCloseTo(10, offset(1.5));
-    assertThat(drawn.get("SS") * 100.0 / draws).isCloseTo(0.2, offset(0.15));
-    assertThat(drawn.get("S") * 100.0 / draws).isCloseTo(1, offset(0.4));
+    // 열 번에 한 번은 S급 이상이 나오므로 (729번) 길게 뽑으면 S급 이상이 1.2%가 아니라 약 10.55%다(평균 9.48번에 한 번).
+    // 나머지 등급은 그만큼 줄되 서로의 비율(608 : 280 : 100)은 같고, S와 SS의 비율(10 : 2)도 같다.
+    assertThat(drawn.get("C") * 100.0 / draws).isCloseTo(55.05, offset(2.0));
+    assertThat(drawn.get("B") * 100.0 / draws).isCloseTo(25.35, offset(2.0));
+    assertThat(drawn.get("A") * 100.0 / draws).isCloseTo(9.05, offset(1.5));
+    assertThat(drawn.get("SS") * 100.0 / draws).isCloseTo(1.76, offset(0.5));
+    assertThat(drawn.get("S") * 100.0 / draws).isCloseTo(8.79, offset(1.0));
     assertThat(engine.view(state).lastDraws()).isEmpty();
   }
 
@@ -962,6 +965,31 @@ class IdleEngineTest {
   }
 
   private static final List<String> GRADES = List.of("C", "B", "A", "S", "SS");
+
+  @Test
+  void 고양이_뽑기_열_번_안에는_S급_이상이_한_번은_나온다() {
+    // 729: any ten draws in a row hold an S or SS, whether drawn one at a time or by the ten-pull.
+    for (long seed = 1; seed <= 20; seed++) {
+      CompanyState fresh = new CompanyState();
+      engine.view(fresh);
+      HashSeededRandom random = new HashSeededRandom(seed);
+      List<Integer> grades = new ArrayList<>();
+      for (int round = 0; round < 30; round++) {
+        int count = round % 3 == 0 ? 10 : 1;
+        fresh.diamonds = count * 100L;
+        engine.drawCats(fresh, random, count);
+        for (var d : engine.view(fresh).lastDraws()) grades.add(GRADES.indexOf(d.grade()));
+      }
+      for (int from = 0; from + 10 <= grades.size(); from++) {
+        assertThat(grades.subList(from, from + 10))
+            .as("seed %d, draws %d..%d", seed, from + 1, from + 10)
+            .anyMatch(grade -> grade >= 3);
+      }
+      assertThat(grades).as("seed %d: the other grades still come", seed).anyMatch(g -> g < 3);
+    }
+    // The count is the server's own: the screen is not told.
+    assertThat(IdleEngine.CAT_GUARANTEE).isEqualTo(10);
+  }
 
   @Test
   void 십연차로_빈_출전_칸을_채울_때는_등급이_높은_고양이부터_세운다() {
