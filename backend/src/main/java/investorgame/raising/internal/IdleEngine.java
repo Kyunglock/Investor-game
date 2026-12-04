@@ -368,6 +368,10 @@ class IdleEngine {
   private static final int[] CAT_GRADE = CATS.stream().mapToInt(IdleEngine::gradeIndex).toArray();
   // Each grade's share is split evenly over its cats: percent x (all cats' common multiple) / n.
   private static final int[] CAT_WEIGHTS = catWeights();
+  // 729: any ten cat draws in a row hold an S or better. After this many draws without one, the
+  // next draw is among the S and SS cats only, in their usual proportion. Never shown on screen.
+  static final int CAT_GUARANTEE = 10;
+  private static final int GUARANTEED_GRADE = 3;
 
   private static int gradeIndex(String code) {
     if (code.equals("aurora")) return 4;
@@ -1347,11 +1351,17 @@ class IdleEngine {
   private CompanyState.Pulled pull(CompanyState c, SeededRandom random) {
     CompanyState.Idle s = state(c);
     s.catDraws++;
+    boolean guaranteed = s.catDrySpell >= CAT_GUARANTEE - 1;
+    int[] weights = CAT_WEIGHTS.clone();
+    if (guaranteed) {
+      for (int i = 0; i < weights.length; i++) if (CAT_GRADE[i] < GUARANTEED_GRADE) weights[i] = 0;
+    }
     int roll =
-        random.forKey("cat-draw", s.catDraws).nextInt(java.util.Arrays.stream(CAT_WEIGHTS).sum());
+        random.forKey("cat-draw", s.catDraws).nextInt(java.util.Arrays.stream(weights).sum());
     int cat = 0;
-    while (roll >= CAT_WEIGHTS[cat]) roll -= CAT_WEIGHTS[cat++];
+    while (roll >= weights[cat]) roll -= weights[cat++];
     String code = CATS.get(cat);
+    s.catDrySpell = CAT_GRADE[cat] >= GUARANTEED_GRADE ? 0 : s.catDrySpell + 1;
     int level = s.cats.merge(code, 1, Integer::sum);
     return new CompanyState.Pulled(code, null, level, level == 1);
   }
