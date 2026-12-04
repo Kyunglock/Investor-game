@@ -85,7 +85,10 @@ function percentText(percent: number) {
 const STATS: Record<Upgrade['kind'], { name: string; note: string }> = {
   damage: { name: '공격력', note: '탄 공격력' },
   fire: { name: '공격 속도', note: '쏘는 빠르기' },
-  hp: { name: '매수벽 체력', note: '매수벽이 무너지면 다시 설 때까지 공격이 멈춰요' },
+  hp: {
+    name: '매수벽 체력',
+    note: '매수벽이 무너지면 다시 설 때까지 공격이 멈춰요',
+  },
 }
 const maxed = (u: Upgrade) => u.maxLevel > 0 && u.level >= u.maxLevel
 
@@ -383,9 +386,8 @@ export function IdleHome({
               onBattleChange={setInVault}
             />
           )}
-          {idle?.onboarding?.skillsUnlocked !== false && (
-            <IdleActives company={company} connected={connected} />
-          )}
+          {/* 광고 스킬은 첫 매도벽부터 선다 (728번): 100벽 해금(스킬 탭)과 따로다. */}
+          <IdleActives company={company} connected={connected} />
           {/* 매도벽 돌파 스테이지 (667번): 사장냥의 스킬을 레벨업 카드로 쓰는 별도 전투의 입구. 첫 출근 안내가 끝난 뒤에 선다. */}
           {(idle?.onboarding?.step ?? 8) >= 8 && (
             <button

@@ -161,13 +161,13 @@ class IdleEngineTest {
   }
 
   @Test
-  void activeSkillsRequireClearingWall100ButCatMeteorDoesNot() {
+  void skillTabRequiresClearingWall100ButAdSkillsAndCatMeteorDoNot() {
     start(100);
     assertThat(engine.view(state).onboarding().skillsUnlocked()).isFalse();
     assertThatThrownBy(() -> engine.useActive(state, "barrage"))
         .isInstanceOf(InvalidRequestException.class);
-    assertThatThrownBy(() -> engine.useActive(state, "boostFire", true))
-        .isInstanceOf(InvalidRequestException.class);
+    // 728: the ad skills work from the first wall.
+    engine.useActive(state, "boostDamage", true);
     state.tutorialStep = 2;
     engine.tutorial(state, "draw-cat", 2);
     engine.fieldCat(state, "night", true);
@@ -1224,25 +1224,25 @@ class IdleEngineTest {
   }
 
   @Test
-  void adSkillChoiceUnlocksExactlyAfterThreeMinutes() {
+  void adSkillsRunTogetherFromTheFirstWallAndEachEndsAfterThreeMinutes() {
+    // 728: no wall 100 gate, and all three may run at once. One skill still waits for itself.
     start(1);
-    state.idle.best = 100; // 스킬 해금 이후의 사용·대기시간 검사.
     tick(1000);
-    for (String chosen : List.of("boostFire", "boostDamage", "boostBuy")) {
-      double pressedAt = state.idle.activeSeconds;
-      engine.useActive(state, chosen, true);
-      state.idle.activeSeconds = pressedAt + 179 * SPEED;
-      assertThat(engine.view(state).actives())
-          .filteredOn(a -> a.code().equals(chosen))
-          .allMatch(a -> Math.abs(a.left() - 1) < 1e-9);
-      for (String other : List.of("boostFire", "boostDamage", "boostBuy")) {
-        assertThatThrownBy(() -> engine.useActive(state, other, true))
-            .isInstanceOf(InvalidRequestException.class);
-      }
-      state.idle.activeSeconds = pressedAt + 180 * SPEED;
-      assertThat(engine.view(state).actives()).filteredOn(a -> a.ad()).allMatch(a -> a.left() == 0);
+    List<String> all = List.of("boostFire", "boostDamage", "boostBuy");
+    double pressedAt = state.idle.activeSeconds;
+    for (String code : all) engine.useActive(state, code, true);
+    state.idle.activeSeconds = pressedAt + 179 * SPEED;
+    assertThat(engine.view(state).actives())
+        .filteredOn(a -> a.ad())
+        .hasSize(3)
+        .allMatch(a -> Math.abs(a.left() - 1) < 1e-9);
+    for (String code : all) {
+      assertThatThrownBy(() -> engine.useActive(state, code, true))
+          .isInstanceOf(InvalidRequestException.class);
     }
-    engine.useActive(state, "boostBuy", true);
+    state.idle.activeSeconds = pressedAt + 180 * SPEED;
+    assertThat(engine.view(state).actives()).filteredOn(a -> a.ad()).allMatch(a -> a.left() == 0);
+    for (String code : all) engine.useActive(state, code, true);
   }
 
   @Test
@@ -1272,14 +1272,12 @@ class IdleEngineTest {
     assertThatThrownBy(() -> engine.useActive(state, "boostDamage", true))
         .isInstanceOf(InvalidRequestException.class);
 
-    for (String other : List.of("boostBuy", "boostFire")) {
-      assertThatThrownBy(() -> engine.useActive(state, other, true))
-          .isInstanceOf(InvalidRequestException.class)
-          .hasMessageContaining("하나만");
-    }
-    for (int i = 0; i < 182; i++) tick(1000);
+    // 728: another ad skill may start while one runs, and both count.
     engine.useActive(state, "boostBuy", true);
     assertThat(accepted("buy")).isCloseTo(2 * buys, offset(1e-9));
+    assertThat(accepted("bullet")).isCloseTo(2 * bullets, offset(1e-9));
+    for (int i = 0; i < 182; i++) tick(1000);
+    assertThat(accepted("buy")).isCloseTo(buys, offset(1e-9));
 
     // 공격속도 2배 doubles the bullet budget.
     for (int i = 0; i < 182; i++) tick(1000);

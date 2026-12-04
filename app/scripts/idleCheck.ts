@@ -1077,13 +1077,14 @@ try {
     const boostSize = await boost.boundingBox()
     assert(boostSize && boostSize.width === 48 && boostSize.height === 48, 'compact round skill')
     await expect(boost).toBeEnabled()
+    // 하나가 도는 동안에도 나머지 둘을 쓸 수 있다 (728번).
     await expect(page.locator('[data-testid=idle-ad-active][data-code=boostFire]')).toHaveAttribute(
       'aria-label',
-      /다른 광고 스킬 사용 중/,
+      /공격속도 2배.*광고 효과 자세히 보기/,
     )
     await expect(page.locator('[data-testid=idle-ad-active][data-code=boostBuy]')).toHaveAttribute(
       'aria-label',
-      /다른 광고 스킬 사용 중/,
+      /매수공격 2배.*광고 효과 자세히 보기/,
     )
     await page.screenshot({ path: `/tmp/idle-actives-${width}.png` })
     // 매도벽 돌파 스테이지 (667번): 단추를 누르면 스테이지 고르기가 열린다. 1-1만 열려 있다.

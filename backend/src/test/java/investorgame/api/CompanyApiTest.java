@@ -136,18 +136,8 @@ class CompanyApiTest {
         .andExpect(jsonPath("$.idle.actives.length()").value(3))
         .andExpect(jsonPath("$.idle.actives[0].code").value("boostFire"))
         .andExpect(jsonPath("$.idle.actives[0].ad").value(true));
-    // 100벽을 아직 돌파하지 않은 계정은 서버에서도 차단한다.
-    postJson("/api/company/idle/active", "{\"code\":\"boostFire\",\"ad\":true}")
-        .andExpect(status().isBadRequest());
-    jdbc.sql(
-            "UPDATE raising_company SET state = jsonb_set(state, '{idle}', '{\"best\":100}'::jsonb) WHERE id = CAST(:id AS uuid)")
-        .param(
-            "id",
-            json(mvc.perform(get("/api/company").cookie(session)))
-                .read("$.companyId", String.class))
-        .update();
     postJson("/api/company/idle/active", "{\"code\":\"rally\"}").andExpect(status().isBadRequest());
-    // 광고 스킬은 ad가 참이어야 한다: 180초 동안 하나만 쓰고, 끝나면 다시 선택한다.
+    // 광고 스킬은 ad가 참이어야 한다. 첫 매도벽부터 쓰고 셋을 함께 켠다 (728번): 같은 스킬만 180초 동안 다시 못 쓴다.
     postJson("/api/company/idle/active", "{\"code\":\"boostFire\"}")
         .andExpect(status().isBadRequest());
     postJson("/api/company/idle/active", "{\"code\":\"boostFire\",\"ad\":true}")
@@ -157,9 +147,11 @@ class CompanyApiTest {
     postJson("/api/company/idle/active", "{\"code\":\"boostFire\",\"ad\":true}")
         .andExpect(status().isBadRequest());
     postJson("/api/company/idle/active", "{\"code\":\"boostBuy\",\"ad\":true}")
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.idle.actives[2].left").value(180.0));
     postJson("/api/company/idle/active", "{\"code\":\"boostDamage\",\"ad\":true}")
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.idle.actives[1].left").value(180.0));
   }
 
   /** 매도벽 돌파 스테이지를 되살렸다 (667번): 한 판의 결과를 받고, 한 판이면 일일 퀘스트가 찬다. */
