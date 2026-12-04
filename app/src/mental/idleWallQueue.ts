@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { arenaMap } from './arenaMaps'
+import { arenaMap, classicWall } from './arenaMaps'
 import { CELL_CRACKS, sellWallTexture, WALL_LABEL_STYLE } from './art'
 import { cellShares } from './assault'
 import { IDLE_PIERCE_FLOOR, idleBossWall } from './idlePierce'
@@ -121,6 +121,7 @@ export class IdleWallQueueFx {
             idleBossWall(wall),
             Math.max(0, crack),
             (width - 3) / (height - 3),
+            classicWall(wall),
           ),
         )
       layer.body

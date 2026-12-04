@@ -85,6 +85,13 @@ export const ARENA_MAPS: readonly ArenaMap[] = [
   },
 ]
 
+/**
+ * 자동 전투의 처음 쉰 벽은 전장 테마의 벽 대신 예전의 기본 매도벽(파란 장난감 블록 여섯 개, 50번째는 보라)으로 선다 (732번).
+ * 쉰한 번째부터는 전장마다의 벽이다. 토이 시티가 다시 도는 451번째부터도 전장의 벽이다.
+ */
+export const CLASSIC_WALLS = 50
+export const classicWall = (wall: number) => wall <= CLASSIC_WALLS
+
 /** 누적 플레이 횟수가 아니라 현재 매도벽을 따라가므로 재접속·후퇴에도 같은 맵이다. */
 export function arenaMap(wall: number) {
   return ARENA_MAPS[Math.floor((Math.max(1, wall) - 1) / 50) % ARENA_MAPS.length]
