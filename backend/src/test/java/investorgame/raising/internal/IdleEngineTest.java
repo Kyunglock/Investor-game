@@ -1946,7 +1946,8 @@ class IdleEngineTest {
     assertThat(fishUpgrade(c, "gold").bonus()).isEqualTo(2.5);
     assertThat(IdleEngine.goldScale(c)).isCloseTo(1.025, offset(1e-9));
     assertThat(engine.perSecond(c)).isCloseTo(income * 1.025, offset(1e-6));
-    // 벽 하나를 깬 보상도 2.5% 더 받는다.
+    // 벽 하나를 깬 보상도 더 받는다. 다음 벽은 물가로 4% 더 주므로, 그보다 크게 100단계(+50%)로 견준다.
+    c.fishLevels.put("gold", 100);
     c.idle.damage = IdleEngine.maxHp(c.idle.wall) - 1e-9;
     double reward = c.capital;
     tick(1000);
