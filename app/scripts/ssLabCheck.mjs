@@ -61,6 +61,7 @@ try {
       viewport: { width, height },
       reducedMotion: reduced ? 'reduce' : 'no-preference',
     })
+    await page.clock.install()
     let current = company(true)
     let failModel = width === 1280
     await page.route('**/reserve/ss-20/01-eclipse-poses.png', (route) =>
@@ -97,15 +98,29 @@ try {
       el.scrollTop = 0
     })
     await page.screenshot({ path: fileURLToPath(new URL(`entry-${width}.png`, shots)) })
-    await page.evaluate(() => {
-      window.ssSavedRandom = Math.random
-      Math.random = () => 0
-    })
+    // 1.6초 자동 종료와 Playwright의 스크롤/클릭 대기가 경쟁하지 않게 시간을 멈춘다.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
     const beforeDraw = [...writes]
-    await lab.getByRole('button', { name: /10회 시험 뽑기/ }).click()
+    const drawTen = lab.getByRole('button', { name: /10회 시험 뽑기/ })
+    await expect(drawTen).toBeEnabled()
+    // 중복 검사용 난수는 동기 클릭 안에서만 바꾼다. 배경 게임의 텍스처 ID에는 영향이 없다.
+    await drawTen.evaluate((button) => {
+      const random = Math.random
+      try {
+        Math.random = () => 0
+        button.click()
+      } finally {
+        Math.random = random
+      }
+    })
     if (!reduced) {
-      await expect(lab.getByRole('button', { name: /10회 시험 뽑기/ })).toBeDisabled()
+      await expect(drawTen).toBeDisabled()
+      // 실제 시간이 연출 길이를 넘어도 수동 건너뛰기 경로를 검증할 수 있어야 한다.
+      if (width === 1280) await page.waitForTimeout(1800)
+      await expect(lab.locator('.ss-result')).toHaveCount(0)
       await lab.getByRole('button', { name: '연출 건너뛰기' }).click()
+    } else {
+      await expect(lab.getByRole('button', { name: '연출 건너뛰기' })).toHaveCount(0)
     }
     await expect(lab.locator('.ss-result')).toHaveCount(10)
     await expect(lab.locator('.ss-new')).toHaveCount(1)
@@ -118,11 +133,16 @@ try {
     }
     await expect(lab.locator('.ss-result img').first()).toBeVisible()
     await lab.getByRole('button', { name: /1회 시험 뽑기/ }).click()
+    if (!reduced) {
+      await expect(lab.getByRole('button', { name: '연출 건너뛰기' })).toBeVisible()
+      await page.clock.runFor(1599)
+      await expect(lab.locator('.ss-result')).toHaveCount(0)
+      await expect(drawTen).toBeDisabled()
+      await page.clock.runFor(1)
+    }
     await expect(lab.locator('.ss-result')).toHaveCount(1, { timeout: 5000 })
-    await page.evaluate(() => {
-      Math.random = window.ssSavedRandom
-      delete window.ssSavedRandom
-    })
+    await expect(drawTen).toBeEnabled()
+    await page.clock.resume()
     assert.deepEqual(writes, beforeDraw, '시험 뽑기가 API에 상태를 썼다')
     await lab.getByRole('button', { name: '결과 접기' }).click()
     await lab.getByLabel('SS 고양이 검색').fill('없을이름')
