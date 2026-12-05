@@ -1,0 +1,54 @@
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useModalBack } from '../../app/useModalBack'
+import { canUseSSLab, drawSS, SS_CATS, type SSConcept } from './catalog'
+import { SSBattlePreview } from './SSBattlePreview'
+import './ss-lab.css'
+
+const art = import.meta.glob('../../mental/assets/reserve/ss-20/cards/*.png', { eager:true, query:'?url', import:'default' }) as Record<string,string>
+const theme=(cat:SSConcept)=>({'--ss-color':cat.color} as CSSProperties)
+
+function Card({cat,small=false}:{cat:SSConcept;small?:boolean}) {
+  return <article className={`ss-card ${small?'is-small':''}`} style={theme(cat)}>
+    <div className="ss-card-top"><b>SS</b><span>{cat.role}</span><i>{cat.symbol}</i></div>
+    <div className="ss-portrait"><img loading="lazy" src={art[`../../mental/assets/reserve/ss-20/cards/${cat.id}.png`]} alt={`${cat.name} 두 발 전투 모델`} /></div>
+    <small>{cat.title}</small><h3>{cat.name}</h3><p>{cat.symbol} {cat.skill}</p>
+  </article>
+}
+
+export default function SSLab({sandbox,onClose}:{sandbox:boolean;onClose:()=>void}) {
+  useModalBack(onClose,sandbox)
+  if(!canUseSSLab({sandbox})) return null
+  return <Lab onClose={onClose}/>
+}
+
+function Lab({onClose}:{onClose:()=>void}) {
+  const dialog=useRef<HTMLDialogElement>(null)
+  const [selected,setSelected]=useState(SS_CATS[0])
+  const [results,setResults]=useState<SSConcept[]>([])
+  const [phase,setPhase]=useState<'idle'|'charge'|'result'>('idle')
+  const [counts,setCounts]=useState<Record<string,number>>({})
+  const [replay,setReplay]=useState(0)
+  const [query,setQuery]=useState('')
+  const [reduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(()=>{const previous=document.activeElement as HTMLElement|null; const el=dialog.current;el?.showModal();return()=>{el?.close();previous?.focus()}},[])
+  useEffect(()=>{if(phase!=='charge')return;const timer=setTimeout(()=>setPhase('result'),1500);return()=>clearTimeout(timer)},[phase])
+  const draw=(count:1|10)=>{
+    if(phase==='charge')return
+    const next=drawSS(count);setResults(next);setSelected(next[0]);setReplay(r=>r+1)
+    setCounts(old=>{const updated={...old};for(const c of next)updated[c.id]=(updated[c.id]??0)+1;return updated})
+    setPhase(reduced?'result':'charge')
+  }
+  return createPortal(<dialog className="ss-lab" ref={dialog} aria-label="SS 연구소" onCancel={e=>{e.preventDefault();onClose()}}>
+    <header className="ss-lab-header"><div><small>TEST COLLECTION · 20 CATS</small><h2>SS 연구소</h2></div><button type="button" onClick={onClose} aria-label="SS 연구소 닫기">닫기 ×</button></header>
+    <p className="ss-lab-note">테스트 전용 · 무료 시험 뽑기 · 실제 보유 고양이와 재화에는 반영되지 않습니다.</p>
+    <div className="ss-draw-actions"><button type="button" disabled={phase==='charge'} onClick={()=>draw(1)}>1회 시험 뽑기</button><button type="button" disabled={phase==='charge'} onClick={()=>draw(10)}>10회 시험 뽑기</button><span>20종 균등 확률 · 중복 가능</span></div>
+    {phase==='charge'&&<div className="ss-summon" role="status"><span>✦</span><b>별빛이 모이고 있어요</b><button type="button" onClick={()=>setPhase('result')}>연출 건너뛰기</button></div>}
+    {phase==='result'&&<section className="ss-results" aria-label="시험 뽑기 결과"><h3 aria-live="polite">SS 고양이 {results.length}마리를 만났어요</h3><div>{results.map((cat,i)=><button type="button" key={`${cat.id}-${i}`} onClick={()=>{setSelected(cat);setReplay(r=>r+1)}} style={{animationDelay:`${i*.06}s`}}><Card cat={cat} small/><span>{cat.name} 상세 보기</span></button>)}</div><button type="button" onClick={()=>setPhase('idle')}>결과 접기</button></section>}
+    <section className="ss-detail" aria-label="선택한 고양이" style={theme(selected)}>
+      <Card cat={selected}/><div className="ss-skill"><small>{selected.role} · 고유 스킬</small><h2>{selected.symbol} {selected.skill}</h2><p>{selected.trigger}</p><p>{selected.effect}</p><dl><dt>추천 조합</dt><dd>{selected.synergy}</dd><dt>연출 방향</dt><dd>{selected.visual}</dd></dl><SSBattlePreview cat={selected} replay={replay}/><button type="button" onClick={()=>setReplay(r=>r+1)}>스킬 연출 다시 보기</button><small className="ss-preview-note">연출 프로토타입 · 실제 전투 수치와 효과는 미적용</small></div>
+    </section>
+    <div className="ss-roster-heading"><h3>SS 컬렉션 <small>{Object.keys(counts).length}/20 시험 획득</small></h3><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="이름 · 역할 · 스킬 검색" aria-label="SS 고양이 검색"/></div>
+    <div className="ss-collection">{SS_CATS.filter(c=>`${c.name} ${c.role} ${c.skill}`.includes(query.trim())).map(cat=><button type="button" key={cat.id} aria-pressed={selected.id===cat.id} onClick={()=>{setSelected(cat);setReplay(r=>r+1)}}><Card cat={cat} small/><span>{counts[cat.id]?`시험 획득 ${counts[cat.id]}회`:'상세 보기'}</span></button>)}</div>
+  </dialog>,document.body)
+}
