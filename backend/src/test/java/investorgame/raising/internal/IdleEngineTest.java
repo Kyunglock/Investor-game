@@ -589,8 +589,9 @@ class IdleEngineTest {
   void powerIsOneNumberThatEveryUpgradeRaisesAndTheWallDoesNotChange() {
     // 첫 고양이는 C등급 Lv.1의 총 피해 배율(125%)로 시작한다.
     start(1);
+    // 738번: 초당 피해에 비례한다. 권총 한 자루의 초당 피해 4.615(치명타 포함) × 2배속 × 100 = 923.
     double base = engine.view(state).power();
-    assertThat(base).isEqualTo(363);
+    assertThat(base).isEqualTo(923);
     state.idle.wall = 500;
     assertThat(engine.view(state).power()).as("the wall is not in it").isEqualTo(base);
     double last = base;
@@ -604,6 +605,19 @@ class IdleEngineTest {
     state.idle.cats.put("mint", 1);
     engine.fieldCat(state, "mint", true);
     assertThat(engine.view(state).power()).as("a fielded cat").isGreaterThan(last);
+  }
+
+  @Test
+  void powerGrowsInStepWithDamage() {
+    // 738번: 공격력이 두 배면 전투력도 두 배다. 전에는 제곱근이라 1.4배였다.
+    start(1);
+    double base = engine.view(state).power();
+    state.battleLevels.put("damage", 400);
+    assertThat(engine.view(state).power() / base).isCloseTo(2, offset(0.01));
+    state.battleLevels.put("fire", 1_000);
+    assertThat(engine.view(state).power() / base)
+        .as("공격 속도 +100%까지 네 배")
+        .isCloseTo(4, offset(0.01));
   }
 
   @Test
