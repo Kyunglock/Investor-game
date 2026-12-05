@@ -390,9 +390,8 @@ class MentalEngine {
   // 736번: 공격력과 공격 속도는 돈으로 사는 강화의 한 단계와 같다(735·734번).
   static final double FISH_DAMAGE_STEP_PERCENT = 0.25;
   static final double FISH_FIRE_STEP_PERCENT = 0.1;
-  // 골드 획득량 (706번): 한 단계에 2%. 골드는 강화 값을 사는 데 쓰이고 강화 값은 단계마다 30%씩 올라(646번) 골드 1%가 공격력 1%보다 훨씬
-  // 약하므로 두 배로 둔다.
-  static final double FISH_GOLD_STEP_PERCENT = 2;
+  // 골드 획득량 (706번): 처음에는 한 단계에 2%였다. 737번에 0.5%로 낮췄다: 너무 빨리 불었다.
+  static final double FISH_GOLD_STEP_PERCENT = 0.5;
 
   /** 영구 강화 한 단계의 효과(%): gold는 골드 획득량, 나머지는 그 능력치. */
   static double fishStep(String kind) {

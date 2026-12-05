@@ -702,7 +702,7 @@ paths:
               type: object
               required: [kind]
               properties:
-                kind: { type: string, enum: [damage, fire, hp, gold], description: "fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다" }
+                kind: { type: string, enum: [damage, fire, hp, gold], description: "fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706·737번): 한 단계에 0.5%, 벽·보스 보상과 시간 수입에 곱한다" }
                 levels: { type: integer, minimum: 1, maximum: 100, description: 묶어 올릴 단계 수. 없으면 한 단계 }
       responses:
         '200':
@@ -1815,7 +1815,7 @@ components:
                     type: object
                     required: [kind, level, cost, bonus, nextBonus, maxLevel]
                     properties:
-                      kind: { type: string, enum: [damage, fire, hp, gold], description: "fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다" }
+                      kind: { type: string, enum: [damage, fire, hp, gold], description: "fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706·737번): 한 단계에 0.5%, 벽·보스 보상과 시간 수입에 곱한다" }
                       level: { type: integer }
                       cost: { type: integer, format: int64, description: 다음 단계의 값(생선) }
                       bonus: { type: number, description: "지금 더해 주는 양(%). 소수일 수 있다 (736번)" }
