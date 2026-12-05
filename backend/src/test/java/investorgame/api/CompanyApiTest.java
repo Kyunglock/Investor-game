@@ -572,8 +572,8 @@ class CompanyApiTest {
     assertThat(opened.read("$.battleUpgrades[0].level", Integer.class)).isZero();
     assertThat(opened.read("$.battleUpgrades[0].price", Long.class)).isEqualTo(1_000_000L);
     assertThat(opened.read("$.battleUpgrades[0].nextBonusPercent", Double.class))
-        .as("한 단계 1% (653번)")
-        .isEqualTo(1.0);
+        .as("한 단계 0.25% (735번)")
+        .isEqualTo(0.25);
     assertThat(opened.read("$.battleUpgrades[0].maxLevel", Integer.class))
         .as("공격력은 끝없이 산다")
         .isZero();

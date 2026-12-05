@@ -486,7 +486,7 @@ class IdleEngineTest {
   @Test
   void aWallBehindNeverBreaksBeforeTheOneInFront() {
     start(1);
-    state.battleLevels.put("damage", 10000);
+    state.battleLevels.put("damage", 40_000);
     for (int i = 0; i < 30; i++) {
       tick(1000, new IdleHit(2, "bullet", 1000), new IdleHit(3, "bullet", 1000));
     }
@@ -519,7 +519,7 @@ class IdleEngineTest {
   @Test
   void whatIsLeftOfTheBreakingDamageGoesOnToTheNextWall() {
     // 화면이 먼저 벽을 부순다 (532번): 넘친 피해와 그 뒤의 명중은 다음 벽의 것이다.
-    state.battleLevels.put("damage", 10000);
+    state.battleLevels.put("damage", 40_000);
     start(1);
     tick(1000, new IdleHit(1, "bullet", 1, IdleEngine.maxHp(1) + 5));
     assertThat(state.idle.wall).isEqualTo(2);
@@ -542,7 +542,7 @@ class IdleEngineTest {
   @Test
   void piercedHitsKeepToTheWallTheyNameEvenFarBehind() {
     start(1);
-    state.battleLevels.put("damage", 10000);
+    state.battleLevels.put("damage", 40_000);
     tick(
         1000,
         new IdleHit(4, "bullet", 1, 2.0, 2),
@@ -784,7 +784,7 @@ class IdleEngineTest {
   @Test
   void theBossChallengeComesEveryFiftiethWallAndStartsWithACircuitBreaker() {
     start(9);
-    state.battleLevels.put("damage", 1_000_000);
+    state.battleLevels.put("damage", 4_000_000);
     // The tenth wall is an ordinary wall (550): no boss, no halt.
     tick(1000, new IdleHit(9, "bullet", 1, IdleEngine.maxHp(9), 0));
     assertThat(state.idle.wall).isEqualTo(10);
@@ -831,7 +831,7 @@ class IdleEngineTest {
   @Test
   void clearingABossPaysItsOwnRewardOnce() {
     start(49);
-    state.battleLevels.put("damage", 1_000_000);
+    state.battleLevels.put("damage", 4_000_000);
     assertThat(engine.view(state).bossReward()).isNull();
     tick(1000, new IdleHit(49, "bullet", 1, IdleEngine.maxHp(49), 0));
     assertThat(state.idle.wall).isEqualTo(50);
@@ -1869,16 +1869,16 @@ class IdleEngineTest {
     assertThatThrownBy(() -> engine.buyFishUpgrade(c, "damage"))
         .isInstanceOf(InvalidRequestException.class);
     assertThat(c.fish).isEqualTo(2);
-    // 영구 강화는 전투 강화에 곱한다 (636번): 전투 강화 10단계(+10%, 653번) × 영구 강화 2단계(+2%, 644번) = +12.2%.
+    // 영구 강화는 전투 강화에 곱한다 (636번): 전투 강화 10단계(+2.5%, 735번) × 영구 강화 2단계(+2%, 644번) = +4.55%.
     c.capital = 1e18;
     company.mental.buyUpgrade(c, "damage", 10);
-    assertThat(upgrade(c, "damage").bonusPercent()).isEqualTo(12.2);
+    assertThat(upgrade(c, "damage").bonusPercent()).isEqualTo(4.55);
     assertThat(upgrade(c, "damage").nextBonusPercent())
-        .as("11단계 +11% × 1.02 = +13.22%")
-        .isEqualTo(13.22);
-    // 성장 화면은 이 강화만의 값을 보인다 (661번): 영구 강화가 있어도 한 단계에 꼭 1%씩이다.
-    assertThat(upgrade(c, "damage").stepBonusPercent()).isEqualTo(10);
-    assertThat(upgrade(c, "damage").nextStepBonusPercent()).isEqualTo(11);
+        .as("11단계 +2.75% × 1.02 = +4.805%, 소수 둘째 자리에서 내린다")
+        .isEqualTo(4.8);
+    // 성장 화면은 이 강화만의 값을 보인다 (661번): 영구 강화가 있어도 한 단계에 꼭 0.25%씩이다.
+    assertThat(upgrade(c, "damage").stepBonusPercent()).isEqualTo(2.5);
+    assertThat(upgrade(c, "damage").nextStepBonusPercent()).isEqualTo(2.75);
     // 묶어 올리기 (663번): 2단계에서 열 단계는 3 + 4 + … + 12 = 75개. 생선이 닿는 데까지만 오르고, 한 단계도 못 사면 400.
     c.fish = 80;
     engine.buyFishUpgrade(c, "damage", 10);
@@ -1955,8 +1955,8 @@ class IdleEngineTest {
         .containsEntry("damage", 750)
         .containsEntry("fire", 500)
         .containsEntry("hp", fair);
-    // 653번: 한 단계가 다시 1%라 750단계는 +750%다. 벽 체력도 그만큼 커졌다(벽 1,000에서 3.5배).
-    assertThat(upgrade(state, "damage").bonusPercent()).isEqualTo(750);
+    // 735번: 공격력은 한 단계 0.25%라 750단계는 +187.5%다.
+    assertThat(upgrade(state, "damage").bonusPercent()).isEqualTo(187.5);
     // 734번: 연사는 한 단계 0.1%, 상한 2,000단계다. 옮긴 500단계는 +50%다.
     assertThat(upgrade(state, "fire").bonusPercent()).isEqualTo(50);
     assertThat(company.mental.adoptUpgradeCurve(state)).as("한 번만 옮긴다").isFalse();
