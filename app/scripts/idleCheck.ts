@@ -39,12 +39,12 @@ try {
         },
         {
           kind: 'fire',
-          level: 100,
+          level: 2000,
           price: 1000000,
           priceGrowthPercent: 10,
-          bonusPercent: 100,
-          nextBonusPercent: 100,
-          maxLevel: 100,
+          bonusPercent: 200,
+          nextBonusPercent: 200,
+          maxLevel: 2000,
         },
         {
           kind: 'hp',
@@ -422,7 +422,7 @@ try {
     await expect(page.getByTestId('idle-stat')).toHaveCount(3)
     const stat = (kind: string) => page.locator(`[data-testid=idle-stat][data-kind=${kind}]`)
     await expect(stat('fire')).toContainText('공격 속도')
-    await expect(stat('fire')).toContainText('+100% · 최대')
+    await expect(stat('fire')).toContainText('+200% · 최대')
     await expect(stat('fire').getByRole('button')).toBeDisabled()
     await expect(stat('fire').getByRole('button')).toHaveText('MAX')
     await expect(stat('hp')).toContainText('매수벽 체력')

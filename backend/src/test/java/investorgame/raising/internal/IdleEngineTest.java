@@ -300,7 +300,7 @@ class IdleEngineTest {
 
   @Test
   void fireUpgradeCannotMultiplySingleMeteorDamage() {
-    state.battleLevels.put("fire", 100);
+    state.battleLevels.put("fire", 2_000);
     start(16);
     state.idle.cats.put("night", 1);
     state.idle.fielded.add("night");
@@ -594,8 +594,9 @@ class IdleEngineTest {
     state.idle.wall = 500;
     assertThat(engine.view(state).power()).as("the wall is not in it").isEqualTo(base);
     double last = base;
+    // 공격 속도는 한 단계 0.1%라(734번) 숫자가 눈에 띄게 오르도록 100단계씩 올린다.
     for (String kind : List.of("damage", "fire", "hp")) {
-      state.battleLevels.put(kind, 10);
+      state.battleLevels.put(kind, 100);
       double now = engine.view(state).power();
       assertThat(now).as(kind).isGreaterThan(last);
       last = now;
@@ -1952,11 +1953,12 @@ class IdleEngineTest {
     assertThat(company.mental.adoptUpgradeCurve(state)).isTrue();
     assertThat(state.battleLevels)
         .containsEntry("damage", 750)
-        .containsEntry("fire", 100)
+        .containsEntry("fire", 500)
         .containsEntry("hp", fair);
     // 653번: 한 단계가 다시 1%라 750단계는 +750%다. 벽 체력도 그만큼 커졌다(벽 1,000에서 3.5배).
     assertThat(upgrade(state, "damage").bonusPercent()).isEqualTo(750);
-    assertThat(upgrade(state, "fire").bonusPercent()).isEqualTo(100);
+    // 734번: 연사는 한 단계 0.1%, 상한 2,000단계다. 옮긴 500단계는 +50%다.
+    assertThat(upgrade(state, "fire").bonusPercent()).isEqualTo(50);
     assertThat(company.mental.adoptUpgradeCurve(state)).as("한 번만 옮긴다").isFalse();
     // 옮긴 뒤에는 벽 몇 개 어치로 다음 단계를 산다: 다음 공격력 값이 벽 보상의 10배를 넘지 않는다.
     assertThat(company.mental.upgradePrice(750))

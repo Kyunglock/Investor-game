@@ -458,13 +458,15 @@ class MentalEngineTest {
         .as("고양이 속도 강화는 뺐고(394번) 체력(410번)을 넣었다. 치명타 피해(556번)와 매수벽 공격(710번)은 없앴다")
         .containsExactly("damage", "fire", "hp");
     assertThat(rule.stepPercent())
-        .as("공격력·연사·체력 모두 1% (653번, 648번에는 0.2%). 치명타 피해는 없앴다 (556번)")
+        .as("공격력·체력 1% (653번), 연사 0.1% (734번). 치명타 피해는 없앴다 (556번)")
         .containsEntry("damage", 1.0)
-        .containsEntry("fire", 1.0)
+        .containsEntry("fire", 0.1)
         .containsEntry("hp", 1.0)
         .doesNotContainKey("buy")
         .doesNotContainKey("crit");
-    assertThat(rule.maxPercent()).as("연사만 100%에서 멈춘다 (487번)").containsOnly(Map.entry("fire", 100));
+    assertThat(rule.maxPercent())
+        .as("연사만 200%에서 멈춘다 (487·734번)")
+        .containsOnly(Map.entry("fire", 200));
     long before = (long) c.capital;
     assertThat(ENGINE.mental.buyUpgrade(c, "damage", 1)).isEqualTo(1);
     assertThat(c.capital).isEqualTo(before - rule.basePrice());
@@ -510,25 +512,31 @@ class MentalEngineTest {
     assertThatThrownBy(() -> ENGINE.mental.buyUpgrade(c, "fire", rule.maxBatch() + 1))
         .isInstanceOf(InvalidRequestException.class);
 
-    // 연사는 100%(1% × 100단계, 653번)에서 멈춘다 (487번): 넘치게 보내도 상한까지만 사고, 닿은 뒤에는 400.
+    // 연사는 한 단계 0.1%다 (734번).
     c.capital = 4_000_000_000L;
-    assertThat(ENGINE.mental.buyUpgrade(c, "fire", 80)).isEqualTo(80);
+    assertThat(ENGINE.mental.buyUpgrade(c, "fire", 5)).isEqualTo(5);
+    assertThat(view(c, "fire").bonusPercent()).isEqualTo(0.5);
+    assertThat(view(c, "fire").nextBonusPercent()).isEqualTo(0.6);
+    assertThat(view(c, "fire").maxLevel()).isEqualTo(2_000);
+    // 200%(0.1% × 2,000단계)에서 멈춘다 (487·734번): 넘치게 보내도 상한까지만 사고, 닿은 뒤에는 400.
+    c.battleLevels.put("fire", 1_980);
+    c.capital = 1e50;
     double atThirty = c.capital;
     assertThat(ENGINE.mental.buyUpgrade(c, "fire", 100)).as("남은 20단계만 산다").isEqualTo(20);
     double twenty = 0;
-    for (int level = 80; level < 100; level++) {
+    for (int level = 1_980; level < 2_000; level++) {
       twenty += ENGINE.mental.upgradePrice(level);
     }
     assertThat(atThirty - c.capital).isCloseTo(twenty, withinPercentage(1e-6));
-    assertThat(view(c, "fire").bonusPercent()).isEqualTo(100);
-    assertThat(view(c, "fire").nextBonusPercent()).isEqualTo(100);
-    assertThat(view(c, "fire").maxLevel()).isEqualTo(100);
+    assertThat(view(c, "fire").bonusPercent()).isEqualTo(200);
+    assertThat(view(c, "fire").nextBonusPercent()).isEqualTo(200);
     assertThatThrownBy(() -> ENGINE.mental.buyUpgrade(c, "fire", 1))
         .isInstanceOf(InvalidRequestException.class);
-    // 상한이 생기기 전에 넘겨 산 단계는 상한으로 읽는다.
-    c.battleLevels.put("fire", 250);
-    assertThat(view(c, "fire").level()).isEqualTo(100);
-    assertThat(view(c, "fire").bonusPercent()).isEqualTo(100);
+    // 상한을 넘겨 적힌 단계는 상한으로 읽는다.
+    c.battleLevels.put("fire", 2_500);
+    assertThat(view(c, "fire").level()).isEqualTo(2_000);
+    assertThat(view(c, "fire").bonusPercent()).isEqualTo(200);
+    c.capital = 4_000_000_000L;
 
     // 치명타 피해 강화는 없앴다 (556번): 살 수 없고, 저장에 남은 단계는 쓴 돈을 돌려주고 지운다.
     assertThatThrownBy(() -> ENGINE.mental.buyUpgrade(c, "crit", 1))
