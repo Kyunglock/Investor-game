@@ -79,7 +79,7 @@ function stageName(company: Company) {
 }
 
 function percentText(percent: number) {
-  return Number(percent.toFixed(1)).toLocaleString('ko-KR')
+  return Number(percent.toFixed(2)).toLocaleString('ko-KR')
 }
 /** 능력치 (487번): 공격력·공격 속도·매수벽(체력 강화, 410번: 최대 멘탈과 그 절반인 매수벽 체력이 함께 오른다). 치명타 피해 강화는 없앴다 (556번). */
 const STATS: Record<Upgrade['kind'], { name: string; note: string }> = {

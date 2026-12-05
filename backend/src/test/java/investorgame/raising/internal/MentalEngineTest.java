@@ -458,8 +458,8 @@ class MentalEngineTest {
         .as("고양이 속도 강화는 뺐고(394번) 체력(410번)을 넣었다. 치명타 피해(556번)와 매수벽 공격(710번)은 없앴다")
         .containsExactly("damage", "fire", "hp");
     assertThat(rule.stepPercent())
-        .as("공격력·체력 1% (653번), 연사 0.1% (734번). 치명타 피해는 없앴다 (556번)")
-        .containsEntry("damage", 1.0)
+        .as("공격력 0.25% (735번), 연사 0.1% (734번), 체력 1% (653번). 치명타 피해는 없앴다 (556번)")
+        .containsEntry("damage", 0.25)
         .containsEntry("fire", 0.1)
         .containsEntry("hp", 1.0)
         .doesNotContainKey("buy")
@@ -488,8 +488,8 @@ class MentalEngineTest {
         .isGreaterThan(1e90);
     CompanyView.BattleUpgrade damage = view(c, "damage");
     assertThat(damage.level()).isEqualTo(1);
-    assertThat(damage.bonusPercent()).as("한 단계 1% (653번)").isEqualTo(1.0);
-    assertThat(damage.nextBonusPercent()).isEqualTo(2.0);
+    assertThat(damage.bonusPercent()).as("한 단계 0.25% (735번)").isEqualTo(0.25);
+    assertThat(damage.nextBonusPercent()).isEqualTo(0.5);
     assertThat(damage.price().longValue()).isEqualTo((long) ENGINE.mental.upgradePrice(1));
     assertThat(damage.priceGrowthPercent()).isEqualTo(rule.priceGrowthPercent());
 
