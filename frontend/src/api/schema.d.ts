@@ -1889,7 +1889,7 @@ export interface components {
                     /** @description 생선으로 올리는 영구 강화 (600번). 환생해도 남는다. 효과는 같은 종류의 battleUpgrades 효과에 이미 더해져 있다 */
                     upgrades: {
                         /**
-                         * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다
+                         * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706·737번): 한 단계에 0.5%, 벽·보스 보상과 시간 수입에 곱한다
                          * @enum {string}
                          */
                         kind: "damage" | "fire" | "hp" | "gold";
@@ -2968,7 +2968,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다
+                     * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706·737번): 한 단계에 0.5%, 벽·보스 보상과 시간 수입에 곱한다
                      * @enum {string}
                      */
                     kind: "damage" | "fire" | "hp" | "gold";

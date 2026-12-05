@@ -4,7 +4,7 @@ import { chromium, expect } from '@playwright/test'
 import { company as fixture } from './fixture.ts'
 
 /** 영구 강화 한 단계의 효과 (736번). 서버 MentalEngine.fishStep과 같다. */
-const FISH_STEPS = { damage: 0.25, fire: 0.1, hp: 1, gold: 2 }
+const FISH_STEPS = { damage: 0.25, fire: 0.1, hp: 1, gold: 0.5 }
 
 const extraCats = JSON.parse(
   readFileSync(
@@ -83,7 +83,7 @@ try {
           fromWall: 51,
           adGain: 0,
           // 영구 강화 (600번).
-          // 736번: 공격력 0.25%, 공격 속도 0.1%(2,000단계까지), 매수벽 체력 1%, 골드 획득량 2%.
+          // 736번: 공격력 0.25%, 공격 속도 0.1%(2,000단계까지), 매수벽 체력 1%, 골드 획득량 0.5%(737번).
           upgrades: Object.entries(FISH_STEPS).map(([kind, step]) => ({
             kind,
             level: 0,
@@ -440,9 +440,9 @@ try {
     await expect(page.locator('[data-testid=idle-stat]')).toHaveCount(0)
     const forever = (kind: string) => page.locator(`[data-testid=fish-upgrade][data-kind=${kind}]`)
     await expect(page.getByTestId('fish-upgrade')).toHaveCount(4)
-    // 골드 획득량 (706번): 한 단계에 2%.
+    // 골드 획득량 (706·737번): 한 단계에 0.5%.
     await expect(forever('gold')).toContainText('골드 획득량 Lv.0')
-    await expect(forever('gold')).toContainText('+0% → +2%')
+    await expect(forever('gold')).toContainText('+0% → +0.5%')
     // 663번: 성장과 같은 강화 횟수(×1·×10·최대 100)로 묶어 올린다.
     await expect(page.getByTestId('fish-count').getByRole('button')).toHaveCount(3)
     await expect(forever('damage')).toContainText('공격력 Lv.0')
