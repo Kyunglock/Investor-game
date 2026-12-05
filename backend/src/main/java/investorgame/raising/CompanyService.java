@@ -158,7 +158,7 @@ public interface CompanyService {
    */
   CompanyView rebirth(UUID sessionId, boolean ad);
 
-  /** 생선으로 영구 강화(damage·hp·buy)를 한 단계 올린다 (600번). 환생해도 남는다. 생선이 모자라거나 없는 강화면 400. */
+  /** 생선으로 영구 강화(damage·fire·hp·gold)를 한 단계 올린다 (600번). 환생해도 남는다. 생선이 모자라거나 없는 강화면 400. */
   CompanyView buyFishUpgrade(UUID sessionId, String kind, int levels);
 
   /**

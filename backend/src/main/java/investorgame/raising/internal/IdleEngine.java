@@ -854,7 +854,10 @@ class IdleEngine {
     CompanyState.Idle s = state(c);
     List<Shooter> shooters =
         permanentOnly
-            ? shooters(c, 1 + MentalEngine.fishBonus(c, "damage") / 100.0, 1)
+            ? shooters(
+                c,
+                1 + MentalEngine.fishBonus(c, "damage") / 100.0,
+                1 + MentalEngine.fishBonus(c, "fire") / 100.0)
             : shooters(c);
     double total = 0;
     for (Shooter shooter : shooters) {
@@ -1487,6 +1490,10 @@ class IdleEngine {
       throw new InvalidRequestException("한 번에 1~" + FISH_MAX_BATCH + "단계를 올린다");
     }
     int level = c.fishLevels.getOrDefault(kind, 0);
+    // 공격 속도는 상한까지만 오른다 (736번): 닿은 뒤에 사면 400, 묶음은 상한까지만 산다.
+    int max = engine.mental.fishMaxLevel(kind);
+    if (level >= max) throw new InvalidRequestException("더 올릴 수 없는 영구 강화다: " + kind);
+    levels = Math.min(levels, max - level);
     int bought = 0;
     while (bought < levels && c.fish >= MentalEngine.fishUpgradeCost(level + bought)) {
       c.fish -= MentalEngine.fishUpgradeCost(level + bought);

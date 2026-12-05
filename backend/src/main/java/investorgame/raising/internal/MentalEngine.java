@@ -268,7 +268,7 @@ class MentalEngine {
       throw new InvalidRequestException("한 번에 1~" + batch + "단계까지 올린다: " + levels);
     }
     int level = upgradeLevel(c, kind);
-    int max = maxLevel(kind);
+    int max = maxLevel(c, kind);
     if (level >= max) {
       throw new InvalidRequestException("더 올릴 수 없는 강화다: " + kind);
     }
@@ -316,7 +316,7 @@ class MentalEngine {
         continue;
       }
       long scaled = (long) level * OLD_CURVE_LEVELS;
-      c.battleLevels.put(kind, (int) Math.min(Math.min(scaled, fair), maxLevel(kind)));
+      c.battleLevels.put(kind, (int) Math.min(Math.min(scaled, fair), maxLevel(c, kind)));
     }
     c.upgradeCurve = UPGRADE_CURVE;
     return true;
@@ -359,39 +359,55 @@ class MentalEngine {
     return changed;
   }
 
-  /** 효과 상한(487번)에 닿는 단계. 상한이 없으면 Integer.MAX_VALUE. */
-  private int maxLevel(String kind) {
+  /**
+   * 효과 상한(487번)에 닿는 단계. 상한이 없으면 Integer.MAX_VALUE. 상한은 영구 강화와 함께 쓴다 (736번): 영구 강화가 채운 만큼 살 수 있는 단계가
+   * 준다.
+   */
+  private int maxLevel(CompanyState c, String kind) {
     CompanyProperties.Upgrades rule = properties.mental().upgrades();
     Integer cap = rule.maxPercent().get(kind);
-    return cap == null
-        ? Integer.MAX_VALUE
-        : (int) Math.floor(cap / rule.stepPercent().get(kind) + 1e-9);
+    if (cap == null) {
+      return Integer.MAX_VALUE;
+    }
+    double room = Math.max(0, cap - fishBonus(c, kind));
+    return (int) Math.floor(room / rule.stepPercent().get(kind) + 1e-9);
   }
 
-  /** 지금 단계. 상한이 생기기 전에 넘겨 산 단계는 상한으로 읽는다 (487번). */
+  /** 지금 단계. 상한을 넘겨 산 단계는 상한으로 읽는다 (487번). */
   private int upgradeLevel(CompanyState c, String kind) {
-    return Math.min(c.battleLevels.getOrDefault(kind, 0), maxLevel(kind));
+    return Math.min(c.battleLevels.getOrDefault(kind, 0), maxLevel(c, kind));
   }
 
   /**
-   * 영구 강화 (decisions.md 600번): 환생해서 얻은 생선으로 올리고 환생해도 남는다. 전투 강화의 효과에 그대로 더한다: 공격력·매수벽 체력은 한 단계에
-   * FISH_STEP_PERCENT%, 매수벽 공격은 한 단계에 FISH_STEP_SHARES주.
+   * 영구 강화 (decisions.md 600번): 환생해서 얻은 생선으로 올리고 환생해도 남는다. 공격력·매수벽 체력은 전투 강화에 곱하고(636번), 공격 속도는 전투
+   * 강화에 더해 같은 상한을 함께 쓴다 (736번).
    */
-  static final List<String> FISH_UPGRADES = List.of("damage", "hp", "gold");
+  static final List<String> FISH_UPGRADES = List.of("damage", "fire", "hp", "gold");
 
   // 처음의 10분의 1로 낮췄다가 (602번: 10%·100주는 너무 셌다) 세 배로 올렸다 (625번: 1%·10주는 환생의 보람이 없었다).
-  // 644번에 1%로 낮췄다: 환생을 되풀이해 수백 단계가 쌓이면 화력이 수십 배가 되었다. 돈으로 사는 공격력 한 단계와 같다.
-  static final int FISH_STEP_PERCENT = 1;
+  // 644번에 1%로 낮췄다: 환생을 되풀이해 수백 단계가 쌓이면 화력이 수십 배가 되었다.
+  static final double FISH_STEP_PERCENT = 1;
+  // 736번: 공격력과 공격 속도는 돈으로 사는 강화의 한 단계와 같다(735·734번).
+  static final double FISH_DAMAGE_STEP_PERCENT = 0.25;
+  static final double FISH_FIRE_STEP_PERCENT = 0.1;
   // 골드 획득량 (706번): 한 단계에 2%. 골드는 강화 값을 사는 데 쓰이고 강화 값은 단계마다 30%씩 올라(646번) 골드 1%가 공격력 1%보다 훨씬
   // 약하므로 두 배로 둔다.
-  static final int FISH_GOLD_STEP_PERCENT = 2;
+  static final double FISH_GOLD_STEP_PERCENT = 2;
 
   /** 영구 강화 한 단계의 효과(%): gold는 골드 획득량, 나머지는 그 능력치. */
-  static int fishStep(String kind) {
+  static double fishStep(String kind) {
     return switch (kind) {
+      case "damage" -> FISH_DAMAGE_STEP_PERCENT;
+      case "fire" -> FISH_FIRE_STEP_PERCENT;
       case "gold" -> FISH_GOLD_STEP_PERCENT;
       default -> FISH_STEP_PERCENT;
     };
+  }
+
+  /** 영구 강화의 최대 단계 (736번): 전투 강화에 효과 상한이 있는 종류(공격 속도)는 그 상한까지다. 없으면 Integer.MAX_VALUE. */
+  int fishMaxLevel(String kind) {
+    Integer cap = properties.mental().upgrades().maxPercent().get(kind);
+    return cap == null ? Integer.MAX_VALUE : (int) Math.floor(cap / fishStep(kind) + 1e-9);
   }
 
   /** 영구 강화를 level에서 한 단계 올리는 값: 다음 단계의 번호만큼의 생선(1, 2, 3 …). */
@@ -399,20 +415,29 @@ class MentalEngine {
     return level + 1L;
   }
 
-  /** 영구 강화가 전투 강화에 곱하는 양(%). 영구 강화가 없는 종류는 0. */
-  static int fishBonus(CompanyState c, String kind) {
+  /** 영구 강화의 효과(%). 영구 강화가 없는 종류는 0. 소수 둘째 자리로 맞춘다(0.1 × 3이 0.30000…04로 보이지 않게). */
+  static double fishBonus(CompanyState c, String kind) {
     if (!FISH_UPGRADES.contains(kind)) return 0;
-    return c.fishLevels.getOrDefault(kind, 0) * fishStep(kind);
+    return fishBonus(kind, c.fishLevels.getOrDefault(kind, 0));
+  }
+
+  private static double fishBonus(String kind, int level) {
+    return Math.round(level * fishStep(kind) * 100) / 100.0;
   }
 
   List<CompanyView.FishUpgrade> fishUpgradeViews(CompanyState c) {
     return FISH_UPGRADES.stream()
         .map(
             kind -> {
-              int level = c.fishLevels.getOrDefault(kind, 0);
-              int step = fishStep(kind);
+              int max = fishMaxLevel(kind);
+              int level = Math.min(c.fishLevels.getOrDefault(kind, 0), max);
               return new CompanyView.FishUpgrade(
-                  kind, level, fishUpgradeCost(level), level * step, (level + 1) * step);
+                  kind,
+                  level,
+                  fishUpgradeCost(level),
+                  fishBonus(kind, level),
+                  fishBonus(kind, Math.min(level + 1, max)),
+                  max == Integer.MAX_VALUE ? 0 : max);
             })
         .toList();
   }
@@ -429,12 +454,15 @@ class MentalEngine {
    * 소수 효과(648번: 한 단계 0.2%)에 영구 강화를 곱해 얹는다. 정수 효과의 withFish와 같은 셈이고, 소수 둘째 자리에서 내린다(0.2 × 3이
    * 0.6000…01로 보이지 않게).
    */
-  static double withFish(double percent, int fishPercent) {
+  static double withFish(double percent, double fishPercent) {
     double v = (100 + percent) * (100 + fishPercent) / 100 - 100;
     return Math.floor(v * 100 + 1e-6) / 100;
   }
 
-  /** 전투 강화의 화면 값 (367·394번): 강화마다 지금 단계·다음 값·효과. 효과에는 영구 강화(600번)가 곱해져 있다(636번, 매수벽 공격의 주는 더한다). */
+  /**
+   * 전투 강화의 화면 값 (367·394번): 강화마다 지금 단계·다음 값·효과. 효과에는 영구 강화(600번)가 곱해져 있다(636번). 효과 상한이 있는 강화(공격
+   * 속도)는 곱하지 않고 더해 상한을 함께 쓴다 (736번): 곱하면 둘 다 상한일 때 9배라 가장 빠른 공격 간격에 걸린다.
+   */
   List<CompanyView.BattleUpgrade> upgradeViews(CompanyState c) {
     CompanyProperties.Upgrades rule = properties.mental().upgrades();
     return UPGRADES.stream()
@@ -442,21 +470,28 @@ class MentalEngine {
             kind -> {
               int level = upgradeLevel(c, kind);
               double step = rule.stepPercent().getOrDefault(kind, 0.0);
-              int max = maxLevel(kind);
-              int fishPercent = fishBonus(c, kind);
+              int max = maxLevel(c, kind);
+              double fishPercent = fishBonus(c, kind);
+              boolean capped = rule.maxPercent().containsKey(kind);
+              double own = level * step;
+              double nextOwn = Math.min(level + 1, max) * step;
+              double now = capped ? withFish(own + fishPercent, 0) : withFish(own, fishPercent);
+              double next =
+                  capped ? withFish(nextOwn + fishPercent, 0) : withFish(nextOwn, fishPercent);
               return new CompanyView.BattleUpgrade(
                   kind,
                   level,
                   CompanyView.money(upgradePrice(level)),
                   rule.priceGrowthPercent(),
-                  withFish(level * step, fishPercent),
-                  withFish(Math.min(level + 1, max) * step, fishPercent),
-                  withFish(level * step, 0),
-                  withFish(Math.min(level + 1, max) * step, 0),
+                  now,
+                  next,
+                  withFish(own, 0),
+                  withFish(nextOwn, 0),
                   // 매수벽 공격 강화를 없앴다 (710번): 수량으로 오르는 강화는 이제 없다.
                   0,
                   0,
-                  max == Integer.MAX_VALUE ? 0 : max);
+                  // 0은 "끝없이 산다"는 뜻이라, 영구 강화가 상한을 다 채워 살 단계가 없어도 1로 적는다(사면 400이다).
+                  max == Integer.MAX_VALUE ? 0 : Math.max(1, max));
             })
         .toList();
   }

@@ -421,12 +421,14 @@ public record CompanyView(
    * 영구 강화 하나 (decisions.md 600번): 생선으로 올리고 환생해도 남는다. 효과는 같은 종류의 전투 강화(battleUpgrades)의 효과에 이미 더해져
    * 있다.
    *
-   * @param kind damage(공격력)·hp(매수벽 체력)·buy(매수벽 공격)
+   * @param kind damage(공격력)·fire(공격 속도, 736번)·hp(매수벽 체력)·gold(골드 획득량)
    * @param cost 다음 단계의 값(생선)
-   * @param bonus 지금 더해 주는 양. buy는 주, 나머지는 %
-   * @param nextBonus 한 단계 올리면 더해 주는 양
+   * @param bonus 지금 더해 주는 양(%). 소수일 수 있다 (736번)
+   * @param nextBonus 한 단계 올리면 더해 주는 양(%)
+   * @param maxLevel 최대 단계 (736번): 공격 속도는 효과 상한에 닿는 단계. 0이면 끝없이 오른다
    */
-  public record FishUpgrade(String kind, int level, long cost, int bonus, int nextBonus) {}
+  public record FishUpgrade(
+      String kind, int level, long cost, double bonus, double nextBonus, int maxLevel) {}
 
   /**
    * 고양이 뽑기에서 나온 한 마리 (517번).

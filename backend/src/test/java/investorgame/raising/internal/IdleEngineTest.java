@@ -1493,7 +1493,7 @@ class IdleEngineTest {
     assertThat(state.fish).as("1 + 2 + 3 + 4마리를 돌려받는다").isEqualTo(15);
     assertThat(engine.view(state).rebirth().upgrades())
         .extracting(u -> u.kind())
-        .containsExactly("damage", "hp", "gold");
+        .containsExactly("damage", "fire", "hp", "gold");
   }
 
   @Test
@@ -1840,42 +1840,43 @@ class IdleEngineTest {
     c.fish = 30;
     c.rebirths = 1;
     // 생선으로 영구 강화를 올린다 (600번): 값은 다음 단계의 번호만큼(1, 2, 3 …)이고, 고양이 레벨은 생선으로 올리지 않는다.
-    // 한 단계에 1% (644번, 전에는 3%), 매수벽 공격은 30주 그대로.
+    // 공격력은 한 단계에 0.25% (736번, 전에는 1%), 매수벽 체력은 1% (644번).
     assertThat(fishUpgrade(c, "damage").cost()).isEqualTo(1);
     assertThat(upgrade(c, "damage").bonusPercent()).isZero();
     engine.buyFishUpgrade(c, "damage");
     engine.buyFishUpgrade(c, "damage");
     assertThat(c.fish).isEqualTo(27);
     assertThat(fishUpgrade(c, "damage").level()).isEqualTo(2);
-    assertThat(fishUpgrade(c, "damage").bonus()).isEqualTo(2);
-    assertThat(fishUpgrade(c, "damage").nextBonus()).isEqualTo(3);
+    assertThat(fishUpgrade(c, "damage").bonus()).isEqualTo(0.5);
+    assertThat(fishUpgrade(c, "damage").nextBonus()).isEqualTo(0.75);
+    assertThat(fishUpgrade(c, "damage").maxLevel()).as("0이면 끝없이 오른다").isZero();
     assertThat(fishUpgrade(c, "damage").cost()).isEqualTo(3);
-    assertThat(upgrade(c, "damage").bonusPercent()).as("전투 강화가 없으면 영구 강화만큼").isEqualTo(2);
+    assertThat(upgrade(c, "damage").bonusPercent()).as("전투 강화가 없으면 영구 강화만큼").isEqualTo(0.5);
     assertThat(upgrade(c, "damage").level()).as("전투 강화의 단계는 그대로다").isZero();
     engine.buyFishUpgrade(c, "hp");
     assertThat(upgrade(c, "hp").bonusPercent()).isEqualTo(1);
-    assertThat(upgrade(c, "fire").bonusPercent()).as("공격 속도는 영구 강화가 없다").isZero();
+    assertThat(upgrade(c, "fire").bonusPercent()).as("공격 속도는 아직 올리지 않았다").isZero();
     assertThat(c.fish).isEqualTo(26);
     assertThat(c.idle.cats.get("sky")).isEqualTo(3);
     // 환생해도 남는다.
     c.idle.wall = 51;
     engine.rebirth(c);
     assertThat(c.fishLevels).containsEntry("damage", 2).containsEntry("hp", 1);
-    assertThat(upgrade(c, "damage").bonusPercent()).isEqualTo(2);
+    assertThat(upgrade(c, "damage").bonusPercent()).isEqualTo(0.5);
     // 없는 강화와 생선이 모자랄 때는 400.
-    assertThatThrownBy(() -> engine.buyFishUpgrade(c, "fire"))
+    assertThatThrownBy(() -> engine.buyFishUpgrade(c, "crit"))
         .isInstanceOf(InvalidRequestException.class);
     c.fish = 2;
     assertThatThrownBy(() -> engine.buyFishUpgrade(c, "damage"))
         .isInstanceOf(InvalidRequestException.class);
     assertThat(c.fish).isEqualTo(2);
-    // 영구 강화는 전투 강화에 곱한다 (636번): 전투 강화 10단계(+2.5%, 735번) × 영구 강화 2단계(+2%, 644번) = +4.55%.
+    // 영구 강화는 전투 강화에 곱한다 (636번): 전투 강화 10단계(+2.5%, 735번) × 영구 강화 2단계(+0.5%, 736번) = +3.01%.
     c.capital = 1e18;
     company.mental.buyUpgrade(c, "damage", 10);
-    assertThat(upgrade(c, "damage").bonusPercent()).isEqualTo(4.55);
+    assertThat(upgrade(c, "damage").bonusPercent()).isEqualTo(3.01);
     assertThat(upgrade(c, "damage").nextBonusPercent())
-        .as("11단계 +2.75% × 1.02 = +4.805%, 소수 둘째 자리에서 내린다")
-        .isEqualTo(4.8);
+        .as("11단계 +2.75% × 1.005 = +3.26375%, 소수 둘째 자리에서 내린다")
+        .isEqualTo(3.26);
     // 성장 화면은 이 강화만의 값을 보인다 (661번): 영구 강화가 있어도 한 단계에 꼭 0.25%씩이다.
     assertThat(upgrade(c, "damage").stepBonusPercent()).isEqualTo(2.5);
     assertThat(upgrade(c, "damage").nextStepBonusPercent()).isEqualTo(2.75);
@@ -1896,6 +1897,40 @@ class IdleEngineTest {
     // 벽 1,000쯤(+3,000%)에서 영구 강화 +300%는 네 배다: 더하면 +3,300%뿐이었다.
     assertThat(MentalEngine.withFish(3000, 300)).isEqualTo(12_300);
     assertThat(c.fishLevels).containsEntry("damage", 2);
+  }
+
+  @Test
+  void 영구_강화_공격_속도는_전투_강화에_더하고_상한을_함께_쓴다() {
+    // 736번: 한 단계에 0.1%, 2,000단계(+200%)까지. 곱하지 않고 더해서, 전투 강화와 합쳐 200%를 넘지 않는다.
+    start(1);
+    CompanyState c = state;
+    assertThat(fishUpgrade(c, "fire").nextBonus()).isEqualTo(0.1);
+    assertThat(fishUpgrade(c, "fire").maxLevel()).isEqualTo(2_000);
+    c.fish = 1_000;
+    engine.buyFishUpgrade(c, "fire", 10);
+    assertThat(c.fishLevels).containsEntry("fire", 10);
+    assertThat(fishUpgrade(c, "fire").bonus()).isEqualTo(1);
+    assertThat(upgrade(c, "fire").bonusPercent()).as("전투 강화가 없으면 영구 강화만큼").isEqualTo(1);
+    assertThat(upgrade(c, "fire").maxLevel()).as("영구 강화가 채운 1%만큼 살 단계가 준다").isEqualTo(1_990);
+    // 전투 강화 500단계(+50%)에 더한다: +51%. 곱했다면 +51.5%다.
+    c.battleLevels.put("fire", 500);
+    assertThat(upgrade(c, "fire").bonusPercent()).isEqualTo(51);
+    assertThat(upgrade(c, "fire").stepBonusPercent()).as("성장 화면은 이 강화만의 값").isEqualTo(50);
+    // 둘을 합쳐 200%에서 멈춘다.
+    c.battleLevels.put("fire", 2_000);
+    assertThat(upgrade(c, "fire").level()).isEqualTo(1_990);
+    assertThat(upgrade(c, "fire").bonusPercent()).isEqualTo(200);
+    // 영구 강화도 2,000단계에서 멈춘다: 묶음은 상한까지만 사고, 닿은 뒤에는 400.
+    c.fishLevels.put("fire", 1_998);
+    c.fish = 1_000_000;
+    engine.buyFishUpgrade(c, "fire", 100);
+    assertThat(c.fishLevels).as("남은 두 단계만 산다").containsEntry("fire", 2_000);
+    assertThat(c.fish).isEqualTo(1_000_000 - 1_999 - 2_000);
+    assertThat(fishUpgrade(c, "fire").bonus()).isEqualTo(200);
+    assertThat(fishUpgrade(c, "fire").nextBonus()).isEqualTo(200);
+    assertThatThrownBy(() -> engine.buyFishUpgrade(c, "fire"))
+        .isInstanceOf(InvalidRequestException.class);
+    assertThat(upgrade(c, "fire").bonusPercent()).isEqualTo(200);
   }
 
   @Test

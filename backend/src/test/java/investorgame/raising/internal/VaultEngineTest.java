@@ -117,7 +117,8 @@ class VaultEngineTest {
     assertThat(idle.vaultDps(c, party)).isEqualTo(base);
     assertThat(idle.vaultDps(c, null)).isEqualTo(field);
     assertThat(idle.partyDps(c, party)).isGreaterThan(base);
-    c.fishLevels.put("damage", 100);
+    // 736번: 영구 강화 공격력은 한 단계 0.25%라 400단계가 +100%다.
+    c.fishLevels.put("damage", 400);
     assertThat(idle.vaultDps(c, party)).isEqualTo(base * 2);
     vault.reportBoss(c, 1e30, party);
     assertThat(vault.view(c).boss().best())
