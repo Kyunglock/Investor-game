@@ -4,7 +4,9 @@ import { createPortal } from 'react-dom'
 import { useModalBack } from '../app/useModalBack'
 import { haptic } from '../fx/haptics'
 import { sfx } from '../fx/sound'
+import { AuroraRevealFx } from '../mental/AuroraRevealFx'
 import { JackpotFx, REVEAL_HOLD_MS } from '../mental/JackpotFx'
+import { AuroraCatCard } from './AuroraCatCard'
 import { CatPortrait, catTrait } from './CatPortrait'
 import { catRevealPlan, holdsReveal, shinyCat } from './catGrade'
 import { plusLabel } from './catPlus'
@@ -51,6 +53,7 @@ export function CatReveal({
   const [reduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const sounded = useRef(false)
   const plan = catRevealPlan(result?.cat.grade ?? 'C', result?.isNew ?? false)
+  const aurora = result?.cat.grade === 'SS'
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     dialog.current?.showModal()
@@ -133,10 +136,16 @@ export function CatReveal({
         {phase === 'wow' && result ? (
           <section className="jackpot-view" data-testid="cat-reveal-wow" aria-live="polite">
             <p className="jackpot-title">✦ {result.cat.grade} 등급 새 고양이! ✦</p>
-            <div className="weapon-reveal-art cat-reveal-art">
-              <CatPortrait code={result.cat.code} grade={result.cat.grade} />
-            </div>
-            <h2>{result.cat.name}</h2>
+            {aurora ? (
+              <AuroraCatCard cat={result.cat} isNew={result.isNew} />
+            ) : (
+              <>
+                <div className="weapon-reveal-art cat-reveal-art">
+                  <CatPortrait code={result.cat.code} grade={result.cat.grade} />
+                </div>
+                <h2>{result.cat.name}</h2>
+              </>
+            )}
             <small>엄청난 고양이가 찾아왔어요!</small>
           </section>
         ) : phase !== 'result' ? (
@@ -178,24 +187,30 @@ export function CatReveal({
                 {result.cat.skills.length > 0 &&
                   ` · 고유 ${skillNames(result.cat)} Lv.${result.cat.skillLevel}`}
               </span>
-              <div className="weapon-reveal-art cat-reveal-art">
-                <CatPortrait code={result.cat.code} grade={result.cat.grade} />
-                {/* 고유 스킬 배지 (531번): 초상화 귀퉁이에 건다. */}
-                {/* 스킬은 A등급부터 있고 S등급은 둘이다 (561번). */}
-                {result.cat.skills.length > 0 && (
-                  <span className="cat-reveal-badge">
-                    {result.cat.skills.map((skill) => (
-                      <SkillBadge
-                        key={skill.code}
-                        skill={skill.code}
-                        level={result.cat.skillLevel}
-                        size={result.cat.skills.length > 1 ? 46 : 58}
-                      />
-                    ))}
-                  </span>
-                )}
-              </div>
-              <h2>{result.cat.name}</h2>
+              {aurora ? (
+                <AuroraCatCard cat={result.cat} isNew={result.isNew} settled={hold} showSkills />
+              ) : (
+                <>
+                  <div className="weapon-reveal-art cat-reveal-art">
+                    <CatPortrait code={result.cat.code} grade={result.cat.grade} />
+                    {/* 고유 스킬 배지 (531번): 초상화 귀퉁이에 건다. */}
+                    {/* 스킬은 A등급부터 있고 S등급은 둘이다 (561번). */}
+                    {result.cat.skills.length > 0 && (
+                      <span className="cat-reveal-badge">
+                        {result.cat.skills.map((skill) => (
+                          <SkillBadge
+                            key={skill.code}
+                            skill={skill.code}
+                            level={result.cat.skillLevel}
+                            size={result.cat.skills.length > 1 ? 46 : 58}
+                          />
+                        ))}
+                      </span>
+                    )}
+                  </div>
+                  <h2>{result.cat.name}</h2>
+                </>
+              )}
               <p className="weapon-reveal-stats">
                 무기 공격력의 {result.cat.damagePercent}% · {catTrait(result.cat)}
               </p>
@@ -228,8 +243,9 @@ export function CatReveal({
             </section>
           )
         )}
-        {phase === 'wow' && <JackpotFx />}
+        {phase === 'wow' && !aurora && <JackpotFx />}
       </div>
+      {aurora && (phase === 'wow' || phase === 'result') && <AuroraRevealFx />}
     </dialog>,
     document.body,
   )

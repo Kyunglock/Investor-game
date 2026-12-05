@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { createPortal } from 'react-dom'
 import { haptic } from '../fx/haptics'
 import { sfx } from '../fx/sound'
+import { AuroraCardEdge, AuroraRevealFx } from './AuroraRevealFx'
 import { JackpotFx, REVEAL_HOLD_MS } from './JackpotFx'
 import './weapon-reveal.css'
 
@@ -240,6 +241,7 @@ export function TenReveal({
               data-shiny={opened && shown.shiny}
               data-jackpot={opened && shown.jackpot}
               data-open={opened}
+              data-aurora={(opened && shown.sound === 'SS') || undefined}
               data-hold={Boolean(shown.hold)}
               aria-label={opened ? undefined : '뒤집힌 카드 · 누르면 바로 열기'}
               style={{ '--card-color': shown.color } as CSSProperties}
@@ -261,6 +263,7 @@ export function TenReveal({
                   <small className="ten-single-note">{shown.note}</small>
                 </span>
               </span>
+              {opened && shown.sound === 'SS' && <AuroraCardEdge />}
               {/* 열리는 순간의 번쩍임: 빛나는 장에만. */}
               {shown.shiny && opened && <i className="ten-burst" aria-hidden="true" />}
             </button>
@@ -346,8 +349,9 @@ export function TenReveal({
             </section>
           )
         )}
-        {holding && <JackpotFx key={at} />}
+        {holding && shown?.sound !== 'SS' && <JackpotFx key={at} />}
       </div>
+      {opened && shown?.sound === 'SS' && <AuroraRevealFx key={at} />}
     </dialog>,
     document.body,
   )
