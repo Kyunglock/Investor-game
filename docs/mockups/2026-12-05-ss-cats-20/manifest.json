@@ -1,0 +1,166 @@
+{
+  "purpose": "SS급 신규 고양이 20종 시안. 게임 미등록, 출시 순서 미정. 정면과 후면 디자인 제안이며 전투 스프라이트나 3D 모델 파일이 아님.",
+  "generator": "built-in image_gen",
+  "cats": [
+    {
+      "number": 1,
+      "name": "월식냥",
+      "file": "01-eclipse.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-c7a267f6-d43a-40f1-bdb7-2f58a345d84b.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 01\" and character name \"월식냥\". Subject: charcoal black short-haired cat, ivory crescent forehead, copper eyes, circular crescent-shaped thick tail with pale tip, tiny moon medallion. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 2,
+      "name": "일륜냥",
+      "file": "02-solar.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-c49b897b-1894-4edc-8404-0f72ab704d11.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 02\" and character name \"일륜냥\". Subject: cream and honey gold cat, rounded sun-ray cheek mane, amber eyes, sun-disc chest marking, round pompom tail. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 3,
+      "name": "성운냥",
+      "file": "03-nebula.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-57f674bb-d752-4857-a710-8ab66ae0c639.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 03\" and character name \"성운냥\". Subject: deep plum fluffy cat, sculpted lavender nebula swirls on coat, pale blue eyes, large cloud-shaped tail with three embedded star markings. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 4,
+      "name": "혜성냥",
+      "file": "04-comet.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-e2c8fb85-497f-4909-971b-c7df6abd7820.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 04\" and character name \"혜성냥\". Subject: pearl white sleek cat, teal swept-back head tuft, golden eyes, a single long curved fluffy tail striped teal to silver like a comet. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 5,
+      "name": "시간냥",
+      "file": "05-chrono.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-72f34347-31da-48a7-8a45-fe81a6036c0c.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 05\" and character name \"시간냥\". Subject: warm sepia folded-ear cat, antique gold hourglass chest pendant, mismatched amber and turquoise eyes, thick spiral tail with two brass bands. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 6,
+      "name": "뇌운냥",
+      "file": "06-thunder.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-4e8a2726-f22f-4d44-9372-9957709c4f52.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 06\" and character name \"뇌운냥\". Subject: storm blue round cat, bright yellow lightning forehead tuft, dark fluffy cloud collar, yellow eyes, short zigzag-shaped chunky tail. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 7,
+      "name": "설련냥",
+      "file": "07-lotus.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-004626ec-6007-451c-96e8-2d50a98d9a10.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 07\" and character name \"설련냥\". Subject: snow white fluffy cat with pale pink lotus-petal cheek ruff, ice blue eyes, small lotus bud atop head, petal-shaped fluffy tail. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 8,
+      "name": "흑요냥",
+      "file": "08-obsidian.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-7527c37e-894e-40b9-ab79-9d48d5202667.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 08\" and character name \"흑요냥\". Subject: smooth near-black cat with chunky faceted dark-purple cheek accents, luminous magenta eyes, short triangular ears, faceted club-shaped tail. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 9,
+      "name": "수정냥",
+      "file": "09-crystal.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-d1f008b9-7068-42e0-9b12-dae60df531f2.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 09\" and character name \"수정냥\". Subject: pale aqua cat with three translucent rounded crystal tufts on forehead, violet eyes, white cheeks, single clear quartz-like thick tail tip. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 10,
+      "name": "백야냥",
+      "file": "10-white-night.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-4b8aca91-1e20-4e22-b03c-8c5a412e1fd5.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 10\" and character name \"백야냥\". Subject: ivory long-haired cat, midnight blue ear tips, soft gold eyes, little navy star cloak over shoulders, enormous white plume tail with navy tip. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 11,
+      "name": "용왕냥",
+      "file": "11-dragon.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-a7d4a691-e947-4539-9ad1-c101f5b08373.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 11\" and character name \"용왕냥\". Subject: jade green CAT with feline triangular ears plus two tiny rounded gold horns, ivory muzzle, amber eyes, scaled jade tail and tiny pearl collar, clearly cat not dragon. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 12,
+      "name": "봉황냥",
+      "file": "12-phoenix.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-8b185060-9857-4023-8157-24932375a9c6.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 12\" and character name \"봉황냥\". Subject: coral red fluffy cat, gold feather-shaped cheek tufts, emerald eyes, three-lobed flowing feather-like cat tail, tiny golden forehead ornament. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 13,
+      "name": "해태냥",
+      "file": "13-guardian.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-bba9c68d-74d1-4759-b081-a0bdb88fd913.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 13\" and character name \"해태냥\". Subject: stone grey stocky CAT with rounded ears and curled sculpted mane, turquoise eyes, gold bell collar, short curled tail, friendly guardian statue motif. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 14,
+      "name": "천록냥",
+      "file": "14-deer.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-68674d5f-5048-4f74-8479-a40bb51984ab.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 14\" and character name \"천록냥\". Subject: pale sage cat with two tiny cream branch-like antlers in addition to cat ears, brown eyes, ivory chest, white spots, thick leaf-shaped tail. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 15,
+      "name": "인어냥",
+      "file": "15-mer-cat.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-a952d762-fc85-4819-8307-e68d96183ec7.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 15\" and character name \"인어냥\". Subject: pearl lilac cat with four normal cat paws, small rounded aqua fin cheek accents, sapphire eyes, thick cat tail ending in a small pearlescent fan fin, shell pendant. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 16,
+      "name": "황금냥",
+      "file": "16-gold.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-bf85bba0-5904-4d35-b600-309f902cd782.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 16\" and character name \"황금냥\". Subject: warm gold British shorthair cat, plump round cheeks, emerald eyes, small ivory crown tilted between ears, white bib, curled thick golden tail, tiny coin pendant. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 17,
+      "name": "백작냥",
+      "file": "17-count.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-34e7066d-961c-4600-a0d7-dfec89cf5e38.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 17\" and character name \"백작냥\". Subject: burgundy and cream tuxedo cat, folded ears, sleepy golden eyes, small plum velvet shoulder cape, ruby brooch, long hooked tail with cream tip. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 18,
+      "name": "몽환냥",
+      "file": "18-dream.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-ed71f838-03c6-4c51-a7e8-75fbffee92f9.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 18\" and character name \"몽환냥\". Subject: pastel periwinkle folded-ear cat, closed happy crescent eyes, fluffy cream cloud collar, small pillow-like cloud tip on tail, tiny pink sleeping-cap-like head tuft. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 19,
+      "name": "무지개냥",
+      "file": "19-prism.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-ece96aab-1d4c-41fa-b3a0-606d598cdd3a.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 19\" and character name \"무지개냥\". Subject: milk white cat, restrained opalescent rainbow along ear rims and cheek tufts, heterochromia pink and mint eyes, six soft pastel bands on large curled tail, small prism pendant. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    },
+    {
+      "number": 20,
+      "name": "별수호냥",
+      "file": "20-star-warden.png",
+      "source": "C:\\Users\\kyungroak\\.codex\\generated_images\\01a243a6-bbfe-7001-a897-83de7e7be5e0\\exec-26043646-c5a4-4cb8-91fe-f99d83fcd694.png",
+      "prompt": "Use case: stylized-concept. Asset: unreleased SS-tier cat character design proposal for Investor-game. Make ONE polished square character concept sheet for ONE unique cat. Warm ivory background, restrained gold hairline border. Large front full-body view at left (65% width) and smaller rear three-quarter full-body view at right (35%), SAME character identity consistent across both. Match cute collectible clay-toy game cats: enormous round head, tiny chunky body, four short paws, sculpted smooth fur tufts, soft rounded shading, warm dark-brown contour definition, shiny expressive eyes, very cute. Distinct readable silhouette suitable for small game sprites, modest premium fantasy details, no realistic fur, no humanoid body, no weapons, no scenery, no floating particles obscuring body. Show ears, paws and full tail uncropped in both views. Clear text at upper left only: \"SS 20\" and character name \"별수호냥\". Subject: midnight navy stocky cat, cream muzzle, five-point gold forehead marking, bright cyan eyes, small rounded silver shoulder guards, thick tail with star-shaped fluffy tip. Both views should look like the same premium game figurine.",
+      "status": "concept-only-unreleased"
+    }
+  ]
+}

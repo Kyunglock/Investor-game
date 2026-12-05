@@ -1,0 +1,3282 @@
+[
+  {
+    "number": 1,
+    "name": "월식냥",
+    "file": "01-eclipse-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5405986330186784,
+    "solidPixels": 670903,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 89,
+          "y": 18,
+          "w": 270,
+          "h": 367
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 483,
+          "y": 24,
+          "w": 276,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 895,
+          "y": 25,
+          "w": 270,
+          "h": 360
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 88,
+          "y": 431,
+          "w": 274,
+          "h": 366
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 489,
+          "y": 435,
+          "w": 272,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 889,
+          "y": 435,
+          "w": 276,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 89,
+          "y": 852,
+          "w": 272,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 482,
+          "y": 848,
+          "w": 277,
+          "h": 366
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 886,
+          "y": 846,
+          "w": 270,
+          "h": 368
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "name": "일륜냥",
+    "file": "02-solar-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5228105787158922,
+    "solidPixels": 639554,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 91,
+          "y": 24,
+          "w": 278,
+          "h": 366
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 483,
+          "y": 24,
+          "w": 291,
+          "h": 364
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 887,
+          "y": 26,
+          "w": 290,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 81,
+          "y": 440,
+          "w": 289,
+          "h": 362
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 486,
+          "y": 439,
+          "w": 282,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 881,
+          "y": 439,
+          "w": 283,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 92,
+          "y": 852,
+          "w": 275,
+          "h": 364
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 486,
+          "y": 851,
+          "w": 285,
+          "h": 365
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 888,
+          "y": 853,
+          "w": 282,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "name": "성운냥",
+    "file": "03-nebula-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5565418730238675,
+    "solidPixels": 649479,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 90,
+          "y": 27,
+          "w": 259,
+          "h": 360
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 493,
+          "y": 26,
+          "w": 268,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 892,
+          "y": 28,
+          "w": 269,
+          "h": 359
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 88,
+          "y": 440,
+          "w": 263,
+          "h": 359
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 496,
+          "y": 444,
+          "w": 260,
+          "h": 357
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 899,
+          "y": 445,
+          "w": 267,
+          "h": 355
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 94,
+          "y": 857,
+          "w": 266,
+          "h": 360
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 492,
+          "y": 854,
+          "w": 263,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 895,
+          "y": 851,
+          "w": 272,
+          "h": 366
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 4,
+    "name": "혜성냥",
+    "file": "04-comet-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.4141172490454787,
+    "solidPixels": 605536,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 100,
+          "y": 36,
+          "w": 250,
+          "h": 342
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 492,
+          "y": 36,
+          "w": 252,
+          "h": 342
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 897,
+          "y": 35,
+          "w": 247,
+          "h": 343
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 97,
+          "y": 432,
+          "w": 255,
+          "h": 348
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 493,
+          "y": 431,
+          "w": 254,
+          "h": 349
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 896,
+          "y": 433,
+          "w": 261,
+          "h": 347
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 98,
+          "y": 837,
+          "w": 274,
+          "h": 355
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 485,
+          "y": 839,
+          "w": 277,
+          "h": 353
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 883,
+          "y": 839,
+          "w": 274,
+          "h": 353
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 5,
+    "name": "시간냥",
+    "file": "05-chrono-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.557319607558842,
+    "solidPixels": 649852,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 102,
+          "y": 36,
+          "w": 250,
+          "h": 352
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 485,
+          "y": 37,
+          "w": 272,
+          "h": 349
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 891,
+          "y": 36,
+          "w": 274,
+          "h": 350
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 82,
+          "y": 445,
+          "w": 279,
+          "h": 354
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 484,
+          "y": 444,
+          "w": 273,
+          "h": 354
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 897,
+          "y": 445,
+          "w": 275,
+          "h": 353
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 89,
+          "y": 853,
+          "w": 273,
+          "h": 364
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 485,
+          "y": 851,
+          "w": 276,
+          "h": 366
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 886,
+          "y": 850,
+          "w": 275,
+          "h": 367
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 6,
+    "name": "뇌운냥",
+    "file": "06-thunder-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5432110070740138,
+    "solidPixels": 671338,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 84,
+          "y": 16,
+          "w": 262,
+          "h": 378
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 476,
+          "y": 20,
+          "w": 271,
+          "h": 375
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 884,
+          "y": 23,
+          "w": 280,
+          "h": 372
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 78,
+          "y": 435,
+          "w": 276,
+          "h": 376
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 479,
+          "y": 435,
+          "w": 279,
+          "h": 375
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 884,
+          "y": 434,
+          "w": 276,
+          "h": 376
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 75,
+          "y": 853,
+          "w": 279,
+          "h": 376
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 485,
+          "y": 852,
+          "w": 285,
+          "h": 377
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 907,
+          "y": 851,
+          "w": 269,
+          "h": 378
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 7,
+    "name": "설련냥",
+    "file": "07-lotus-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.4594802215049004,
+    "solidPixels": 646496,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 97,
+          "y": 21,
+          "w": 259,
+          "h": 374
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 482,
+          "y": 20,
+          "w": 273,
+          "h": 375
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 892,
+          "y": 19,
+          "w": 271,
+          "h": 376
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 93,
+          "y": 435,
+          "w": 264,
+          "h": 376
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 488,
+          "y": 435,
+          "w": 270,
+          "h": 376
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 896,
+          "y": 434,
+          "w": 264,
+          "h": 376
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 92,
+          "y": 850,
+          "w": 265,
+          "h": 380
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 488,
+          "y": 850,
+          "w": 264,
+          "h": 380
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 895,
+          "y": 849,
+          "w": 260,
+          "h": 381
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 8,
+    "name": "흑요냥",
+    "file": "08-obsidian-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5758580516827809,
+    "solidPixels": 626908,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 90,
+          "y": 28,
+          "w": 259,
+          "h": 355
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 489,
+          "y": 28,
+          "w": 272,
+          "h": 355
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 897,
+          "y": 29,
+          "w": 275,
+          "h": 354
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 95,
+          "y": 443,
+          "w": 258,
+          "h": 358
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 495,
+          "y": 442,
+          "w": 260,
+          "h": 358
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 893,
+          "y": 443,
+          "w": 263,
+          "h": 357
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 94,
+          "y": 862,
+          "w": 267,
+          "h": 358
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 496,
+          "y": 859,
+          "w": 271,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 903,
+          "y": 856,
+          "w": 261,
+          "h": 364
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 9,
+    "name": "수정냥",
+    "file": "09-crystal-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5071903878879451,
+    "solidPixels": 668607,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 86,
+          "y": 26,
+          "w": 262,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 489,
+          "y": 25,
+          "w": 268,
+          "h": 364
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 898,
+          "y": 26,
+          "w": 266,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 88,
+          "y": 437,
+          "w": 262,
+          "h": 364
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 492,
+          "y": 438,
+          "w": 265,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 898,
+          "y": 440,
+          "w": 278,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 85,
+          "y": 853,
+          "w": 278,
+          "h": 368
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 481,
+          "y": 853,
+          "w": 276,
+          "h": 368
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 897,
+          "y": 854,
+          "w": 271,
+          "h": 367
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 10,
+    "name": "백야냥",
+    "file": "10-white-night-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.4637167443765278,
+    "solidPixels": 621331,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 81,
+          "y": 21,
+          "w": 268,
+          "h": 352
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 489,
+          "y": 34,
+          "w": 277,
+          "h": 339
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 899,
+          "y": 39,
+          "w": 270,
+          "h": 335
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 82,
+          "y": 447,
+          "w": 270,
+          "h": 335
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 489,
+          "y": 441,
+          "w": 275,
+          "h": 341
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 901,
+          "y": 444,
+          "w": 271,
+          "h": 339
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 86,
+          "y": 854,
+          "w": 271,
+          "h": 341
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 496,
+          "y": 846,
+          "w": 270,
+          "h": 349
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 908,
+          "y": 844,
+          "w": 262,
+          "h": 350
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 11,
+    "name": "용왕냥",
+    "file": "11-dragon-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5384943619015641,
+    "solidPixels": 638581,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 87,
+          "y": 24,
+          "w": 258,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 482,
+          "y": 24,
+          "w": 273,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 883,
+          "y": 29,
+          "w": 275,
+          "h": 356
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 85,
+          "y": 445,
+          "w": 262,
+          "h": 356
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 487,
+          "y": 447,
+          "w": 265,
+          "h": 354
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 886,
+          "y": 448,
+          "w": 274,
+          "h": 354
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 86,
+          "y": 864,
+          "w": 278,
+          "h": 359
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 489,
+          "y": 864,
+          "w": 273,
+          "h": 360
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 891,
+          "y": 864,
+          "w": 279,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 12,
+    "name": "봉황냥",
+    "file": "12-phoenix-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5506939198074932,
+    "solidPixels": 651734,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 91,
+          "y": 21,
+          "w": 267,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 491,
+          "y": 24,
+          "w": 272,
+          "h": 360
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 891,
+          "y": 24,
+          "w": 274,
+          "h": 360
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 92,
+          "y": 438,
+          "w": 267,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 496,
+          "y": 440,
+          "w": 260,
+          "h": 359
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 890,
+          "y": 440,
+          "w": 271,
+          "h": 359
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 88,
+          "y": 854,
+          "w": 273,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 491,
+          "y": 852,
+          "w": 268,
+          "h": 364
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 890,
+          "y": 851,
+          "w": 275,
+          "h": 365
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 13,
+    "name": "해태냥",
+    "file": "13-guardian-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.4924782959283085,
+    "solidPixels": 622226,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 95,
+          "y": 18,
+          "w": 264,
+          "h": 360
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 486,
+          "y": 17,
+          "w": 269,
+          "h": 360
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 880,
+          "y": 18,
+          "w": 275,
+          "h": 359
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 92,
+          "y": 435,
+          "w": 268,
+          "h": 360
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 495,
+          "y": 434,
+          "w": 266,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 886,
+          "y": 433,
+          "w": 271,
+          "h": 362
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 100,
+          "y": 851,
+          "w": 275,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 494,
+          "y": 851,
+          "w": 270,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 879,
+          "y": 853,
+          "w": 274,
+          "h": 361
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 14,
+    "name": "천록냥",
+    "file": "14-deer-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.4624722419358531,
+    "solidPixels": 647840,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 81,
+          "y": 15,
+          "w": 256,
+          "h": 362
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 481,
+          "y": 14,
+          "w": 268,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 889,
+          "y": 14,
+          "w": 272,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 81,
+          "y": 428,
+          "w": 267,
+          "h": 367
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 494,
+          "y": 430,
+          "w": 262,
+          "h": 365
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 898,
+          "y": 428,
+          "w": 271,
+          "h": 367
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 85,
+          "y": 845,
+          "w": 275,
+          "h": 368
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 483,
+          "y": 846,
+          "w": 271,
+          "h": 367
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 899,
+          "y": 843,
+          "w": 271,
+          "h": 370
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 15,
+    "name": "인어냥",
+    "file": "15-mer-cat-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.36745126917627546,
+    "solidPixels": 646260,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 93,
+          "y": 28,
+          "w": 262,
+          "h": 358
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 493,
+          "y": 29,
+          "w": 268,
+          "h": 356
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 898,
+          "y": 33,
+          "w": 266,
+          "h": 352
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 93,
+          "y": 448,
+          "w": 270,
+          "h": 356
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 488,
+          "y": 448,
+          "w": 264,
+          "h": 356
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 882,
+          "y": 447,
+          "w": 283,
+          "h": 357
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 81,
+          "y": 860,
+          "w": 283,
+          "h": 363
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 483,
+          "y": 856,
+          "w": 291,
+          "h": 367
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 895,
+          "y": 852,
+          "w": 285,
+          "h": 371
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 16,
+    "name": "황금냥",
+    "file": "16-gold-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.7344249597460376,
+    "solidPixels": 351966,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 117,
+          "y": 76,
+          "w": 203,
+          "h": 276
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 513,
+          "y": 75,
+          "w": 208,
+          "h": 276
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 921,
+          "y": 75,
+          "w": 211,
+          "h": 276
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 110,
+          "y": 480,
+          "w": 211,
+          "h": 271
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 528,
+          "y": 480,
+          "w": 205,
+          "h": 272
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 933,
+          "y": 479,
+          "w": 207,
+          "h": 273
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 124,
+          "y": 885,
+          "w": 207,
+          "h": 274
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 527,
+          "y": 887,
+          "w": 206,
+          "h": 272
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 936,
+          "y": 887,
+          "w": 214,
+          "h": 272
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 17,
+    "name": "백작냥",
+    "file": "17-count-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5383703568040007,
+    "solidPixels": 627840,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 100,
+          "y": 34,
+          "w": 276,
+          "h": 343
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 489,
+          "y": 34,
+          "w": 263,
+          "h": 343
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 879,
+          "y": 34,
+          "w": 267,
+          "h": 343
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 96,
+          "y": 435,
+          "w": 266,
+          "h": 349
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 495,
+          "y": 434,
+          "w": 270,
+          "h": 350
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 889,
+          "y": 430,
+          "w": 270,
+          "h": 354
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 95,
+          "y": 840,
+          "w": 274,
+          "h": 357
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 487,
+          "y": 843,
+          "w": 280,
+          "h": 354
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 878,
+          "y": 842,
+          "w": 276,
+          "h": 355
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 18,
+    "name": "몽환냥",
+    "file": "18-dream-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.5664839022305656,
+    "solidPixels": 358937,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 123,
+          "y": 67,
+          "w": 189,
+          "h": 276
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 521,
+          "y": 66,
+          "w": 200,
+          "h": 277
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 928,
+          "y": 67,
+          "w": 202,
+          "h": 275
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 119,
+          "y": 476,
+          "w": 203,
+          "h": 280
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 525,
+          "y": 476,
+          "w": 198,
+          "h": 280
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 930,
+          "y": 474,
+          "w": 205,
+          "h": 282
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 121,
+          "y": 886,
+          "w": 205,
+          "h": 281
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 517,
+          "y": 888,
+          "w": 211,
+          "h": 278
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 936,
+          "y": 886,
+          "w": 199,
+          "h": 281
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 19,
+    "name": "무지개냥",
+    "file": "19-prism-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.4978772870991456,
+    "solidPixels": 696871,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 99,
+          "y": 20,
+          "w": 267,
+          "h": 371
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 487,
+          "y": 20,
+          "w": 277,
+          "h": 372
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 892,
+          "y": 21,
+          "w": 277,
+          "h": 371
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 92,
+          "y": 435,
+          "w": 273,
+          "h": 369
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 491,
+          "y": 438,
+          "w": 269,
+          "h": 366
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 888,
+          "y": 440,
+          "w": 271,
+          "h": 364
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 86,
+          "y": 853,
+          "w": 270,
+          "h": 369
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 479,
+          "y": 854,
+          "w": 269,
+          "h": 369
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 885,
+          "y": 853,
+          "w": 272,
+          "h": 371
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  },
+  {
+    "number": 20,
+    "name": "별수호냥",
+    "file": "20-star-warden-poses.png",
+    "width": 1254,
+    "height": 1254,
+    "transparentFraction": 0.4644003622220696,
+    "solidPixels": 654558,
+    "frames": [
+      {
+        "index": 0,
+        "angle": -60,
+        "cell": {
+          "x": 0,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 80,
+          "y": 21,
+          "w": 269,
+          "h": 367
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 1,
+        "angle": -45,
+        "cell": {
+          "x": 418,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 487,
+          "y": 22,
+          "w": 265,
+          "h": 366
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 2,
+        "angle": -30,
+        "cell": {
+          "x": 836,
+          "y": 0,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 898,
+          "y": 23,
+          "w": 264,
+          "h": 365
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 3,
+        "angle": -15,
+        "cell": {
+          "x": 0,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 85,
+          "y": 438,
+          "w": 262,
+          "h": 367
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 4,
+        "angle": 0,
+        "cell": {
+          "x": 418,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 485,
+          "y": 437,
+          "w": 271,
+          "h": 369
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 5,
+        "angle": 15,
+        "cell": {
+          "x": 836,
+          "y": 418,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 894,
+          "y": 440,
+          "w": 273,
+          "h": 366
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 6,
+        "angle": 30,
+        "cell": {
+          "x": 0,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 83,
+          "y": 857,
+          "w": 272,
+          "h": 368
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 7,
+        "angle": 45,
+        "cell": {
+          "x": 418,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 487,
+          "y": 856,
+          "w": 260,
+          "h": 369
+        },
+        "borderOpaquePixels": 0
+      },
+      {
+        "index": 8,
+        "angle": 60,
+        "cell": {
+          "x": 836,
+          "y": 836,
+          "w": 418,
+          "h": 418
+        },
+        "bounds": {
+          "x": 900,
+          "y": 856,
+          "w": 272,
+          "h": 368
+        },
+        "borderOpaquePixels": 0
+      }
+    ]
+  }
+]
