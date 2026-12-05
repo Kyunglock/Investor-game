@@ -1889,7 +1889,7 @@ export interface components {
                     /** @description 생선으로 올리는 영구 강화 (600번). 환생해도 남는다. 효과는 같은 종류의 battleUpgrades 효과에 이미 더해져 있다 */
                     upgrades: {
                         /**
-                         * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다
+                         * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706·737번): 한 단계에 0.5%, 벽·보스 보상과 시간 수입에 곱한다
                          * @enum {string}
                          */
                         kind: "damage" | "fire" | "hp" | "gold";
@@ -1907,7 +1907,7 @@ export interface components {
                         maxLevel: number;
                     }[];
                 };
-                /** @description 전투력 (538번). 성장 탭이 보여 주는 숫자 하나: 모든 총·스킬의 초당 피해(치명타 포함)와 매수 주문, 매수벽 체력 강화를 묶었다. 벽 번호는 보지 않는다 */
+                /** @description 전투력 (538·738번). 성장 탭이 보여 주는 숫자 하나: 모든 총·스킬의 초당 피해(치명타 포함)에 비례하고 매수벽 체력 강화가 곱해진다. 벽 번호는 보지 않는다 */
                 power: number;
                 /** @description 고양이 (488·501번). 뽑기로 얻고, 출전한 고양이만 제 총으로 함께 쏘고 제 스킬을 쓴다. 스킬은 A등급부터 있다 (561번) */
                 cats: {
@@ -2968,7 +2968,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다
+                     * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706·737번): 한 단계에 0.5%, 벽·보스 보상과 시간 수입에 곱한다
                      * @enum {string}
                      */
                     kind: "damage" | "fire" | "hp" | "gold";

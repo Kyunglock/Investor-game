@@ -589,8 +589,9 @@ class IdleEngineTest {
   void powerIsOneNumberThatEveryUpgradeRaisesAndTheWallDoesNotChange() {
     // 첫 고양이는 C등급 Lv.1의 총 피해 배율(125%)로 시작한다.
     start(1);
+    // 738번: 초당 피해에 비례한다. 권총 한 자루의 초당 피해 4.615(치명타 포함) × 2배속 × 100 = 923.
     double base = engine.view(state).power();
-    assertThat(base).isEqualTo(363);
+    assertThat(base).isEqualTo(923);
     state.idle.wall = 500;
     assertThat(engine.view(state).power()).as("the wall is not in it").isEqualTo(base);
     double last = base;
@@ -604,6 +605,19 @@ class IdleEngineTest {
     state.idle.cats.put("mint", 1);
     engine.fieldCat(state, "mint", true);
     assertThat(engine.view(state).power()).as("a fielded cat").isGreaterThan(last);
+  }
+
+  @Test
+  void powerGrowsInStepWithDamage() {
+    // 738번: 공격력이 두 배면 전투력도 두 배다. 전에는 제곱근이라 1.4배였다.
+    start(1);
+    double base = engine.view(state).power();
+    state.battleLevels.put("damage", 400);
+    assertThat(engine.view(state).power() / base).isCloseTo(2, offset(0.01));
+    state.battleLevels.put("fire", 1_000);
+    assertThat(engine.view(state).power() / base)
+        .as("공격 속도 +100%까지 네 배")
+        .isCloseTo(4, offset(0.01));
   }
 
   @Test
@@ -1935,18 +1949,19 @@ class IdleEngineTest {
 
   @Test
   void 영구_강화_골드_획득량은_벽_보상과_시간_수입을_늘린다() {
-    // 706번: 한 단계에 2%. 벽·보스 보상과 시간 수입(화면의 초당 수입)에 곱한다.
+    // 706·737번: 한 단계에 0.5%. 벽·보스 보상과 시간 수입(화면의 초당 수입)에 곱한다.
     start(1);
     CompanyState c = state;
     double income = engine.perSecond(c);
     assertThat(fishUpgrade(c, "gold").bonus()).isZero();
-    assertThat(fishUpgrade(c, "gold").nextBonus()).isEqualTo(2);
+    assertThat(fishUpgrade(c, "gold").nextBonus()).isEqualTo(0.5);
     c.fish = 100;
     engine.buyFishUpgrade(c, "gold", 5);
-    assertThat(fishUpgrade(c, "gold").bonus()).isEqualTo(10);
-    assertThat(IdleEngine.goldScale(c)).isCloseTo(1.1, offset(1e-9));
-    assertThat(engine.perSecond(c)).isCloseTo(income * 1.1, offset(1e-6));
-    // 벽 하나를 깬 보상도 10% 더 받는다.
+    assertThat(fishUpgrade(c, "gold").bonus()).isEqualTo(2.5);
+    assertThat(IdleEngine.goldScale(c)).isCloseTo(1.025, offset(1e-9));
+    assertThat(engine.perSecond(c)).isCloseTo(income * 1.025, offset(1e-6));
+    // 벽 하나를 깬 보상도 더 받는다. 다음 벽은 물가로 4% 더 주므로, 그보다 크게 100단계(+50%)로 견준다.
+    c.fishLevels.put("gold", 100);
     c.idle.damage = IdleEngine.maxHp(c.idle.wall) - 1e-9;
     double reward = c.capital;
     tick(1000);

@@ -878,16 +878,16 @@ class IdleEngine {
     return SPEED * total;
   }
 
-  // 전투력 (538): the weights of the parts that are not bullet or skill damage.
+  // 전투력 (538): the scale, and the weight of the buy wall's health upgrade.
   private static final double POWER_SCALE = 100;
-  private static final double POWER_BUY_ORDERS = 2;
-  private static final double POWER_BUY_ORDER = 1.0;
   private static final double POWER_HP_WEIGHT = 0.25;
 
   /**
-   * 전투력 (decisions.md 538번): 성장 탭이 보여 주는 숫자 하나. 모든 총과 스킬의 초당 피해(치명타 기대값 포함)에 매수 주문의 피해를 더하고, 매수벽 체력
-   * 강화의 4분의 1을 곱한다. 벽 번호는 보지 않으므로 강화·무기·고양이가 바뀔 때만 오른다. 강화끼리 곱해져 숫자가 걷잡을 수 없이 커지므로 제곱근으로 눌러 적는다
-   * (635번).
+   * 전투력 (decisions.md 538번): 성장 탭이 보여 주는 숫자 하나. 모든 총과 스킬의 초당 피해(치명타 기대값 포함)에 매수벽 체력 강화의 4분의 1을 곱한다.
+   * 벽 번호는 보지 않으므로 강화·무기·고양이가 바뀔 때만 오른다.
+   *
+   * <p>초당 피해에 비례한다 (738번): 피해가 1% 오르면 전투력도 1% 오른다. 전에는 제곱근으로 눌러(635번) 절반만 올랐고, 강화와 상관없는 매수 주문의 몫이 늘
+   * 더해져 있어 실제 강함과 어긋났다.
    */
   private double power(CompanyState c) {
     CompanyState.Idle s = state(c);
@@ -917,13 +917,11 @@ class IdleEngine {
                 / COOLDOWNS[skill][level];
       }
     }
-    // 매수 주문은 이제 벽의 매도 주문을 따르지만 (710번) 전투력은 벽 번호를 보지 않는 숫자라, 전의 바탕 피해(1.0)로 그대로 센다.
-    total += POWER_BUY_ORDER * POWER_BUY_ORDERS;
     double hpUp = 0;
     for (CompanyView.BattleUpgrade u : engine.mental.upgradeViews(c)) {
       if ("hp".equals(u.kind())) hpUp = u.bonusPercent() / 100.0;
     }
-    return Math.floor(POWER_SCALE * Math.sqrt(INCOME_SPEED * total * (1 + POWER_HP_WEIGHT * hpUp)));
+    return Math.floor(POWER_SCALE * INCOME_SPEED * total * (1 + POWER_HP_WEIGHT * hpUp));
   }
 
   /** A cat's skill level (515, 534): one more at cat level 10, 20, 30 and 40, up to five. */
