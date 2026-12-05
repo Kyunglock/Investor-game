@@ -880,10 +880,12 @@ class CompanyApiTest {
     mvc.perform(post("/api/company/rebirth").cookie(session)).andExpect(status().isBadRequest());
     // 광고를 봐도 첫 보스를 깨기 전에는 못 한다 (586번).
     postJson("/api/company/rebirth", "{\"ad\":true}").andExpect(status().isBadRequest());
-    // 영구 강화 (600번): 셋이 0단계로 보이고, 생선이 없으면 올리지 못한다.
+    // 영구 강화 (600·736번): 넷이 0단계로 보이고, 생선이 없으면 올리지 못한다.
     assertThat(opened.read("$.idle.rebirth.upgrades[0].kind", String.class)).isEqualTo("damage");
-    assertThat(opened.read("$.idle.rebirth.upgrades[1].kind", String.class)).isEqualTo("hp");
-    assertThat(opened.read("$.idle.rebirth.upgrades[2].kind", String.class)).isEqualTo("gold");
+    assertThat(opened.read("$.idle.rebirth.upgrades[1].kind", String.class)).isEqualTo("fire");
+    assertThat(opened.read("$.idle.rebirth.upgrades[1].maxLevel", Integer.class)).isEqualTo(2_000);
+    assertThat(opened.read("$.idle.rebirth.upgrades[2].kind", String.class)).isEqualTo("hp");
+    assertThat(opened.read("$.idle.rebirth.upgrades[3].kind", String.class)).isEqualTo("gold");
     assertThat(opened.read("$.idle.rebirth.upgrades[0].cost", Long.class)).isEqualTo(1);
     postJson("/api/company/rebirth/upgrade", "{\"kind\":\"damage\"}")
         .andExpect(status().isBadRequest());

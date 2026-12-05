@@ -595,6 +595,8 @@ type FishUpgrade = NonNullable<
 /** 영구 강화 (600번): 전투 강화와 같은 능력치에 더해지고 환생해도 남는다. */
 const FOREVER: Record<FishUpgrade['kind'], { name: string; unit: string }> = {
   damage: { name: '공격력', unit: '%' },
+  // 공격 속도 (736번): 성장의 공격 속도와 합쳐 200%까지다.
+  fire: { name: '공격 속도', unit: '%' },
   hp: { name: '매수벽 체력', unit: '%' },
   // 골드 획득량 (706번): 벽·보스 보상과 시간 수입에 곱한다.
   gold: { name: '골드 획득량', unit: '%' },
@@ -627,10 +629,16 @@ function IdleForever({ company }: { company: Company }) {
       </div>
       {(rebirth.upgrades ?? []).map((u) => {
         // 값은 다음 단계의 번호만큼이다(cost, cost + 1, …): 생선이 닿는 데까지만 묶는다.
-        let levels = count
+        // 공격 속도는 최대 단계가 있다 (736번): 남은 단계까지만 묶는다.
+        const max = u.maxLevel ?? 0
+        const full = max > 0 && u.level >= max
+        let levels = max > 0 ? Math.max(1, Math.min(count, max - u.level)) : count
         while (levels > 1 && fishCost(u.cost, levels) > rebirth.fish) levels--
         const cost = fishCost(u.cost, levels)
         const step = u.nextBonus - u.bonus
+        const unit = FOREVER[u.kind].unit
+        const now = `+${percentText(u.bonus)}${unit}`
+        const next = `+${percentText(u.bonus + step * levels)}${unit}`
         return (
           <article className="idle-stat" key={u.kind} data-testid="fish-upgrade" data-kind={u.kind}>
             <span className="idle-stat-icon" aria-hidden="true">
@@ -645,16 +653,12 @@ function IdleForever({ company }: { company: Company }) {
                 {FOREVER[u.kind].name} <small>Lv.{u.level}</small>
               </b>
               <small>환생해도 그대로예요</small>
-              <p>
-                +{u.bonus.toLocaleString()}
-                {FOREVER[u.kind].unit} → +{(u.bonus + step * levels).toLocaleString()}
-                {FOREVER[u.kind].unit}
-              </p>
+              <p>{full ? `${now} · 최대` : `${now} → ${next}`}</p>
             </div>
             <button
               type="button"
               className="idle-buy idle-fish-buy"
-              disabled={busy || rebirth.fish < u.cost}
+              disabled={busy || full || rebirth.fish < u.cost}
               onClick={async () => {
                 setFailed(null)
                 await useRaisingStore.getState().buyFishUpgrade(u.kind, levels)
@@ -663,10 +667,12 @@ function IdleForever({ company }: { company: Company }) {
                 else sfx.levelUp()
               }}
             >
-              강화 ×{levels}
-              <small>
-                <FishIcon /> {cost.toLocaleString()}
-              </small>
+              {full ? 'MAX' : `강화 ×${levels}`}
+              {!full && (
+                <small>
+                  <FishIcon /> {cost.toLocaleString()}
+                </small>
+              )}
             </button>
           </article>
         )

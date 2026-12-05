@@ -1889,20 +1889,22 @@ export interface components {
                     /** @description 생선으로 올리는 영구 강화 (600번). 환생해도 남는다. 효과는 같은 종류의 battleUpgrades 효과에 이미 더해져 있다 */
                     upgrades: {
                         /**
-                         * @description gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다
+                         * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다
                          * @enum {string}
                          */
-                        kind: "damage" | "hp" | "gold";
+                        kind: "damage" | "fire" | "hp" | "gold";
                         level: number;
                         /**
                          * Format: int64
                          * @description 다음 단계의 값(생선)
                          */
                         cost: number;
-                        /** @description 지금 더해 주는 양. buy는 주 */
+                        /** @description 지금 더해 주는 양(%). 소수일 수 있다 (736번) */
                         bonus: number;
-                        /** @description 한 단계 올리면 더해 주는 양 */
+                        /** @description 한 단계 올리면 더해 주는 양(%) */
                         nextBonus: number;
+                        /** @description 최대 단계 (736번): 공격 속도는 효과 상한에 닿는 단계. 0이면 끝없이 오른다 */
+                        maxLevel: number;
                     }[];
                 };
                 /** @description 전투력 (538번). 성장 탭이 보여 주는 숫자 하나: 모든 총·스킬의 초당 피해(치명타 포함)와 매수 주문, 매수벽 체력 강화를 묶었다. 벽 번호는 보지 않는다 */
@@ -2966,10 +2968,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다
+                     * @description fire는 공격 속도다 (736번): 한 단계에 0.1%, 전투 강화와 합쳐 200%까지. gold는 골드 획득량이다 (706번): 한 단계에 2%, 벽·보스 보상과 시간 수입에 곱한다
                      * @enum {string}
                      */
-                    kind: "damage" | "hp" | "gold";
+                    kind: "damage" | "fire" | "hp" | "gold";
                     /** @description 묶어 올릴 단계 수. 없으면 한 단계 */
                     levels?: number;
                 };
