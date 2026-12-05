@@ -1,0 +1,77 @@
+import { useEffect, useRef } from 'react'
+import { drawCatPose } from '../../mental/catPoseArt'
+import { drawBattleGun } from '../../mental/battleWeaponArt'
+import { catGunPose, CAT_GUN } from '../../mental/catGun'
+import { CAT_SCALE } from '../../mental/catModels'
+import weapons from '../../mental/assets/weapon-battle-overhead-atlas.png'
+import type { SSConcept } from './catalog'
+
+const sheets = import.meta.glob('../../mental/assets/reserve/ss-20/*-poses.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+
+export function SSBattlePreview({ cat, replay }: { cat: SSConcept; replay: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [unused] = []
+  void unused
+  useEffect(() => {
+    const cv = canvas.current
+    if (!cv) return
+    const ctx = cv.getContext('2d')
+    if (!ctx) return
+    const body = new Image(), gun = new Image()
+    body.src = sheets[`../../mental/assets/reserve/ss-20/${cat.id}-poses.png`]
+    gun.src = weapons
+    let disposed = false, frame = 0
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const start = performance.now()
+    const draw = (now: number) => {
+      if (disposed) return
+      const t = reduced ? 3.8 : Math.min((now - start) / 1000, 5)
+      ctx.clearRect(0, 0, 600, 320)
+      ctx.fillStyle = '#faf0dd'; ctx.fillRect(0, 0, 600, 320)
+      ctx.strokeStyle = '#e5d6ba'; ctx.lineWidth = 1
+      for (let x = 0; x < 600; x += 40) {ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,320);ctx.stroke()}
+      for (let y = 0; y < 320; y += 40) {ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(600,y);ctx.stroke()}
+      ctx.fillStyle = '#78618e'; ctx.beginPath();ctx.roundRect(260,90,80,65,14);ctx.fill()
+      ctx.fillStyle = '#efe1ff';ctx.fillRect(276,108,12,8);ctx.fillRect(312,108,12,8)
+      ctx.fillStyle = '#493457';ctx.fillRect(260,167,80,6);ctx.fillStyle = cat.color;ctx.fillRect(260,167,t>3.5?25:72,6)
+      if(body.complete && body.naturalWidth && gun.complete && gun.naturalWidth) {
+        ctx.save();ctx.translate(250,205)
+        const p=catGunPose('hero',0,0,-Math.PI/2)
+        ctx.save();ctx.translate(50+p.x/CAT_SCALE,55+p.y/CAT_SCALE);ctx.rotate(p.angle);ctx.translate(-CAT_GUN.pivotX,-CAT_GUN.pivotY);drawBattleGun(ctx,gun,'A');ctx.restore()
+        drawCatPose(ctx,body,4);ctx.restore()
+      }
+      if(t<3.5) for(let n=0;n<3;n++) {
+        const progress=(t*1.7+n/3)%1
+        ctx.fillStyle=cat.color;ctx.beginPath();ctx.ellipse(320,215-progress*65,3,7,0,0,Math.PI*2);ctx.fill()
+      }
+      const phase=t<1.4?0:t<3.5?1:2
+      ctx.strokeStyle=cat.color;ctx.fillStyle=cat.color;ctx.lineWidth=3
+      ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.fillText(cat.symbol,300,65)
+      if(phase===1){ctx.beginPath();ctx.arc(300,53,27,-Math.PI/2,-Math.PI/2+(t-1.4)/2.1*Math.PI*2);ctx.stroke()}
+      if(phase===2) {
+        const n=Number(cat.id.slice(0,2))
+        const radius=42+Math.min(t-3.5,.8)*30
+        ctx.globalAlpha=Math.max(.25,1-(t-3.5)/2)
+        if(n===1){ctx.fillStyle='#30253b';ctx.beginPath();ctx.arc(300,53,23,0,Math.PI*2);ctx.fill();ctx.stroke()}
+        else if([4,6,9,16,17,20].includes(n)) {
+          ctx.beginPath();ctx.moveTo(320,218);ctx.lineTo(n===6?285:300,185);ctx.lineTo(n===6?325:300,160);ctx.lineTo(300,125);ctx.stroke()
+        } else if([7,12,13,18].includes(n)) {
+          ctx.beginPath();ctx.ellipse(300,262,65,40,0,Math.PI,Math.PI*2);ctx.stroke()
+        }
+        ctx.beginPath();ctx.ellipse(300,135,radius,radius*.55,0,0,Math.PI*2);ctx.stroke()
+        for(let i=0;i<8;i++) {
+          const a=i*Math.PI/4+t*.4
+          ctx.fillStyle=n===19?['#ffa5b1','#ffd46b','#9ddaa8','#93c9f4'][i%4]:cat.color
+          ctx.font='18px sans-serif';ctx.fillText(cat.symbol,300+Math.cos(a)*radius,135+Math.sin(a)*radius*.65)
+        }
+        ctx.globalAlpha=1
+      }
+      ctx.fillStyle='#503f39';ctx.font='bold 14px sans-serif';ctx.textAlign='left'
+      ctx.fillText(['발동 준비','충전 · 표식','스킬 발동'][phase],16,28)
+      if(t<5&&!reduced) frame=requestAnimationFrame(draw)
+    }
+    Promise.all([body.decode(),gun.decode()]).then(()=>{if(!disposed) frame=requestAnimationFrame(draw)}).catch(()=>{if(!disposed){ctx.fillStyle='#503f39';ctx.fillText('이미지를 불러오지 못했습니다. 다시 재생해 주세요.',20,40)}})
+    return ()=>{disposed=true;cancelAnimationFrame(frame)}
+  },[cat,replay])
+  return <canvas ref={canvas} width={600} height={320} aria-label={`${cat.name} ${cat.skill} 연출 미리보기`} role="img" />
+}
