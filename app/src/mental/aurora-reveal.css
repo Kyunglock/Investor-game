@@ -1,0 +1,380 @@
+/* SS 공개에만 적용한다. S급과 등급을 숨기는 카드 뒷면에는 영향을 주지 않는다. */
+.aurora-reveal-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  contain: paint;
+  mix-blend-mode: screen;
+}
+.aurora-reveal-halo {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 360px;
+  height: 380px;
+  margin: -190px 0 0 -180px;
+  border: 22px solid transparent;
+  border-left-color: #62ebc6;
+  border-right-color: #b093f1;
+  border-radius: 48% 52% 52% 48%;
+  filter: blur(20px);
+  animation: aurora-halo 2.5s both;
+}
+.aurora-reveal-burst {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 440px;
+  height: 440px;
+  margin: -220px 0 0 -220px;
+  background: radial-gradient(circle, #f4fff6, #b8ffe688 24%, #a692eb44 40%, transparent 66%);
+  opacity: 0;
+  animation: aurora-burst 0.8s 0.2s both;
+}
+.aurora-reveal-wing {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 290px;
+  height: 300px;
+  margin-top: -150px;
+  border: 22px solid transparent;
+  border-top-color: #85ffe29c;
+  border-bottom-color: #b399f980;
+  border-radius: 80% 15% 75% 25%;
+  transform-origin: 0 50%;
+  filter: blur(9px);
+  --side: 1;
+  animation: aurora-wing 1.8s 0.2s both;
+}
+.aurora-reveal-wing.is-left {
+  --side: -1;
+}
+.aurora-reveal-star {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  font-style: normal;
+  color: #ddfff4;
+  font-size: 16px;
+  opacity: 0;
+  animation: aurora-star 1.5s 0.25s both;
+}
+.aurora-reveal-star:nth-child(odd) {
+  color: #f6dc9b;
+  font-size: 12px;
+}
+.aurora-screen-ribbon {
+  position: absolute;
+  left: -55%;
+  top: 0;
+  width: 210%;
+  height: 40%;
+  opacity: 0;
+  border-radius: 42% 52% 35% 62%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    #8b70eb0a 12%,
+    #a18bff45 33%,
+    #8cf2e85c 53%,
+    #80ffce99 66%,
+    #c0ffe577 70%,
+    #b6f7ed26 80%,
+    transparent
+  );
+  filter: blur(9px);
+  animation: aurora-screen-sweep 1.75s 0.2s both;
+}
+.aurora-screen-ribbon::before {
+  content: "";
+  position: absolute;
+  inset: 18% -3% 15%;
+  background: repeating-linear-gradient(
+    95deg,
+    transparent 0 16px,
+    #c3ffed19 22px,
+    transparent 35px 57px
+  );
+  mask-image: linear-gradient(transparent, #000 45%, transparent);
+  transform: skewX(-18deg);
+}
+.aurora-screen-ribbon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 65%;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #9bffe2aa 20%,
+    #e0fff3c0 55%,
+    #c8b5ff88 80%,
+    transparent
+  );
+  box-shadow: 0 0 22px 9px #76eacb55;
+  filter: blur(2px);
+}
+.aurora-screen-ribbon.is-echo {
+  height: 30%;
+  filter: blur(14px);
+  background: linear-gradient(
+    180deg,
+    transparent,
+    #bb9dff55 35%,
+    #a4ddff55 55%,
+    #90ffd93d 70%,
+    transparent
+  );
+  animation-delay: 0.4s;
+  animation-duration: 1.8s;
+}
+.aurora-screen-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 25% 65%, #64eac72e, transparent 65%),
+    radial-gradient(ellipse at 75% 25%, #b99aff26, transparent 65%);
+  animation: aurora-wash 2s 0.2s both;
+}
+.ten-single[data-aurora] {
+  --card-color: #c4fffa;
+  border-radius: 20px;
+  animation: aurora-card-pop 0.9s both;
+}
+.ten-single[data-aurora]:focus-visible {
+  outline: 2px solid #d5fff1;
+  outline-offset: 6px;
+}
+.weapon-reveal[data-starlight] .ten-single[data-aurora] .ten-front {
+  border-color: #ffebb2;
+  background: linear-gradient(145deg, #254e59, #1d2243 50%, #42354b);
+  box-shadow:
+    inset 0 0 0 2px #a07e44,
+    0 0 16px #95ffe34d;
+  animation: none;
+}
+.weapon-reveal .ten-single[data-aurora] .ten-front::after {
+  animation: aurora-card-sweep 1.4s 0.35s both;
+}
+.ten-single[data-aurora] .ten-single-badge {
+  background: linear-gradient(100deg, #fce4a8, #c1fff0 55%, #d4b9ff);
+  background-clip: text;
+  color: transparent;
+}
+.ten-single[data-aurora] .ten-single-wow {
+  animation: none;
+}
+.ten-single[data-aurora] .ten-burst {
+  display: none;
+}
+.aurora-card-edge {
+  position: absolute;
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  overflow: visible;
+  pointer-events: none;
+  animation: aurora-edge 0.5s 0.25s both;
+}
+.aurora-card-rail {
+  fill: none;
+  stroke-width: 2;
+  opacity: 0.45;
+}
+.aurora-card-trace {
+  fill: none;
+  stroke: #effff2;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 12 88;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px #72ffdb);
+  animation: aurora-trace 1.75s 0.45s both;
+}
+.aurora-cat-card {
+  margin: 0 auto;
+}
+.aurora-card-skills {
+  display: flex;
+  gap: 4px;
+}
+.aurora-cat-card .ten-flip {
+  animation: aurora-single-flip 0.55s both;
+}
+.aurora-cat-card .ten-single-note {
+  color: #c4fffa;
+  font-weight: 800;
+}
+.ten-single[data-settled],
+.ten-single[data-settled] .ten-flip,
+.weapon-reveal .ten-single[data-settled] .ten-front::after,
+.ten-single[data-settled] .aurora-card-edge,
+.ten-single[data-settled] .aurora-card-trace {
+  animation: none;
+}
+.weapon-reveal .ten-single[data-settled] .ten-front::after {
+  display: none;
+}
+@keyframes aurora-card-pop {
+  0%,
+  18% {
+    transform: none;
+  }
+  42% {
+    transform: translateY(-8px) scale(1.12) rotate(-2deg);
+  }
+  70% {
+    transform: translateY(1px) scale(0.99) rotate(0.6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes aurora-single-flip {
+  from {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes aurora-card-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+@keyframes aurora-edge {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+@keyframes aurora-trace {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 90;
+  }
+  12% {
+    opacity: 1;
+    stroke-dashoffset: 90;
+  }
+  85% {
+    opacity: 1;
+    stroke-dashoffset: -10;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -10;
+  }
+}
+@keyframes aurora-halo {
+  0% {
+    opacity: 0;
+    transform: scale(0.5, 0.7) rotate(-24deg);
+  }
+  25% {
+    opacity: 0.7;
+    transform: scale(1.2) rotate(-24deg);
+  }
+  100% {
+    opacity: 0.25;
+    transform: scale(1) rotate(-24deg);
+  }
+}
+@keyframes aurora-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  22% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@keyframes aurora-wing {
+  0% {
+    opacity: 0;
+    transform: scale(calc(var(--side) * 0.2), 0.65);
+  }
+  24% {
+    opacity: 0.85;
+    transform: scale(var(--side), 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(calc(var(--side) * 1.28), 1.15) translateY(-24px);
+  }
+}
+@keyframes aurora-star {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(0.55);
+  }
+}
+/* translateY is relative to the ribbon: start below and finish above any dialog height. */
+@keyframes aurora-screen-sweep {
+  0% {
+    opacity: 0;
+    transform: translateY(350%) rotate(-28deg) scaleY(0.8);
+  }
+  12% {
+    opacity: 0.8;
+  }
+  36% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-200%) rotate(-28deg) scaleY(1.15);
+  }
+}
+@keyframes aurora-wash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ten-single[data-aurora] .ten-flip {
+    transition: none;
+  }
+  .aurora-reveal-fx {
+    display: none;
+  }
+  .ten-single[data-aurora],
+  .ten-single[data-aurora] .ten-flip,
+  .weapon-reveal .ten-single[data-aurora] .ten-front::after,
+  .aurora-card-edge,
+  .aurora-card-trace {
+    animation: none;
+  }
+  .weapon-reveal .ten-single[data-aurora] .ten-front::after {
+    display: none;
+  }
+}
