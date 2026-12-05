@@ -1959,8 +1959,8 @@ class IdleEngineTest {
     engine.buyFishUpgrade(c, "gold", 5);
     assertThat(fishUpgrade(c, "gold").bonus()).isEqualTo(2.5);
     assertThat(IdleEngine.goldScale(c)).isCloseTo(1.025, offset(1e-9));
-    assertThat(engine.perSecond(c)).isCloseTo(income * 1.1, offset(1e-6));
-    // 벽 하나를 깬 보상도 10% 더 받는다.
+    assertThat(engine.perSecond(c)).isCloseTo(income * 1.025, offset(1e-6));
+    // 벽 하나를 깬 보상도 2.5% 더 받는다.
     c.idle.damage = IdleEngine.maxHp(c.idle.wall) - 1e-9;
     double reward = c.capital;
     tick(1000);
