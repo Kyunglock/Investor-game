@@ -69,7 +69,9 @@ export function trialSkill(id: string, input: TrialInput): TrialResult {
       break
     }
     case '04-comet':
-      targets.slice(0, 4).forEach((_, i) => { hit(i, p * 3 * 0.7 ** i) })
+      targets.slice(0, 4).forEach((_, i) => {
+        hit(i, p * 3 * 0.7 ** i)
+      })
       break
     case '05-chrono': {
       const ally = result.cooldowns
@@ -82,7 +84,9 @@ export function trialSkill(id: string, input: TrialInput): TrialResult {
       break
     }
     case '06-thunder':
-      targets.slice(0, 4).forEach((_, i) => { hit(i, p * 2.4 * 0.75 ** i) })
+      targets.slice(0, 4).forEach((_, i) => {
+        hit(i, p * 2.4 * 0.75 ** i)
+      })
       break
     case '07-lotus':
       result.healing = Math.min(TRIAL_WALL_HP - input.wallHp, TRIAL_WALL_HP * 0.08)
@@ -93,13 +97,17 @@ export function trialSkill(id: string, input: TrialInput): TrialResult {
       break
     case '09-crystal':
       hit(0, p * 2)
-      targets.slice(1, 4).forEach((_, i) => { hit(i + 1, p * 0.7) })
+      targets.slice(1, 4).forEach((_, i) => {
+        hit(i + 1, p * 0.7)
+      })
       break
     case '10-white-night':
       result.support = '치명타 +20%p · 5초'
       break
     case '11-dragon':
-      targets.slice(0, 3).forEach((target, i) => { hit(i, p * (target.boss ? 3.2 : 2.2)) })
+      targets.slice(0, 3).forEach((target, i) => {
+        hit(i, p * (target.boss ? 3.2 : 2.2))
+      })
       result.control = targets[0]?.boss ? 'none' : 'slow'
       break
     case '12-phoenix':

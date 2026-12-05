@@ -73,7 +73,7 @@
   margin: 4px 0 0;
   font-size: 23px;
 }
-.ss-lab-header h2 span {
+.ss-lab-header :where(h2) span {
   color: #9c772e;
 }
 .ss-lab-content {
@@ -139,11 +139,11 @@
   min-height: 58px;
   font-size: 15px;
 }
-.ss-draw-actions button span {
+.ss-draw-actions :where(button) span {
   margin-right: 8px;
   color: #a47b32;
 }
-.ss-draw-actions button small {
+.ss-draw-actions :where(button) small {
   margin-left: 12px;
   font-size: 10px;
   font-weight: 500;
@@ -259,38 +259,6 @@
   letter-spacing: 2px;
   color: #93723d;
   padding: 6px 0 3px;
-}
-.ss-card.is-small .ss-card-top {
-  padding: 3px 3px 6px;
-  gap: 4px;
-}
-.ss-card.is-small .ss-card-top b {
-  font-size: 17px;
-  padding: 1px 5px;
-}
-.ss-card.is-small .ss-card-top span {
-  font-size: 9px;
-}
-.ss-card.is-small .ss-card-top i {
-  font-size: 15px;
-}
-.ss-card.is-small .ss-card-caption {
-  padding: 8px 0 3px;
-}
-.ss-card.is-small .ss-card-caption h3 {
-  font-size: 20px;
-  margin: 4px 0 6px;
-}
-.ss-card.is-small .ss-card-caption small {
-  font-size: 9px;
-}
-.ss-card.is-small .ss-card-caption p {
-  font-size: 10px;
-  padding-top: 6px;
-}
-.ss-card.is-small .ss-card-number {
-  font-size: 7px;
-  letter-spacing: 1px;
 }
 .ss-detail {
   display: grid;
@@ -519,6 +487,38 @@
   font-size: 9px;
   letter-spacing: 1px;
 }
+.ss-card.is-small .ss-card-top {
+  padding: 3px 3px 6px;
+  gap: 4px;
+}
+.ss-card.is-small .ss-card-top b {
+  font-size: 17px;
+  padding: 1px 5px;
+}
+.ss-card.is-small .ss-card-top span {
+  font-size: 9px;
+}
+.ss-card.is-small .ss-card-top i {
+  font-size: 15px;
+}
+.ss-card.is-small .ss-card-caption {
+  padding: 8px 0 3px;
+}
+.ss-card.is-small .ss-card-caption h3 {
+  font-size: 20px;
+  margin: 4px 0 6px;
+}
+.ss-card.is-small .ss-card-caption small {
+  font-size: 9px;
+}
+.ss-card.is-small .ss-card-caption p {
+  font-size: 10px;
+  padding-top: 6px;
+}
+.ss-card.is-small .ss-card-number {
+  font-size: 7px;
+  letter-spacing: 1px;
+}
 @keyframes ss-reveal {
   from {
     opacity: 0;
@@ -586,10 +586,10 @@
     font-size: 12px;
     padding: 9px;
   }
-  .ss-draw-actions button span {
+  .ss-draw-actions :where(button) span {
     margin-right: 3px;
   }
-  .ss-draw-actions button small {
+  .ss-draw-actions :where(button) small {
     margin-left: 4px;
   }
   .ss-detail {

@@ -1,9 +1,27 @@
-import { Component, lazy, type ReactNode, Suspense, useMemo, useState } from 'react'
+import {
+  Component,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 // 목록·모델·스타일은 서버가 승인한 테스트 회사에서 입구를 누른 뒤에만 가져온다.
 export function SSLabEntry({ sandbox }: { sandbox: boolean }) {
   const [open, setOpen] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    // native dialog의 inert 해제가 끝난 다음 프레임에 입구로 돌아간다.
+    const frame =
+      !open && wasOpen.current ? requestAnimationFrame(() => trigger.current?.focus()) : 0
+    wasOpen.current = open
+    return () => cancelAnimationFrame(frame)
+  }, [open])
   const Lab = useMemo(() => {
     void attempt
     return lazy(() => import('./ssLab/SSLab'))
@@ -11,7 +29,7 @@ export function SSLabEntry({ sandbox }: { sandbox: boolean }) {
   if (sandbox !== true) return null
   return (
     <>
-      <button type="button" data-testid="ss-lab-entry" onClick={() => setOpen(true)}>
+      <button ref={trigger} type="button" data-testid="ss-lab-entry" onClick={() => setOpen(true)}>
         ✦ SS 연구소 · 카드 / 시험 뽑기 / 스킬
       </button>
       {open && (

@@ -47,6 +47,7 @@ export function SSBattlePreview({
     if (!cv) return
     const ctx = cv.getContext('2d')
     if (!ctx) return
+    cv.setAttribute('aria-busy', 'true')
     setFailed(false)
     const body = new Image(),
       gun = new Image()
@@ -127,6 +128,7 @@ export function SSBattlePreview({
         ctx.fill()
       }
       drawSkill(ctx, cat, t, boss)
+      cv.setAttribute('aria-busy', 'false')
       ctx.fillStyle = '#5c4e59'
       ctx.font = 'bold 13px sans-serif'
       ctx.textAlign = 'left'

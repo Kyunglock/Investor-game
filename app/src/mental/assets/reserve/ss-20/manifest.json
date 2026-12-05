@@ -4,17 +4,7 @@
   "layout": {
     "columns": 3,
     "rows": 3,
-    "angles": [
-      -60,
-      -45,
-      -30,
-      -15,
-      0,
-      15,
-      30,
-      45,
-      60
-    ],
+    "angles": [-60, -45, -30, -15, 0, 15, 30, 45, 60],
     "transparent": true,
     "weaponIncluded": false
   },

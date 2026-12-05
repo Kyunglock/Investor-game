@@ -21,7 +21,10 @@ export function drawSkill(
     c.strokeStyle = color
     c.lineWidth = width
     c.beginPath()
-    points.forEach(([x, y], i) => { if (i === 0) c.moveTo(x, y); else c.lineTo(x, y) })
+    points.forEach(([x, y], i) => {
+      if (i === 0) c.moveTo(x, y)
+      else c.lineTo(x, y)
+    })
     c.stroke()
     c.lineWidth = 3
   }

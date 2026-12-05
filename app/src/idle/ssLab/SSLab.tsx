@@ -74,12 +74,10 @@ function Lab({ onClose }: { onClose: () => void }) {
   )
   const drawing = useRef(false)
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
     const el = dialog.current
     el?.showModal()
     return () => {
       el?.close()
-      previous?.focus()
     }
   }, [])
   useEffect(() => {
