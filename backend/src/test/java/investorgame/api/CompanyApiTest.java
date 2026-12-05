@@ -578,8 +578,8 @@ class CompanyApiTest {
         .as("공격력은 끝없이 산다")
         .isZero();
     assertThat(opened.read("$.battleUpgrades[1].maxLevel", Integer.class))
-        .as("연사는 100%(1% × 100단계)에서 멈춘다 (487·640·653번)")
-        .isEqualTo(100);
+        .as("연사는 200%(0.1% × 2,000단계)에서 멈춘다 (487·734번)")
+        .isEqualTo(2_000);
     long capital = opened.read("$.capital", Long.class);
 
     DocumentContext one =
@@ -593,7 +593,7 @@ class CompanyApiTest {
             postJson("/api/company/battle-upgrade", "{\"kind\":\"fire\",\"levels\":5}")
                 .andExpect(status().isOk()));
     assertThat(five.read("$.battleUpgrades[1].level", Integer.class)).isEqualTo(5);
-    assertThat(five.read("$.battleUpgrades[1].bonusPercent", Double.class)).isEqualTo(5.0);
+    assertThat(five.read("$.battleUpgrades[1].bonusPercent", Double.class)).isEqualTo(0.5);
     long spent = capital - five.read("$.capital", Long.class);
     // 648번(단계마다 5%): 100만 + (100만 + 105만 + 110.25만 + 115.7625만 + 121.5506만) = 652.5631만.
     assertThat(spent).as("1b + 연사 다섯 단계").isEqualTo(6_525_631L);
