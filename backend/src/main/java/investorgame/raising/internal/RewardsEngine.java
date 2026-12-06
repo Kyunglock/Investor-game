@@ -255,6 +255,14 @@ class RewardsEngine {
 
   private static final long DAY_SECONDS = 86_400;
 
+  /**
+   * 화면에 보낼 남은 초: 분 단위로 내린다 (decisions.md 741번). 화면은 분까지만 적으므로(1분이 안 되면 "곧 끝나요") 보이는 글은 같고, 접속 신호에서
+   * 패스 조각이 매초가 아니라 매분 한 번만 바뀐다.
+   */
+  static long shownSeconds(long seconds) {
+    return seconds / 60 * 60;
+  }
+
   /** 시즌패스의 화면 값 (529번). */
   CompanyView.Pass passView(CompanyState c) {
     java.time.LocalDate today = idle.todayDate();
@@ -288,7 +296,7 @@ class RewardsEngine {
                       m.points(),
                       engine.pass.ready(c, m, today),
                       engine.pass.taken(c, m, today),
-                      Math.max(0, (resets - idle.now() + 999) / 1000));
+                      shownSeconds(Math.max(0, (resets - idle.now() + 999) / 1000)));
                 })
             .toList();
     int missionsReady = (int) missions.stream().filter(m -> m.ready() > 0).count();
@@ -309,7 +317,7 @@ class RewardsEngine {
         c.passSeason,
         "시즌 " + c.passSeason,
         endsAt,
-        left,
+        shownSeconds(left),
         left <= DAY_SECONDS,
         c.passExp,
         rule.pointsPerStep(),

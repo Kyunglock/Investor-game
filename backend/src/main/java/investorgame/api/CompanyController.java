@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,10 +37,12 @@ class CompanyController {
 
   private final CompanyService companies;
   private final SessionCookies cookies;
+  private final CompanyDeltas deltas;
 
-  CompanyController(CompanyService companies, SessionCookies cookies) {
+  CompanyController(CompanyService companies, SessionCookies cookies, CompanyDeltas deltas) {
     this.companies = companies;
     this.cookies = cookies;
+    this.deltas = deltas;
   }
 
   @GetMapping
@@ -49,10 +52,16 @@ class CompanyController {
     return ResponseEntity.of(cookies.player(token).flatMap(companies::current));
   }
 
+  /** 접속 신호. known(조각별 지문)을 실으면 회사 전체 대신 달라진 칸만 돌려준다 (decisions.md 741번). 싣지 않은 옛 화면은 회사 전체를 받는다. */
   @PostMapping("/idle")
-  CompanyView idle(
+  Object idle(
       @CookieValue(name = SessionCookies.NAME, required = false) String token,
       @Valid @RequestBody IdleRequest request) {
+    CompanyView company = beat(token, request);
+    return request.known() == null ? company : deltas.of(company, request.known());
+  }
+
+  private CompanyView beat(String token, IdleRequest request) {
     return companies.idleBeat(
         cookies.requirePlayer(token),
         request.runId().toString(),
@@ -72,7 +81,9 @@ class CompanyController {
       @NotNull UUID runId,
       @PositiveOrZero long sequence,
       @jakarta.validation.constraints.Pattern(regexp = "start|tick|stop") @NotNull String action,
-      @jakarta.validation.constraints.Size(max = 60) List<@NotNull @Valid IdleHitRequest> hits) {}
+      @jakarta.validation.constraints.Size(max = 60) List<@NotNull @Valid IdleHitRequest> hits,
+      @jakarta.validation.constraints.Size(max = 200)
+          Map<@NotNull @Size(max = 40) String, @NotNull @Size(max = 16) String> known) {}
 
   record IdleHitRequest(
       @Positive long wall,
