@@ -4283,3 +4283,13 @@ S는 성운포를 사용한다. SS 초승달 쌍날, SSS 먹구름 코일, SR �
 - 배포하는 것은 누른 순간의 main이다. 그래서 Run workflow 전에 main의 CI가 초록인지 본다.
 - `DEPLOY_TARGET=lightsail`은 맥 배포(`deploy.yml`)를 멈추는 데만 쓴다. 맥 배포는 전환까지 지금처럼 자동이다(지금 운영이므로 그대로 둔다).
 - 손으로 배포해도 남는 것: 앱을 업데이트하지 않은 사용자는 옛 화면으로 새 서버를 부른다. 서버는 이미 깔린 앱이 읽는 자리를 지우지 않는다(이전부터의 원칙, 예: 천적 고양이 항목).
+
+### 748. Lightsail 서버를 Cloudflare 뒤에 맞춘다 (2026-12-06, 745번 이어서)
+
+사용자: "cloudflare"(DNS를 Cloudflare에서 관리), "테스트 단계라서 이전 바로 해도 괜찮아". `game.kwaklabs.com`은 이미 Cloudflare가 프록시한다(응답의 `server: cloudflare`).
+
+- **진짜 접속 IP**: 프록시 뒤에서는 nginx의 `$remote_addr`가 Cloudflare 서버 주소라, IP마다 거는 요청 제한(745번)이 여러 사용자를 한 주소로 묶어 429로 막는다. `cloudflare-realip.sh`가 Cloudflare가 공개한 주소 대역을 받아 `/etc/nginx/conf.d/cloudflare-realip.conf`에 `set_real_ip_from`과 `real_ip_header CF-Connecting-IP`를 쓰고 매주 다시 받는다. 그 대역에서 온 요청만 헤더를 믿으므로 바깥에서 헤더로 IP를 속일 수 없다. 받기에 실패하거나 `nginx -t`가 실패하면 전에 쓰던 설정을 둔다(내 결정: 대역을 저장소에 적어 두면 Cloudflare가 대역을 바꿀 때 놓친다).
+- **HTTPS는 Cloudflare Origin 인증서**(certbot 대신, 내 결정): Let's Encrypt는 DNS가 이 서버를 가리킨 뒤에야 받을 수 있어 전환 중에 인증서 없는 틈이 생기고, Cloudflare의 "항상 HTTPS"가 켜져 있으면 HTTP 인증도 막힌다. Origin 인증서는 미리 넣어 둘 수 있고 15년이라 갱신이 없다. 넣기 전에는 `nginx-apply.sh`가 임시 자체 서명 인증서를 만든다. certbot은 설치에서 뺐다.
+- **SSL 모드를 바꾸지 않는다**: Cloudflare의 SSL/TLS 모드는 kwaklabs.com 전체에 걸린다. 서버가 80과 443을 모두 같은 화면으로 내므로 Flexible·Full·Full(strict) 어느 것이어도 뜬다. 서버에서 http→https로 돌리지 않는다(Flexible이면 끝없이 돈다). 돌리기는 Cloudflare가 한다.
+- `nginx-apply.sh`: nginx 사이트를 저장소의 `nginx.conf`로 다시 까는 스크립트. setup.sh가 부르고, 이미 꾸민 서버는 이것만 돌리면 된다. Ubuntu 24.04의 nginx 1.24에는 `http2 on;`이 없어 `listen 443 ssl http2`로 쓴다(nginx 1.24 컨테이너에서 `nginx -t`로 확인).
+- 전환은 Cloudflare DNS의 `game`을 이 서버의 A 레코드(프록시 켬)로 바꾸는 것이다. TTL을 낮출 필요가 없다. 되돌리기는 레코드를 원래대로 돌리는 것(README 7단계).
