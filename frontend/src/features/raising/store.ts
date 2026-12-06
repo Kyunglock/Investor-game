@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { api, type Company, setSandboxCode } from '../../api/client'
+import { adBody } from './adToken'
 
 type Status = 'loading' | 'ready' | 'error'
 
@@ -267,7 +268,7 @@ export const useRaisingStore = create<RaisingState>((set, get) => {
     },
 
     drawWeapon: (ad = false, count = 1) =>
-      change(api.POST('/api/company/weapon/draw', { body: { count, ad } })),
+      change(api.POST('/api/company/weapon/draw', { body: { count, ...adBody(ad) } })),
 
     mergeAllWeapons: () => change(api.POST('/api/company/weapon/merge-all')),
     mergeWeapon: (kind, grade) =>
@@ -355,7 +356,7 @@ export const useRaisingStore = create<RaisingState>((set, get) => {
     skipSandboxSeason: () => change(api.POST('/api/sandbox/next-season')),
     useActive: async (code, ad) => {
       const res = await safely(
-        api.POST('/api/company/idle/active', { body: ad ? { code, ad } : { code } }),
+        api.POST('/api/company/idle/active', { body: ad ? { code, ...adBody(ad) } : { code } }),
       )
       if (!res?.data) return false
       set({ company: res.data })
@@ -364,7 +365,9 @@ export const useRaisingStore = create<RaisingState>((set, get) => {
     tutorial: (action, step) =>
       change(api.POST('/api/company/idle/tutorial', { body: { action, step } })),
     drawCat: async (ad = false, count = 1) => {
-      const res = await safely(api.POST('/api/company/cat/draw', { body: { count, ad } }))
+      const res = await safely(
+        api.POST('/api/company/cat/draw', { body: { count, ...adBody(ad) } }),
+      )
       set({ company: res?.data ?? get().company, error: reason(res?.error) })
       return res?.data ?? null
     },

@@ -6,7 +6,9 @@ const listeners = new Map<string, () => void>()
 let script: string[] = []
 const admob = {
   initialize: vi.fn(async () => {}),
-  prepareRewardVideoAd: vi.fn(async (_options: { adId: string; isTesting: boolean }) => ({})),
+  prepareRewardVideoAd: vi.fn(
+    async (_options: { adId: string; isTesting: boolean; ssv?: { customData: string } }) => ({}),
+  ),
   showRewardVideoAd: vi.fn(() => {
     queueMicrotask(() => {
       for (const event of script) listeners.get(event)?.()
@@ -94,6 +96,22 @@ describe('보상형 광고 (586·589번)', () => {
     expect(await watchRewardedAd('rebirth')).toBe('rewarded')
     // 미리 한 번, 보고 난 뒤 다음 것 한 번.
     expect(admob.prepareRewardVideoAd).toHaveBeenCalledTimes(2)
+  })
+
+  it('광고마다 새 표를 AdMob에 싣고, 끝까지 본 광고의 표만 보상 요청에 실린다 (742번)', async () => {
+    const { watchRewardedAd } = await ads()
+    const { adBody } = await import('@web/features/raising/adToken')
+    expect(await watchRewardedAd('rebirth')).toBe('rewarded')
+    const [first, next] = admob.prepareRewardVideoAd.mock.calls.map(([o]) => o.ssv?.customData)
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+    expect(next).not.toBe(first)
+    expect(adBody(true)).toEqual({ ad: true, adToken: first })
+    // 표는 한 번만 쓴다.
+    expect(adBody(true)).toEqual({ ad: true })
+
+    script = ['onRewardedVideoAdDismissed']
+    expect(await watchRewardedAd('active')).toBe('closed')
+    expect(adBody(true)).toEqual({ ad: true })
   })
 
   it('광고 단위가 없거나 꼴이 틀리면 구글의 시험 광고를 쓴다', async () => {
