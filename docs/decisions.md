@@ -4235,3 +4235,17 @@ S는 성운포를 사용한다. SS 초승달 쌍날, SSS 먹구름 코일, SR �
 - **만들던 파일을 지운다**: `V202610271500__result_profile.sql`이 확장을 만들어서, 남겨 두면 일반 PostgreSQL에서 빈 DB를 띄울 수 없다. 적용된 파일을 고치지 않는 규칙(db.md 6절)의 예외다. 운영 DB의 이력에는 그 버전이 남으므로 Flyway가 "파일 없음"을 오류로 보지 않게 `spring.flyway.ignore-migration-patterns: "*:future,*:missing"`을 둔다(내 결정: 파일을 고치고 운영에서 `flyway repair`를 손으로 돌리는 것보다 배포만으로 끝난다).
 - 로컬(`compose.yaml`)·테스트(Testcontainers) 이미지를 **`postgres:17`**로 바꾼다. 이제 확장 없는 일반 PostgreSQL이면 어디서나 돈다.
 - 옮기는 순서: 이 변경을 지금 운영(맥)에 먼저 배포해 확장을 지운 뒤 덤프를 떠야, 새 서버의 일반 PostgreSQL에 복원된다.
+
+### 744. 운영을 AWS Lightsail 서울 서버 한 대로 옮길 준비 (2026-12-06, 12번 구체화)
+
+사용자: "이 게임 이제 클라우드에 띄우려고 하는데 추천해줘 aws light로 해보면 될까?" → Lightsail을 추천했고 "이제 Lightsail 배포 준비 진행해줘".
+
+- **구성**: Lightsail 서울(ap-northeast-2), Ubuntu 24.04, 메모리 2GB 한 대. nginx(정적 파일 + `/api/` 프록시, HTTPS는 certbot), Spring Boot는 systemd(힙 768MB, 127.0.0.1:8080), **Postgres 17은 같은 서버의 Docker**(127.0.0.1:5432). 12번의 "관리형 Postgres"는 지금 규모에 비용이 커서 미룬다(내 결정). 백업은 매일 `pg_dump`(서버 안 14일) + Lightsail 자동 스냅샷(7일). 서버 밖 백업(S3)은 아직 없다.
+- **배포**: GitHub 기본 러너에서 빌드하고 `scp` + `ssh`로 보낸다(`.github/workflows/deploy-lightsail.yml`). 서버의 `deploy` 계정은 `deploy.sh` 하나만 root로 부를 수 있다. `deploy.sh`는 배포 전 백업 → 릴리스 교체(최근 5개) → 재시작 → `/actuator/health` 확인, 2분 안에 뜨지 않으면 이전 릴리스로 되돌린다. 맥의 `deploy.sh`와 같은 절차다.
+- **전환 스위치**: 저장소 변수 `DEPLOY_TARGET=lightsail`. 없으면 Lightsail 배포는 손으로 돌릴 때만(리허설), 맥 배포는 그대로. 두면 main의 CI 성공마다 Lightsail로 배포하고 맥 배포는 돌지 않는다. 코드를 다시 고치지 않고 옮기고 되돌릴 수 있게 했다(내 결정).
+- **배포 절차를 공개 저장소에 둔다**: 전에는 맥의 `deploy.sh`를 저장소 밖에 두었다. 새 스크립트에는 비밀값이 없고(비밀번호·토큰·키는 서버의 `/etc/investor-game/env`와 GitHub Environment `lightsail`의 시크릿) 서버 설정을 다시 만들 수 있어야 해서 `deploy/lightsail/`에 둔다(내 결정).
+- nginx는 `X-Forwarded-For`를 이어 붙이지 않고 `$remote_addr`로 덮어쓴다. 서버가 그 첫 주소를 접속 IP로 남기므로(63번) 바깥이 값을 속이지 못하게 했다.
+- 덤프는 pgvector를 지운 뒤(743번)의 것이어야 일반 Postgres에 들어간다. `restore.sh`가 확장이 남은 덤프를 막는다.
+- 옮기는 순서와 할 일(인스턴스, 키, 환경 변수, GitHub 시크릿, 리허설, DNS 전환, 인증서, 정리)은 [deploy/lightsail/README.md](../deploy/lightsail/README.md).
+
+검증: nginx 설정을 컨테이너에서 띄워 `/`·`/admin`·`/app/?test=1`·`/app/assets/`·`/api/` 길을 확인했다. `backup.sh`·`restore.sh`를 실제 Postgres 17로 돌려 맥 운영 흉내 덤프(pgvector 있음/없음)를 넣어 봤다: 확장이 있으면 막고, 없으면 표 34개와 행이 그대로 들어간다. `setup.sh`·`deploy.sh`와 워크플로는 실제 Lightsail 서버에서 처음 확인된다(리허설, README 6단계).
