@@ -4293,3 +4293,20 @@ S는 성운포를 사용한다. SS 초승달 쌍날, SSS 먹구름 코일, SR �
 - **SSL 모드를 바꾸지 않는다**: Cloudflare의 SSL/TLS 모드는 kwaklabs.com 전체에 걸린다. 서버가 80과 443을 모두 같은 화면으로 내므로 Flexible·Full·Full(strict) 어느 것이어도 뜬다. 서버에서 http→https로 돌리지 않는다(Flexible이면 끝없이 돈다). 돌리기는 Cloudflare가 한다.
 - `nginx-apply.sh`: nginx 사이트를 저장소의 `nginx.conf`로 다시 까는 스크립트. setup.sh가 부르고, 이미 꾸민 서버는 이것만 돌리면 된다. Ubuntu 24.04의 nginx 1.24에는 `http2 on;`이 없어 `listen 443 ssl http2`로 쓴다(nginx 1.24 컨테이너에서 `nginx -t`로 확인).
 - 전환은 Cloudflare DNS의 `game`을 이 서버의 A 레코드(프록시 켬)로 바꾸는 것이다. TTL을 낮출 필요가 없다. 되돌리기는 레코드를 원래대로 돌리는 것(README 7단계).
+
+### 749. 운영을 Lightsail로 옮겼다 (2026-12-06, 745·748번 이어서)
+
+사용자: "테스트 단계라서 이전 바로 해도 괜찮아".
+
+- 맥의 백엔드를 멈추고(`docker compose stop backend`) 마지막 덤프를 서버에 넣은 뒤, Cloudflare DNS의 `game`을 터널(CNAME)에서 서버의 A 레코드(프록시 켬)로 바꿨다. 서버의 nginx 기록에 진짜 접속 IP가 찍히는 것을 확인했다(748번).
+- `kwaklabs.com`·`www`·`fusion`은 다른 사이트라 맥의 같은 터널에 남는다. 그래서 맥의 cloudflared는 끄지 않는다. 맥의 게임 DB도 며칠 둔다: `game` 레코드를 터널로 돌리고 `docker compose start backend`면 되돌아간다.
+- 저장소 변수 `DEPLOY_TARGET=lightsail`로 맥 배포를 멈췄다. 운영 배포는 Run workflow로만 한다(747번).
+- CI 러너를 맥에 하나 더 두었다(`~/srv/investor-game/actions-runner`, 라벨 `investor-ci`·`investor-e2e`, launchd 서비스). `CI_RUNNER=mac`이면 CI가 맥에서 돈다(746번).
+
+### 750. E2E 서버 포트를 바꿀 수 있게 한다 (2026-12-06, 746번 이어서)
+
+맥 러너에서 처음 돈 CI(#1944)에서 서버·웹·앱 검사는 통과했지만 E2E가 "localhost:8080 is already used"로 멈췄다. 맥의 8080은 다른 사이트(`kwak-portal` 컨테이너)가 쓰고 있어 끌 수 없다.
+
+- `API_PORT` 환경 변수(없으면 8080)를 둔다. Playwright가 `bootTestRun`에 `SERVER_PORT`로 넘기고 상태 확인 주소도 그 포트로 보며, frontend·app의 vite 프록시도 같은 값을 읽는다. 로컬 개발은 그대로 8080이다.
+- CI의 E2E 작업은 `API_PORT=18080`으로 돈다(GitHub 러너에서도 같다: 어디서 돌아도 같은 설정이 되게, 내 결정).
+- 같은 실행에서 드러난 것 하나 더: 앱 검사 `gearMergeCheck`의 터치 끌기가 맥에서만 칸을 비껴갔다. 검사가 바로 앞에서 위로 밀어 목록을 넘기는데, 맥의 크롬은 손을 뗀 뒤에야 40px이 마저 넘어가 미리 잰 자리가 틀렸다(진단 기록: 끌기 시작 뒤 `scroll`, 놓을 칸이 y 706 → 666). 게임이 아니라 검사의 경쟁 상태라, 자리가 멈춘 뒤에 재게 고쳤다.
