@@ -7,6 +7,7 @@ import type { Spell } from './cards'
 import { CAT_GUN } from './catGun'
 import { CAT_SCALE, type CatModel } from './catModels'
 import { drawCatPose } from './catPoseArt'
+import { CAT_RUN_FRAMES, catRunKey } from './catRun'
 import { drawCatRun } from './catRunArt'
 import { drawEmber, drawGust, drawIceLance, drawPillar } from './effectArt'
 import { isLocalMob, LOCAL_MOBS, orderShares, type UnitKind } from './enemies'
@@ -58,7 +59,7 @@ export function auroraFold(u: number, back: boolean) {
   return { fold, edge, height }
 }
 
-export const DPR = Math.min(3, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1)
+export const DPR = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1)
 
 /** 매수벽과 매도벽의 물량 글자는 같은 서체·크기·외곽선으로 표시한다. */
 export const WALL_LABEL_STYLE = {
@@ -163,8 +164,12 @@ export function bakeCatGun(scene: Phaser.Scene, grade: GunGrade, _model: CatMode
   return key
 }
 
-/** 정지 자세는 캐시하고 달리기는 고양이마다 한 캔버스만 재사용한다. */
-const runStates = new WeakMap<Phaser.Scene, Map<string, string>>()
+/**
+ * 정지 자세는 캐시하고, 달리기는 고양이마다 발걸음 수(8)만큼의 그림만 둔다. 발걸음이 바뀔 때마다 한 장을 다시 칠해 GPU로
+ * 올리면 달리는 내내 고양이마다 초당 스무 번 넘게 그림을 올린다(발열). 그래서 발걸음마다 한 장씩 두고, 겨누는 자세가 바뀐
+ * 발걸음만 다시 칠한다. 자세(9) × 발걸음(8)을 다 두지는 않는다: 그림 수가 고양이마다 72장으로 불어난다.
+ */
+const runStates = new WeakMap<Phaser.Scene, Map<string, number>>()
 const runSources = new WeakMap<
   Phaser.Scene,
   Map<string, { index: number; canvas: HTMLCanvasElement }>
@@ -188,14 +193,15 @@ export function bakeCatBody(
     }
   })
   if (runFrame === undefined || hurt) return key
-  const runKey = `${base}-running`
+  const step = ((runFrame % CAT_RUN_FRAMES) + CAT_RUN_FRAMES) % CAT_RUN_FRAMES
+  const runKey = catRunKey(base, step)
   let states = runStates.get(scene)
   if (!states) {
     states = new Map()
     runStates.set(scene, states)
   }
-  const state = `${index}-${runFrame}`
-  if (states.get(runKey) === state && scene.textures.exists(runKey)) return runKey
+  // 이 발걸음의 그림이 이미 지금 자세다: 그대로 쓴다.
+  if (states.get(runKey) === index && scene.textures.exists(runKey)) return runKey
   let sources = runSources.get(scene)
   if (!sources) {
     sources = new Map()
@@ -222,11 +228,11 @@ export function bakeCatBody(
     CAT_H,
     (c) => {
       shadow(c)
-      drawCatRun(c, sprite, runFrame)
+      drawCatRun(c, sprite, step)
     },
     true,
   )
-  states.set(runKey, state)
+  states.set(runKey, index)
   return runKey
 }
 

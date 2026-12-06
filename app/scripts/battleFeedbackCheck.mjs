@@ -253,7 +253,7 @@ try {
             }
           }
         }
-        const running = scene.textures.getTextureKeys().filter((key) => key.endsWith('-running'))
+        const running = scene.textures.getTextureKeys().filter((key) => /-run-\d$/.test(key))
         return {
           actors: actors.length,
           poses: identities.size,
@@ -265,7 +265,7 @@ try {
       })
       assert.equal(allCats.actors, 7)
       assert.equal(allCats.poses, 63, '고양이 7종 × 고유 자세 9개')
-      assert.equal(allCats.running, 7, '달리기는 고양이마다 캔버스 하나만 재사용')
+      assert.equal(allCats.running, 56, '달리기는 고양이마다 발걸음 여덟 장만 재사용')
       assert(allCats.intact, '보행 중에도 견착한 머리·팔은 총에 맞는 같은 위치를 유지')
       assert(allCats.upright)
       assert(allCats.guns, '12등급 무기가 63개 자세 뒤에서 교체됨')
