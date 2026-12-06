@@ -65,10 +65,12 @@ public class GoogleAccountPlugin extends Plugin {
 
               @Override
               public void onError(@NonNull GetCredentialException e) {
-                // 사용자가 창을 닫았으면 CANCELED: 화면은 아무 말도 하지 않는다.
-                call.reject(
-                    String.valueOf(e.getMessage()),
-                    e instanceof GetCredentialCancellationException ? "CANCELED" : "FAILED");
+                // 사용자가 창을 닫았으면 CANCELED: 화면은 아무 말도 하지 않는다. 다만 구글은 이 앱의 서명(SHA-1)이 등록되지
+                // 않았을 때도 "[16] ..." 취소로 돌려준다: 그건 실패로 알려 이유가 화면에 보이게 한다 (753번).
+                String message = String.valueOf(e.getMessage());
+                boolean closed =
+                    e instanceof GetCredentialCancellationException && !message.contains("[16]");
+                call.reject(e.getClass().getSimpleName() + ": " + message, closed ? "CANCELED" : "FAILED");
               }
             });
   }

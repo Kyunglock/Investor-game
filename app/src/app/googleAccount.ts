@@ -27,16 +27,27 @@ export async function accountState(): Promise<AccountState | null> {
   return data?.googleClientId ? { clientId: data.googleClientId, linked: data.linked } : null
 }
 
+let lastError = ''
+/** 마지막 연결이 실패한 까닭 (753번): 설정 화면이 작게 보여 준다. 기기의 계정 창이 낸 말이거나 '서버'다. */
+export const linkError = () => lastError
+
 export async function linkGoogle(clientId: string): Promise<LinkResult> {
+  lastError = ''
   let idToken: string
   try {
     idToken = (await plugin.signIn({ clientId })).idToken
   } catch (e) {
-    return (e as { code?: string })?.code === 'CANCELED' ? 'canceled' : 'failed'
+    const { code, message } = e as { code?: string; message?: string }
+    if (code === 'CANCELED') return 'canceled'
+    lastError = (message ?? '').slice(0, 160)
+    return 'failed'
   }
   const { data } = await api
     .POST('/api/account/google', { body: { idToken } })
     .catch(() => ({ data: undefined }))
-  if (!data?.linked) return 'failed'
+  if (!data?.linked) {
+    lastError = '서버가 계정을 확인하지 못했어요'
+    return 'failed'
+  }
   return data.switched ? 'switched' : 'linked'
 }

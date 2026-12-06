@@ -36,7 +36,12 @@ export type Sheet =
 interface UiState {
   tab: Tab
   modalBack: (() => void) | null
-  setModalBack: (handler: (() => void) | null) => void
+  /**
+   * 팝업이 열릴 때 뒤로 가기 처리를 쌓고, 돌려받은 함수로 닫힐 때 뺀다 (756번). modalBack은 늘 맨 위 것이다.
+   * 전에는 팝업마다 "앞의 처리"를 기억했다가 닫힐 때 되돌렸는데, 닫히는 차례가 열린 차례와 다르면(광고 스킬 창 위에 뜬 부재 보상 창)
+   * 이미 닫힌 창의 처리가 되살아나 화면이 내내 inert로 남았다.
+   */
+  pushModalBack: (handler: () => void) => () => void
   sheet: Sheet | null
   setTab: (tab: Tab) => void
   openSheet: (sheet: Sheet) => void
@@ -55,10 +60,22 @@ interface UiState {
   setRivalRise: (side: 'left' | 'right' | null) => void
 }
 
+/** 열린 팝업들의 뒤로 가기 처리, 열린 차례대로. */
+const modalBacks: (() => void)[] = []
+
 export const useAppUi = create<UiState>((set, get) => ({
   tab: 'office',
   modalBack: null,
-  setModalBack: (modalBack) => set({ modalBack }),
+  pushModalBack: (handler) => {
+    modalBacks.push(handler)
+    set({ modalBack: handler })
+    return () => {
+      const at = modalBacks.lastIndexOf(handler)
+      if (at < 0) return
+      modalBacks.splice(at, 1)
+      set({ modalBack: modalBacks.at(-1) ?? null })
+    }
+  },
   sheet: null,
 
   battle: null,

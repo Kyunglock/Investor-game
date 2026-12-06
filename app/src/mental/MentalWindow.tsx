@@ -59,7 +59,6 @@ import {
 import { COMMON_ENEMIES } from './enemies'
 import { FirstClear } from './FirstClear'
 import { GunSprite } from './GunSprite'
-import { type GameSpeed, loadGameSpeed, nextGameSpeed, saveGameSpeed } from './gameSpeed'
 import { BATTLE_SECONDS, type Genre } from './genres'
 import { StageLobbyTeam } from './StageLobbyPlan'
 import { StagePortrait } from './StagePortrait'
@@ -162,9 +161,8 @@ export function MentalWindow({
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null
     modal.current?.focus()
-    const previous = useAppUi.getState().modalBack
     const handler = () => back()
-    useAppUi.getState().setModalBack(handler)
+    const release = useAppUi.getState().pushModalBack(handler)
     const key = (e: KeyboardEvent) => {
       if (e.target instanceof Element && e.target.closest('dialog[open]')) return
       if (e.key === 'Tab') {
@@ -198,7 +196,7 @@ export function MentalWindow({
     }
     document.addEventListener('keydown', key)
     return () => {
-      useAppUi.getState().setModalBack(previous)
+      release()
       document.removeEventListener('keydown', key)
       previousFocus?.focus()
     }
@@ -1155,7 +1153,6 @@ function Battle({
   /** 벽마다 카드를 고르는 스테이지 (671번)에서 다음에 설 벽. */
   const nextWall = hud?.assault ? assault?.walls[hud.assault.wallsBroken] : undefined
   const [asking, setAsking] = useState(false)
-  const [speed, setSpeed] = useState<GameSpeed>(loadGameSpeed)
 
   const togglePause = useEffectEvent(() => {
     handle.current?.setPaused(!asking)
@@ -1183,8 +1180,7 @@ function Battle({
         }
         handle.current = startBattle(el, {
           mapStage,
-          speed: loadGameSpeed(),
-          // 스테이지의 1배는 메인 화면의 자동 전투와 같은 빠르기다 (683번). 그 위에 1.5배·2배를 건다.
+          // 스테이지는 메인 화면의 자동 전투와 같은 빠르기로만 돈다 (683번). 배속 단추는 없앴다 (755번): 2배가 너무 빨랐다.
           speedBase: IDLE_GAME_SPEED,
           mode,
           stage,
@@ -1295,22 +1291,6 @@ function Battle({
                   {Math.floor(hud.secondsLeft / 60)}:{String(hud.secondsLeft % 60).padStart(2, '0')}
                 </time>
               )}
-              <button
-                type="button"
-                aria-label={`전투 배속 ${speed}배, 눌러서 바꾸기`}
-                className="battle-pause battle-speed"
-                data-testid="battle-speed"
-                data-speed={speed}
-                onClick={() => {
-                  sfx.tap()
-                  const next = nextGameSpeed(speed)
-                  setSpeed(next)
-                  saveGameSpeed(next)
-                  handle.current?.setSpeed(next)
-                }}
-              >
-                {speed}x
-              </button>
               <button
                 type="button"
                 aria-label="전투 일시정지"

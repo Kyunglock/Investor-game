@@ -4,11 +4,11 @@ export type CatGrade = NonNullable<Company['idle']>['cats'][number]['grade']
 
 /**
  * 고양이 등급 (decisions.md 539번): 종마다 정해진 C·B·A·S·SS. 등급과 그 효과는 서버가 준다. 여기는 확률(화면에는 적지 않는다)과 연출의 세기만 둔다.
- * 확률은 서버 `IdleEngine.GRADE_PER_THOUSAND`와 같다.
+ * 확률은 서버 `IdleEngine.GRADE_PER_TEN_THOUSAND`와 같다.
  */
 export const CAT_GRADES: CatGrade[] = ['SS', 'S', 'A', 'B', 'C']
-// 651번: S 2% → 1%, 줄어든 몫은 C(59.8% → 60.8%)로.
-export const CAT_GRADE_PERCENT: Record<CatGrade, number> = { SS: 0.2, S: 1, A: 10, B: 28, C: 60.8 }
+// 651번: S 2% → 1%, 줄어든 몫은 C(59.8% → 60.8%)로. 759번: SS 0.2% → 0.1%, 줄어든 몫은 C(60.9%)로.
+export const CAT_GRADE_PERCENT: Record<CatGrade, number> = { SS: 0.1, S: 1, A: 10, B: 28, C: 60.9 }
 
 /**
  * 고양이 인벤토리의 순서: 가진 고양이를 먼저 SS·S·A·B·C 순으로, 그 뒤에 아직 없는 고양이를 SS·S·A·B·C 순으로 둔다. 같은 등급 안에서는 서버가 준 순서를 지킨다.

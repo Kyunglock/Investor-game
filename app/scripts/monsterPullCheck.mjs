@@ -54,6 +54,8 @@ try {
   )
   await page.waitForFunction(() => window.__mentalMarket().monsters.some((m) => m.y > 40))
   const fastest = { standing: 0, changing: 0 }
+  // 날아가던 매도 물량도 같다 (754번).
+  const orders = { standing: 0, changing: 0, samples: 0 }
   let changes = 0
   let samples = 0
   const until = Date.now() + 9000
@@ -68,7 +70,13 @@ try {
     const sample = await page.evaluate(() => ({
       arrived: window.__mentalWalls().some((w) => w.arrived),
       monsters: window.__mentalMarket().monsters.filter((m) => m.y > 0),
+      orders: window.__mentalMarket().orders.filter((m) => m.y > 0),
     }))
+    for (const order of sample.orders) {
+      const key = sample.arrived ? 'standing' : 'changing'
+      orders[key] = Math.max(orders[key], order.velocityY)
+      if (!sample.arrived) orders.samples++
+    }
     for (const monster of sample.monsters) {
       const key = sample.arrived ? 'standing' : 'changing'
       fastest[key] = Math.max(fastest[key], monster.velocityY)
@@ -84,10 +92,16 @@ try {
     fastest.changing <= fastest.standing * 1.2 + 5,
     `monsters are not pulled with the wall: ${fastest.changing} px/s vs ${fastest.standing} px/s`,
   )
+  assert.ok(orders.samples > 10, `sell orders were seen while the wall changed: ${orders.samples}`)
+  assert.ok(orders.standing > 0, 'sell orders come down while the wall stands')
+  assert.ok(
+    orders.changing <= orders.standing * 1.2 + 5,
+    `sell orders are not pulled with the wall: ${orders.changing} px/s vs ${orders.standing} px/s`,
+  )
   assert.deepEqual(errors, [])
   await page.close()
   console.log(
-    `monster pull ok: ${changes} walls, ${Math.round(fastest.standing)} px/s standing, ${Math.round(fastest.changing)} px/s changing`,
+    `orders ${Math.round(orders.standing)}/${Math.round(orders.changing)} n=${orders.samples} · monster pull ok: ${changes} walls, ${Math.round(fastest.standing)} px/s standing, ${Math.round(fastest.changing)} px/s changing`,
   )
 } finally {
   await browser.close()

@@ -783,6 +783,11 @@ class BattleScene extends Phaser.Scene {
   private circuitFx: CircuitBreakerFx | null = null
   private circuitIndex = 0
   private circuitWall: WallState | null = null
+  /**
+   * 거래 정지를 끝까지 보여 준 자동 전투의 벽(번호:serial) (757번). 같은 벽에서는 다시 걸지 않는다: 화면이 서버보다 먼저 벽을 부숴 정지를
+   * 한 번 보여 준 뒤, 서버가 뒤늦게 그 벽에 이르러 정지를 알리면 보스 앞에서 정지가 두 번 걸렸다.
+   */
+  private circuitShownAt = ''
   private marketStats = {
     panic: 0,
     dump: 0,
@@ -3192,6 +3197,7 @@ class BattleScene extends Phaser.Scene {
     this.buyWallFx?.endCircuit()
     this.invulnUntil = Math.max(this.invulnUntil, this.elapsed + 1.2)
     this.lastFlow = this.elapsed
+    if (this.opts.idle) this.circuitShownAt = `${this.idleWall}:${this.idleSerial}`
     this.opts.onBanner('거래 재개! 대기 주문이 출발합니다!', '#ffce7a')
     if (!this.paused && !this.choosing && !this.stopped && !this.over) this.physics.resume()
   }
@@ -3214,7 +3220,7 @@ class BattleScene extends Phaser.Scene {
         .map((enemy) => ({ texture: enemy.texture.key, x: enemy.x, y: enemy.y })),
       guardianJetVisible: this.guardianFlames?.jetVisible ?? false,
       simSpeed: this.simSpeed,
-      /** 절전 모드 (607번): 전장을 그리고 있는가, 그리고 도는 빈도의 상한(보통은 60, 753번). */
+      /** 절전 모드 (607번): 전장을 그리고 있는가, 그리고 도는 빈도의 상한(보통은 60, 760번). */
       drawing: this.cameras.main.visible,
       fpsLimit: this.game.loop.fpsLimit,
       /** 다음 벽으로 넘어가는 빠르기 (606번): 1이면 보통, 작을수록 빠르다. */
@@ -3238,6 +3244,10 @@ class BattleScene extends Phaser.Scene {
       /** 화면의 몬스터(매도 물량·벽 칸·큰손 빼고)의 자리와 내려오는 빠르기 (monsterPullCheck.mjs). */
       monsters: (this.enemies.getChildren() as Enemy[])
         .filter((e) => e.active && !e.dying && !e.cell && !e.boss && !isOrder(e.kind))
+        .map((e) => ({ kind: e.kind, y: e.y, velocityY: e.body?.velocity.y ?? 0 })),
+      /** 화면의 매도 물량(날아가는 매도 주문)의 자리와 내려오는 빠르기 (monsterPullCheck.mjs, 754번). */
+      orders: (this.enemies.getChildren() as Enemy[])
+        .filter((e) => e.active && !e.dying && !e.cell && !e.boss && isOrder(e.kind))
         .map((e) => ({ kind: e.kind, y: e.y, velocityY: e.body?.velocity.y ?? 0 })),
       pushedEnemies: (this.enemies.getChildren() as Enemy[])
         .filter((e) => e.active && !e.dying && e.wallPushUntil > this.elapsed)
@@ -6301,7 +6311,7 @@ class BattleScene extends Phaser.Scene {
   private frameAt = 0
 
   update(_realTime: number, realDtMs: number) {
-    // 프레임 상한(753번)이 걸리면 loop.rawDelta는 화면 한 프레임의 간격이지 update 사이의 간격이 아니다. 직접 잰다.
+    // 프레임 상한(760번)이 걸리면 loop.rawDelta는 화면 한 프레임의 간격이지 update 사이의 간격이 아니다. 직접 잰다.
     // 화면이 가려졌다 돌아온 긴 틈은 한 프레임으로 치지 않는다.
     const now = this.game.loop.now
     const rawDt = Math.min(Math.max(0, now - this.frameAt), 250) / 1000
@@ -6322,7 +6332,9 @@ class BattleScene extends Phaser.Scene {
     const dt = dtMs / 1000
     this.runRush = Math.max(0, this.runRush - dt)
     const circuitDue = this.opts.idle
-      ? (this.opts.idle().circuitSeconds ?? 0) > 0 && !this.idleTransition
+      ? (this.opts.idle().circuitSeconds ?? 0) > 0 &&
+        !this.idleTransition &&
+        this.circuitShownAt !== `${this.idleWall}:${this.idleSerial}`
       : CIRCUIT_BREAKER.enabled &&
         !this.bossEnemy &&
         this.wallsBroken >= (CIRCUIT_BREAKER.afterWalls[this.circuitIndex] ?? Infinity)
@@ -6590,12 +6602,13 @@ class BattleScene extends Phaser.Scene {
           e.setAngle(this.reducedMotion ? 0 : motion.angle)
           e.setVelocity(
             stunned ? 0 : (tx - e.x) * 8 + e.kbx,
-            sy * motion.speed + e.kby + this.climbV,
+            sy * motion.speed + e.kby + (this.opts.idle ? Math.min(0, this.climbV) : this.climbV),
           )
         } else {
-          // 자동 전투의 몬스터는 다음 매도벽이 내려올 때 함께 끌려오지 않는다 (731번): 벽이 부서지자마자 몬스터가 확 당겨져 왔다.
-          // 매도 물량은 벽에서 나온 것이라 전처럼 벽과 함께 내려오고, 매수벽이 무너져 물러날 때(음수)는 몬스터도 함께 밀린다.
-          const pulled = this.opts.idle && !isOrder(e.kind) ? Math.min(0, this.climbV) : this.climbV
+          // 자동 전투의 몬스터와 매도 물량은 다음 매도벽이 내려올 때 함께 끌려오지 않는다 (731·754번): 벽이 부서지자마자 화면의 것들이
+          // 매수벽 쪽으로 확 당겨져 왔다. 날아가던 매도 물량은 부서진 벽에서 나온 것이고, 내려오는 것은 새 벽이다.
+          // 매수벽이 무너져 물러날 때(음수)는 함께 밀린다.
+          const pulled = this.opts.idle ? Math.min(0, this.climbV) : this.climbV
           e.setVelocity(e.kbx + sideways, sy + e.kby + pulled)
         }
       } else if (this.mode === 'advance') {
@@ -6668,7 +6681,7 @@ class BattleScene extends Phaser.Scene {
 }
 
 /**
- * 전장을 초당 fps번까지만 돌리고 그린다 (753번, 절전 모드 607번). Phaser는 빈도 제한을 고리를 시작할 때만 고르므로, 이미 도는
+ * 전장을 초당 fps번까지만 돌리고 그린다 (760번, 절전 모드 607번). Phaser는 빈도 제한을 고리를 시작할 때만 고르므로, 이미 도는
  * 고리는 멈췄다 다시 건다: 쌓인 시간은 그대로 넘어가 전투가 느려지지 않는다.
  */
 function capFrames(game: Phaser.Game, fps: number) {
@@ -6707,7 +6720,7 @@ export function startBattle(parent: HTMLElement, opts: BattleOptions): BattleHan
       zoom: 1 / DPR,
     },
     physics: { default: 'arcade' },
-    // 벡터 그림(341번): 부드럽게(그림을 늘리고 돌릴 때의 보간). 화면 전체의 멀티샘플링(antialiasGL)은 끈다 (753번): 그림은 이미
+    // 벡터 그림(341번): 부드럽게(그림을 늘리고 돌릴 때의 보간). 화면 전체의 멀티샘플링(antialiasGL)은 끈다 (760번): 그림은 이미
     // 가장자리가 부드럽게 구워져 있어 보이는 차이가 없고, 켜 두면 GPU가 화면의 픽셀마다 여러 번 칠해 기기가 뜨거워진다.
     // 고성능 GPU를 고집하지도 않는다: 오래 켜 두는 화면이다.
     render: { pixelArt: false, antialias: true, antialiasGL: false, powerPreference: 'default' },
@@ -6766,7 +6779,7 @@ export function startBattle(parent: HTMLElement, opts: BattleOptions): BattleHan
     setPowerSave: (on, fps) => {
       // 그리지 않는다: 카메라를 끄면 전장의 그림을 한 장도 그리지 않는다. 물리와 전투의 셈은 그대로 돈다.
       scene.cameras?.main?.setVisible(!on)
-      // 도는 빈도를 낮춘다. 끄면 보통의 상한(753번)으로 돌아간다.
+      // 도는 빈도를 낮춘다. 끄면 보통의 상한(760번)으로 돌아간다.
       capFrames(game, on ? fps : FRAME_CAP)
     },
     stop: () => {

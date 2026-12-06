@@ -52,8 +52,7 @@ function OfflineDialog({
     const previous = document.activeElement as HTMLElement | null
     button.current?.focus()
     // 뒤로 가기(안드로이드)와 Escape도 확인이다. 창이 떠 있는 동안 아래 화면은 멈춘다(modalBack이 화면을 inert로 둔다).
-    const before = useAppUi.getState().modalBack
-    useAppUi.getState().setModalBack(() => dismiss())
+    const release = useAppUi.getState().pushModalBack(() => dismiss())
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -68,7 +67,7 @@ function OfflineDialog({
     document.addEventListener('keydown', keydown)
     return () => {
       document.removeEventListener('keydown', keydown)
-      useAppUi.getState().setModalBack(before)
+      release()
       previous?.focus()
     }
   }, [])
