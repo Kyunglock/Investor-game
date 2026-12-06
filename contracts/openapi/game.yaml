@@ -816,6 +816,51 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /api/account:
+    get:
+      operationId: getAccount
+      summary: 구글 계정 연결 상태 (decisions.md 751번)
+      description: 서버에 구글 클라이언트 ID가 있으면 연결이 켜져 있다(없으면 null). linked는 이 기기의 세션이 구글 계정에 묶였는지.
+      responses:
+        '200':
+          description: 연결 상태
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [googleClientId, linked]
+                properties:
+                  googleClientId: { type: [string, 'null'] }
+                  linked: { type: boolean }
+  /api/account/google:
+    post:
+      operationId: signInWithGoogle
+      summary: 구글 ID 토큰으로 계정에 묶거나 계정의 회사를 불러온다 (decisions.md 751번)
+      description: |
+        그 계정에 묶인 세션이 있으면 이 기기가 그 세션을 쓰게 새 쿠키를 준다(이 기기의 회사는 버린다, switched=true). 전에 쓰던 기기의 쿠키는
+        더는 통하지 않는다. 묶인 세션이 없으면 지금 세션을 묶는다. 연결된 세션은 만료되지 않는다. 토큰이 틀리면 400, 연결이 꺼져 있으면 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idToken]
+              properties:
+                idToken: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: 연결됨
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [linked, switched]
+                properties:
+                  linked: { type: boolean }
+                  switched: { type: boolean }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/sandbox:
     post:
       operationId: enterSandbox

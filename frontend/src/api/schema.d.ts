@@ -742,6 +742,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 구글 계정 연결 상태 (decisions.md 751번)
+         * @description 서버에 구글 클라이언트 ID가 있으면 연결이 켜져 있다(없으면 null). linked는 이 기기의 세션이 구글 계정에 묶였는지.
+         */
+        get: operations["getAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 구글 ID 토큰으로 계정에 묶거나 계정의 회사를 불러온다 (decisions.md 751번)
+         * @description 그 계정에 묶인 세션이 있으면 이 기기가 그 세션을 쓰게 새 쿠키를 준다(이 기기의 회사는 버린다, switched=true). 전에 쓰던 기기의 쿠키는
+         *     더는 통하지 않는다. 묶인 세션이 없으면 지금 세션을 묶는다. 연결된 세션은 만료되지 않는다. 토큰이 틀리면 400, 연결이 꺼져 있으면 404.
+         */
+        post: operations["signInWithGoogle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sandbox": {
         parameters: {
             query?: never;
@@ -3170,6 +3211,60 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    getAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 연결 상태 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        googleClientId: string | null;
+                        linked: boolean;
+                    };
+                };
+            };
+        };
+    };
+    signInWithGoogle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    idToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 연결됨 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        linked: boolean;
+                        switched: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            404: components["responses"]["NotFound"];
         };
     };
     enterSandbox: {
