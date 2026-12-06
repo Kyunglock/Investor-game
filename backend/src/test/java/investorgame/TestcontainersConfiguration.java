@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** 로컬 compose.yaml과 같은 이미지(일반 Postgres 17)를 쓴다. 확장은 쓰지 않는다 (decisions.md 741번). */
+/** 로컬 compose.yaml과 같은 이미지(일반 Postgres 17)를 쓴다. 확장은 쓰지 않는다 (decisions.md 742번). */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 

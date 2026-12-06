@@ -13,17 +13,14 @@ import java.util.UUID;
  * @param seats 앉힐 수 있는 자리 수
  * @param meeting 채용·시대 안내 줄
  * @param gacha 채용 뽑기: 채용권, 데리고 있는 사람, 확률표, 마지막 뽑기, 도감 (decisions.md 312번)
- * @param history 회사 연표·업적·명예의 전당 (decisions.md 263번)
  * @param invest 지금(또는 마지막) 종목회의. 아직 한 번도 열지 않았으면 null (decisions.md 229·523번)
  * @param meetings 종목회의의 기회 (523번)
  * @param number 사장이 차린 몇 번째 회사인가
- * @param era 이 회사의 시대 (9.4절)
  * @param opening 회사를 차릴 때의 한 줄
  */
 public record CompanyView(
     UUID companyId,
     int number,
-    Era era,
     String opening,
     java.math.BigDecimal capital,
     Diamonds diamonds,
@@ -36,7 +33,6 @@ public record CompanyView(
     List<Desk> desks,
     Meeting meeting,
     Gacha gacha,
-    History history,
     Invest invest,
     Meetings meetings,
     Attendance attendance,
@@ -893,33 +889,4 @@ public record CompanyView(
    * @param left 공사 중이면 남은 해, 아니면 null
    */
   public record Upgrade(String to, long cost, long needed, boolean affordable) {}
-
-  public record Era(String code, String name, String description) {}
-
-  /**
-   * 회사 연표·업적·명예의 전당 (decisions.md 263번).
-   *
-   * @param timeline 큰 일, 오래된 것부터
-   * @param achievements 모든 업적. 연 해가 없으면 아직 못 열었다
-   * @param hall 이 회사에서 가장 많이 번 사람부터(지금 직원과 떠난 직원), 다섯까지
-   */
-  public record History(List<Event> timeline, List<Achievement> achievements, List<Hall> hall) {}
-
-  /**
-   * @param kind open·grow·shrink·era·overtake·rise·left·best·worst. grade는 grow·shrink의 새 등급(화면이 건물
-   *     이름으로 바꾼다)
-   */
-  public record Event(int year, String kind, String text, String grade) {}
-
-  /**
-   * @param year 연 해. 아직이면 null
-   */
-  /** fail: 실패 업적 (351번). 열리면 채용권은 위로 보상 한 장. */
-  public record Achievement(
-      String code, String name, String description, Integer year, boolean fail) {}
-
-  /**
-   * @param to 떠난 해. 아직 일하면 null
-   */
-  public record Hall(String name, int from, Integer to, long totalPnl, String grade) {}
 }
