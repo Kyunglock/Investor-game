@@ -3238,6 +3238,10 @@ class BattleScene extends Phaser.Scene {
       monsters: (this.enemies.getChildren() as Enemy[])
         .filter((e) => e.active && !e.dying && !e.cell && !e.boss && !isOrder(e.kind))
         .map((e) => ({ kind: e.kind, y: e.y, velocityY: e.body?.velocity.y ?? 0 })),
+      /** 화면의 매도 물량(날아가는 매도 주문)의 자리와 내려오는 빠르기 (monsterPullCheck.mjs, 754번). */
+      orders: (this.enemies.getChildren() as Enemy[])
+        .filter((e) => e.active && !e.dying && !e.cell && !e.boss && isOrder(e.kind))
+        .map((e) => ({ kind: e.kind, y: e.y, velocityY: e.body?.velocity.y ?? 0 })),
       pushedEnemies: (this.enemies.getChildren() as Enemy[])
         .filter((e) => e.active && !e.dying && e.wallPushUntil > this.elapsed)
         .map((e) => ({ y: e.y, velocityY: e.body?.velocity.y })),
@@ -6581,12 +6585,13 @@ class BattleScene extends Phaser.Scene {
           e.setAngle(this.reducedMotion ? 0 : motion.angle)
           e.setVelocity(
             stunned ? 0 : (tx - e.x) * 8 + e.kbx,
-            sy * motion.speed + e.kby + this.climbV,
+            sy * motion.speed + e.kby + (this.opts.idle ? Math.min(0, this.climbV) : this.climbV),
           )
         } else {
-          // 자동 전투의 몬스터는 다음 매도벽이 내려올 때 함께 끌려오지 않는다 (731번): 벽이 부서지자마자 몬스터가 확 당겨져 왔다.
-          // 매도 물량은 벽에서 나온 것이라 전처럼 벽과 함께 내려오고, 매수벽이 무너져 물러날 때(음수)는 몬스터도 함께 밀린다.
-          const pulled = this.opts.idle && !isOrder(e.kind) ? Math.min(0, this.climbV) : this.climbV
+          // 자동 전투의 몬스터와 매도 물량은 다음 매도벽이 내려올 때 함께 끌려오지 않는다 (731·754번): 벽이 부서지자마자 화면의 것들이
+          // 매수벽 쪽으로 확 당겨져 왔다. 날아가던 매도 물량은 부서진 벽에서 나온 것이고, 내려오는 것은 새 벽이다.
+          // 매수벽이 무너져 물러날 때(음수)는 함께 밀린다.
+          const pulled = this.opts.idle ? Math.min(0, this.climbV) : this.climbV
           e.setVelocity(e.kbx + sideways, sy + e.kby + pulled)
         }
       } else if (this.mode === 'advance') {

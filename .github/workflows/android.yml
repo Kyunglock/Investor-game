@@ -94,8 +94,18 @@ jobs:
       # 본 앱과 나란히 깔리고 저장도 따로다. 열면 테스트판 코드를 묻는다(서버의 SANDBOX_CODE).
       # 기본은 화면을 담지 않고 운영 웹의 /app/?test=1 을 띄운다(699번): 웹에 배포하면 APK 를 다시 깔지 않아도 바로 보인다.
       # server_url 을 넣으면 그 주소에 ?test=1 을 붙여 띄우고, test_bundled 를 켜면 VITE_APP_TEST=1 로 만든 화면을 담는다.
+      # 서명 키가 있으면 테스트판도 그 키(업로드 키)로 서명한다 (753번): 서명이 고정되어야 구글 계정 연결을 테스트판에서 써 볼 수 있다.
       - name: 테스트판 디버그 APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
+          if [ "$HAS_KEYSTORE" = 'true' ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/test.keystore"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/test.keystore"
+          fi
           if [ "$TEST_BUNDLED" = 'true' ]; then
             VITE_APP_TEST=1 pnpm build:bundled
             CAP_SERVER_URL='' pnpm exec cap sync android
@@ -107,6 +117,7 @@ jobs:
           (cd android && APP_TEST=1 ./gradlew assembleDebug --console=plain)
           mkdir -p "$RUNNER_TEMP/test-apk"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/test-apk/app-test-debug.apk"
+          rm -f "$RUNNER_TEMP/test.keystore"
           # 뒤의 배포용 APK 는 본 앱의 화면(담기, 또는 server_url)으로 만든다.
           if [ "$TEST_BUNDLED" = 'true' ] && [ -z "$CAP_SERVER_URL" ]; then
             pnpm build:bundled

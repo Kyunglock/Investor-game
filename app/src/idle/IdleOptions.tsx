@@ -1,7 +1,7 @@
 import type { Company } from '@web/api/client'
 import { useRaisingStore } from '@web/features/raising/store'
 import { useEffect, useRef, useState } from 'react'
-import { type AccountState, accountState, linkGoogle } from '../app/googleAccount'
+import { type AccountState, accountState, linkError, linkGoogle } from '../app/googleAccount'
 import { HapticIcon, SoundIcon } from '../app/Icons'
 import { haptic, isHapticOff, setHapticOff } from '../fx/haptics'
 import { isMuted, setMuted, sfx } from '../fx/sound'
@@ -167,7 +167,7 @@ function GoogleLink() {
       {!account.linked && (
         <p className="idle-options-note">
           {failed
-            ? '연결하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            ? `연결하지 못했어요. 잠시 후 다시 시도해 주세요.${linkError() ? ` (${linkError()})` : ''}`
             : '연결하면 기기를 바꿔도 이어 해요. 이미 연결한 계정이면 그 회사를 불러와요.'}
         </p>
       )}

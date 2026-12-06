@@ -137,6 +137,9 @@
   right: 0;
   z-index: 3;
   display: grid;
+  /* 폭은 가장 긴 단추의 글이 정한다: "연결 중"처럼 상태 글이 길어져도 단추 밖으로 넘치거나 줄이 바뀌지 않는다 (753번). */
+  width: max-content;
+  max-width: calc(100vw - 24px);
   gap: 6px;
   padding: 8px;
   border: 2px solid #c48637;
@@ -173,6 +176,7 @@
   color: #7a6748;
   font-size: 11px;
   line-height: 1.35;
+  word-break: keep-all;
 }
 .idle-options-off {
   background: #f1e6d0;
