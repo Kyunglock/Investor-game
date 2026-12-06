@@ -197,13 +197,11 @@ export function IdleHome({
   useEffect(preloadRewardedAd, [])
   useEffect(() => {
     if (menu === 'battle' || menu === 'company') return
-    const previous = useAppUi.getState().modalBack
-    useAppUi.getState().setModalBack(() => {
+    return useAppUi.getState().pushModalBack(() => {
       if (document.body.dataset.tutorialDragLock) return
       if (useAppUi.getState().sheet) useAppUi.getState().closeSheet()
       setMenu('battle')
     })
-    return () => useAppUi.getState().setModalBack(previous)
   }, [menu])
   const navigate = (next: Menu) => {
     // 아래 메뉴로 상점에 오면 고양이 뽑기부터 보인다.

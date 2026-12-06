@@ -714,20 +714,21 @@ class IdleEngineTest {
         .containsExactly(new investorgame.raising.CompanyView.CatSkill("auroraNight", "극광의 밤"));
     // 동료 45종의 고유 스킬은 모두 26칸이다.
     assertThat(cats.stream().mapToInt(c -> c.skills().size()).sum()).isEqualTo(26);
-    // 뽑기: 등급의 몫은 C 60.8 · B 28 · A 10 · S 1 · SS 0.2%(651번, 전에는 C 59.8 · S 2%)이고 등급 안에서는 고르다.
+    // 뽑기: 등급의 몫은 C 60.9 · B 28 · A 10 · S 1 · SS 0.1%(759번, 전에는 C 60.8 · SS 0.2%)이고 등급 안에서는 고르다.
     var random = new HashSeededRandom(7);
     java.util.Map<String, Integer> drawn = new java.util.HashMap<>();
-    int draws = 20_000;
+    int draws = 40_000;
     for (int i = 0; i < draws; i++) {
       drawn.merge(IdleEngine.catGrade(engine.grantCat(state, random).kind), 1, Integer::sum);
     }
-    // 열 번에 한 번은 S급 이상이 나오므로 (729번) 길게 뽑으면 S급 이상이 1.2%가 아니라 약 10.55%다(평균 9.48번에 한 번).
-    // 나머지 등급은 그만큼 줄되 서로의 비율(608 : 280 : 100)은 같고, S와 SS의 비율(10 : 2)도 같다.
-    assertThat(drawn.get("C") * 100.0 / draws).isCloseTo(55.05, offset(2.0));
+    // 열 번에 한 번은 S급이 나오므로 (729번) 길게 뽑으면 S급이 1%가 아니라 약 10.4%다. 나머지 등급은 그만큼 줄되 서로의
+    // 비율(609 : 280 : 100)은 같다. 보장으로 나오는 것은 S급뿐이라 (759번) SS는 제 몫 0.1%를 넘지 않는다: 전에는 보장이
+    // S와 SS를 10 : 2로 골라 SS가 1.76%나 나왔다.
+    assertThat(drawn.get("C") * 100.0 / draws).isCloseTo(55.1, offset(2.0));
     assertThat(drawn.get("B") * 100.0 / draws).isCloseTo(25.35, offset(2.0));
     assertThat(drawn.get("A") * 100.0 / draws).isCloseTo(9.05, offset(1.5));
-    assertThat(drawn.get("SS") * 100.0 / draws).isCloseTo(1.76, offset(0.5));
-    assertThat(drawn.get("S") * 100.0 / draws).isCloseTo(8.79, offset(1.0));
+    assertThat(drawn.getOrDefault("SS", 0) * 100.0 / draws).isBetween(0.02, 0.2);
+    assertThat(drawn.get("S") * 100.0 / draws).isCloseTo(10.4, offset(1.0));
     assertThat(engine.view(state).lastDraws()).isEmpty();
   }
 

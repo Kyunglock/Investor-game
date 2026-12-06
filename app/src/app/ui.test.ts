@@ -19,13 +19,29 @@ describe('앱 탭 (decisions.md 309번)', () => {
   it('전투 중 뒤로 가기는 앱을 내리지 않고 전투의 일시정지를 먼저 연다', () => {
     let paused = false
     useAppUi.getState().setTab('office')
-    useAppUi.getState().setModalBack(() => {
+    const release = useAppUi.getState().pushModalBack(() => {
       paused = true
     })
     expect(useAppUi.getState().back()).toBe(true)
     expect(paused).toBe(true)
-    useAppUi.getState().setModalBack(null)
+    release()
     expect(useAppUi.getState().back()).toBe(false)
+  })
+
+  it('팝업이 열린 차례와 다르게 닫혀도 닫힌 창의 뒤로 가기가 되살아나지 않는다 (756번)', () => {
+    // 광고 스킬 창 위에 부재 보상 창이 뜨고, 광고 스킬 창이 먼저 닫힌다: 전에는 부재 보상 창이 닫히며 이미 닫힌 창의 처리를 되돌려
+    // 화면이 내내 눌리지 않았다(Shell의 inert).
+    const closed: string[] = []
+    const releaseAd = useAppUi.getState().pushModalBack(() => closed.push('ad'))
+    const releaseOffline = useAppUi.getState().pushModalBack(() => closed.push('offline'))
+    releaseAd()
+    useAppUi.getState().modalBack?.()
+    expect(closed).toEqual(['offline'])
+    releaseOffline()
+    expect(useAppUi.getState().modalBack).toBeNull()
+    // 두 번 빼도 아무 일 없다.
+    releaseAd()
+    expect(useAppUi.getState().modalBack).toBeNull()
   })
 
   it('안드로이드 뒤로 가기로 메인의 설정·확장 시트도 닫힌다', () => {

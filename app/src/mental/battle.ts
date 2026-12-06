@@ -782,6 +782,11 @@ class BattleScene extends Phaser.Scene {
   private circuitFx: CircuitBreakerFx | null = null
   private circuitIndex = 0
   private circuitWall: WallState | null = null
+  /**
+   * 거래 정지를 끝까지 보여 준 자동 전투의 벽(번호:serial) (757번). 같은 벽에서는 다시 걸지 않는다: 화면이 서버보다 먼저 벽을 부숴 정지를
+   * 한 번 보여 준 뒤, 서버가 뒤늦게 그 벽에 이르러 정지를 알리면 보스 앞에서 정지가 두 번 걸렸다.
+   */
+  private circuitShownAt = ''
   private marketStats = {
     panic: 0,
     dump: 0,
@@ -3191,6 +3196,7 @@ class BattleScene extends Phaser.Scene {
     this.buyWallFx?.endCircuit()
     this.invulnUntil = Math.max(this.invulnUntil, this.elapsed + 1.2)
     this.lastFlow = this.elapsed
+    if (this.opts.idle) this.circuitShownAt = `${this.idleWall}:${this.idleSerial}`
     this.opts.onBanner('거래 재개! 대기 주문이 출발합니다!', '#ffce7a')
     if (!this.paused && !this.choosing && !this.stopped && !this.over) this.physics.resume()
   }
@@ -3237,6 +3243,10 @@ class BattleScene extends Phaser.Scene {
       /** 화면의 몬스터(매도 물량·벽 칸·큰손 빼고)의 자리와 내려오는 빠르기 (monsterPullCheck.mjs). */
       monsters: (this.enemies.getChildren() as Enemy[])
         .filter((e) => e.active && !e.dying && !e.cell && !e.boss && !isOrder(e.kind))
+        .map((e) => ({ kind: e.kind, y: e.y, velocityY: e.body?.velocity.y ?? 0 })),
+      /** 화면의 매도 물량(날아가는 매도 주문)의 자리와 내려오는 빠르기 (monsterPullCheck.mjs, 754번). */
+      orders: (this.enemies.getChildren() as Enemy[])
+        .filter((e) => e.active && !e.dying && !e.cell && !e.boss && isOrder(e.kind))
         .map((e) => ({ kind: e.kind, y: e.y, velocityY: e.body?.velocity.y ?? 0 })),
       pushedEnemies: (this.enemies.getChildren() as Enemy[])
         .filter((e) => e.active && !e.dying && e.wallPushUntil > this.elapsed)
@@ -6313,7 +6323,9 @@ class BattleScene extends Phaser.Scene {
     const dt = dtMs / 1000
     this.runRush = Math.max(0, this.runRush - dt)
     const circuitDue = this.opts.idle
-      ? (this.opts.idle().circuitSeconds ?? 0) > 0 && !this.idleTransition
+      ? (this.opts.idle().circuitSeconds ?? 0) > 0 &&
+        !this.idleTransition &&
+        this.circuitShownAt !== `${this.idleWall}:${this.idleSerial}`
       : CIRCUIT_BREAKER.enabled &&
         !this.bossEnemy &&
         this.wallsBroken >= (CIRCUIT_BREAKER.afterWalls[this.circuitIndex] ?? Infinity)
@@ -6581,12 +6593,13 @@ class BattleScene extends Phaser.Scene {
           e.setAngle(this.reducedMotion ? 0 : motion.angle)
           e.setVelocity(
             stunned ? 0 : (tx - e.x) * 8 + e.kbx,
-            sy * motion.speed + e.kby + this.climbV,
+            sy * motion.speed + e.kby + (this.opts.idle ? Math.min(0, this.climbV) : this.climbV),
           )
         } else {
-          // 자동 전투의 몬스터는 다음 매도벽이 내려올 때 함께 끌려오지 않는다 (731번): 벽이 부서지자마자 몬스터가 확 당겨져 왔다.
-          // 매도 물량은 벽에서 나온 것이라 전처럼 벽과 함께 내려오고, 매수벽이 무너져 물러날 때(음수)는 몬스터도 함께 밀린다.
-          const pulled = this.opts.idle && !isOrder(e.kind) ? Math.min(0, this.climbV) : this.climbV
+          // 자동 전투의 몬스터와 매도 물량은 다음 매도벽이 내려올 때 함께 끌려오지 않는다 (731·754번): 벽이 부서지자마자 화면의 것들이
+          // 매수벽 쪽으로 확 당겨져 왔다. 날아가던 매도 물량은 부서진 벽에서 나온 것이고, 내려오는 것은 새 벽이다.
+          // 매수벽이 무너져 물러날 때(음수)는 함께 밀린다.
+          const pulled = this.opts.idle ? Math.min(0, this.climbV) : this.climbV
           e.setVelocity(e.kbx + sideways, sy + e.kby + pulled)
         }
       } else if (this.mode === 'advance') {

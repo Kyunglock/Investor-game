@@ -48,9 +48,7 @@ function AchievementsSheet({ company, onClose }: { company: Company; onClose: ()
   const [got, setGot] = useState<number | null>(null)
   const dismiss = useEffectEvent(onClose)
   useEffect(() => {
-    const before = useAppUi.getState().modalBack
-    useAppUi.getState().setModalBack(() => dismiss())
-    return () => useAppUi.getState().setModalBack(before)
+    return useAppUi.getState().pushModalBack(() => dismiss())
   }, [])
   if (!board) return null
   const claim = async (code?: string) => {

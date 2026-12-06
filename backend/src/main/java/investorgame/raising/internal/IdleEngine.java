@@ -362,14 +362,17 @@ class IdleEngine {
   // A grade's share of the draws (percent) and its cats' gun damage (x the level's power). The
   // damage was {1, 1.4, 2, 3} before 644, {1, 1.15, 1.35, 1.6} in 644, {1, 1.05, 1.1, 1.2, 1.4}
   // in 646 and returned to the 644 ladder in 656. SS now has twice the S grade multiplier.
-  // S was 2% before 651 (its lost share went to C, 59.8%).
-  private static final int[] GRADE_PER_THOUSAND = {608, 280, 100, 10, 2};
+  // S was 2% before 651 (its lost share went to C, 59.8%). SS was 0.2% before 759 (its lost share
+  // went to C, 60.9%): the shares are now per ten thousand.
+  private static final int[] GRADE_PER_TEN_THOUSAND = {6090, 2800, 1000, 100, 10};
   private static final double[] GRADE_DAMAGE = {1, 1.15, 1.35, 1.6, 3.2};
   private static final int[] CAT_GRADE = CATS.stream().mapToInt(IdleEngine::gradeIndex).toArray();
   // Each grade's share is split evenly over its cats: percent x (all cats' common multiple) / n.
   private static final int[] CAT_WEIGHTS = catWeights();
   // 729: any ten cat draws in a row hold an S or better. After this many draws without one, the
-  // next draw is among the S and SS cats only, in their usual proportion. Never shown on screen.
+  // next draw is an S cat. Never shown on screen. Before 759 the guaranteed draw was among the S
+  // and SS cats in their usual proportion (10 : 2), which made one draw in sixty an SS: the SS
+  // share is only ever its own 0.1% now.
   static final int CAT_GUARANTEE = 10;
   private static final int GUARANTEED_GRADE = 3;
 
@@ -385,7 +388,7 @@ class IdleEngine {
     for (int n : count) common *= n;
     int[] weights = new int[CAT_GRADE.length];
     for (int i = 0; i < weights.length; i++) {
-      weights[i] = GRADE_PER_THOUSAND[CAT_GRADE[i]] * (common / count[CAT_GRADE[i]]);
+      weights[i] = GRADE_PER_TEN_THOUSAND[CAT_GRADE[i]] * (common / count[CAT_GRADE[i]]);
     }
     return weights;
   }
@@ -1355,7 +1358,7 @@ class IdleEngine {
     boolean guaranteed = s.catDrySpell >= CAT_GUARANTEE - 1;
     int[] weights = CAT_WEIGHTS.clone();
     if (guaranteed) {
-      for (int i = 0; i < weights.length; i++) if (CAT_GRADE[i] < GUARANTEED_GRADE) weights[i] = 0;
+      for (int i = 0; i < weights.length; i++) if (CAT_GRADE[i] != GUARANTEED_GRADE) weights[i] = 0;
     }
     int roll =
         random.forKey("cat-draw", s.catDraws).nextInt(java.util.Arrays.stream(weights).sum());
