@@ -4302,3 +4302,10 @@ S는 성운포를 사용한다. SS 초승달 쌍날, SSS 먹구름 코일, SR �
 - `kwaklabs.com`·`www`·`fusion`은 다른 사이트라 맥의 같은 터널에 남는다. 그래서 맥의 cloudflared는 끄지 않는다. 맥의 게임 DB도 며칠 둔다: `game` 레코드를 터널로 돌리고 `docker compose start backend`면 되돌아간다.
 - 저장소 변수 `DEPLOY_TARGET=lightsail`로 맥 배포를 멈췄다. 운영 배포는 Run workflow로만 한다(747번).
 - CI 러너를 맥에 하나 더 두었다(`~/srv/investor-game/actions-runner`, 라벨 `investor-ci`·`investor-e2e`, launchd 서비스). `CI_RUNNER=mac`이면 CI가 맥에서 돈다(746번).
+
+### 750. E2E 서버 포트를 바꿀 수 있게 한다 (2026-12-06, 746번 이어서)
+
+맥 러너에서 처음 돈 CI(#1944)에서 서버·웹·앱 검사는 통과했지만 E2E가 "localhost:8080 is already used"로 멈췄다. 맥의 8080은 다른 사이트(`kwak-portal` 컨테이너)가 쓰고 있어 끌 수 없다.
+
+- `API_PORT` 환경 변수(없으면 8080)를 둔다. Playwright가 `bootTestRun`에 `SERVER_PORT`로 넘기고 상태 확인 주소도 그 포트로 보며, frontend·app의 vite 프록시도 같은 값을 읽는다. 로컬 개발은 그대로 8080이다.
+- CI의 E2E 작업은 `API_PORT=18080`으로 돈다(GitHub 러너에서도 같다: 어디서 돌아도 같은 설정이 되게, 내 결정).
