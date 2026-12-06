@@ -1124,7 +1124,7 @@ export interface components {
                 endsAt: number;
                 /**
                  * Format: int64
-                 * @description 끝날 때까지 남은 시간(초)
+                 * @description 끝날 때까지 남은 시간(초). 분 단위로 내린다 (decisions.md 741번): 접속 신호마다 바뀌지 않게
                  */
                 secondsLeft: number;
                 /** @description 끝나기까지 하루가 안 남았다. 받지 않은 보상이 있으면 알려 준다 */
@@ -1191,7 +1191,7 @@ export interface components {
                     done: boolean;
                     /**
                      * Format: int64
-                     * @description 다음 주기까지 남은 초
+                     * @description 다음 주기까지 남은 초. 분 단위로 내린다 (decisions.md 741번)
                      */
                     resetsIn: number;
                 }[];

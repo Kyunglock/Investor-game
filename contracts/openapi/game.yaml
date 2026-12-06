@@ -1172,7 +1172,7 @@ components:
             season: { type: integer, description: 시즌 번호 }
             name: { type: string }
             endsAt: { type: integer, format: int64, description: 시즌이 끝나는 때(서버 시각, ms) }
-            secondsLeft: { type: integer, format: int64, description: 끝날 때까지 남은 시간(초) }
+            secondsLeft: { type: integer, format: int64, description: "끝날 때까지 남은 시간(초). 분 단위로 내린다 (decisions.md 741번): 접속 신호마다 바뀌지 않게" }
             endingSoon: { type: boolean, description: 끝나기까지 하루가 안 남았다. 받지 않은 보상이 있으면 알려 준다 }
             points: { type: integer, format: int64, description: 이번 시즌에 모은 포인트 }
             pointsPerStep: { type: integer, description: 한 단계에 드는 포인트 }
@@ -1207,7 +1207,7 @@ components:
                   points: { type: integer, description: 받는 포인트 }
                   ready: { type: integer, format: int64, description: 닿았지만 아직 받지 않은 포인트. 눌러서 받는다 (572번) }
                   done: { type: boolean, description: 이번 주기에 이미 받았다 }
-                  resetsIn: { type: integer, format: int64, description: 다음 주기까지 남은 초 }
+                  resetsIn: { type: integer, format: int64, description: "다음 주기까지 남은 초. 분 단위로 내린다 (decisions.md 741번)" }
             lastRewards:
               type: array
               description: 마지막으로 받은 보상들. 화면이 획득 연출에 쓴다

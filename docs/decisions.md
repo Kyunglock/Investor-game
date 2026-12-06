@@ -4206,7 +4206,8 @@ S는 성운포를 사용한다. SS 초승달 쌍날, SSS 먹구름 코일, SR �
 - 화면(`useIdleBattle`)은 지난 신호로 지은 회사와 그 지문을 들고 있다가 다음 신호에 싣고, 답을 가진 회사에 덧입힌다(`companyDelta.ts`, `idle`·`pass`는 아래 칸만 덮는다). store의 회사가 다른 요청(뽑기·강화 등)으로 바뀌었으면 지문을 비워 보내 전체를 다시 받는다. 답이 회사 전체(옛 서버·시험용 가짜 서버)여도 "모두 달라진" 답으로 그대로 읽힌다. `known`을 싣지 않은 옛 화면은 전처럼 회사 전체를 받는다.
 - 달라진 칸만 보내면 1~2KB라 스프링의 압축 문턱(2KB) 아래로 내려가므로 `server.compression.min-response-size`를 512B로 낮췄다.
 - 결과: 같은 회사의 1초 신호가 gzip 5,142바이트 → 605바이트(압축 전 29KB → 1.6KB). 요청은 지문만큼 1.7KB로 늘지만 서버로 들어오는 쪽이다.
-- 남은 것: 패스 미션 목록(`pass.missions`, 1.3KB)은 미션마다 `resetsIn`(남은 초)이 매초 줄어 매초 다시 온다. 남은 초를 끝나는 시각으로 바꾸면 빠지지만 화면도 고쳐야 해서 미룬다.
+- 사용자: "패스 미션 남은 초도 고쳐줘". 패스의 남은 초(`pass.secondsLeft`, 미션마다 `resetsIn`)가 매초 줄어 미션 목록(1.3KB)이 매초 다시 왔다. 화면(`leftText`)은 분까지만 적으므로(1분이 안 되면 "곧 끝나요") 서버가 **분 단위로 내려** 보낸다(`RewardsEngine.shownSeconds`). 보이는 글은 그대로이고 화면은 고치지 않았다. 패스 조각은 이제 1분에 한 번 바뀐다. `endingSoon`은 내리기 전 값으로 정한다.
+- 결과(패스까지): 같은 회사의 1초 신호가 225바이트(자본·`meetings`·`idle.earned`·`idle.sequence`). 종목회의의 `meetings.nextSeconds`는 화면이 초 단위로 세므로(`MeetingCard`) 그대로 둔다.
 - 어느 화면도 읽지 않는 `history`(연표·옛 업적·명예의 전당, 기록 탭은 525번에서 없앴다)와 `era`를 회사 응답과 계약에서 뺐다. 회사 기록(`state`)의 연표·업적은 그대로 남는다. `idle.wallDps`·`idle.bossChallenge`도 화면이 읽지 않지만 작고 엔진 시험이 그 값을 보므로 두었다.
 
-검증: CompanyDeltaApiTest(지문을 비우면 회사 전체와 지문, 같은 지문의 조각은 빠지고 응답이 5분의 1 아래, 없어진 조각은 `gone`, 회사 응답에 `history`·`era`가 없다), `companyDelta.test.ts`(덧입히기·같은 객체 유지·null·회사 전체 답·지문 갱신).
+검증: PassTest(남은 초는 분 단위로 내려 1분 안에서는 같다), CompanyDeltaApiTest(지문을 비우면 회사 전체와 지문, 같은 지문의 조각은 빠지고 응답이 5분의 1 아래, 없어진 조각은 `gone`, 회사 응답에 `history`·`era`가 없다), `companyDelta.test.ts`(덧입히기·같은 객체 유지·null·회사 전체 답·지문 갱신).
