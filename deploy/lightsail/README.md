@@ -7,7 +7,7 @@
                               ├─ /app/        앱 화면   (테스트판 APK가 /app/?test=1을 띄운다)
                               └─ /api/  ──▶ Spring Boot (127.0.0.1:8080, systemd)
                                                 └──▶ Postgres 17 (Docker, 127.0.0.1:5432)
-GitHub Actions(빌드) ──scp + ssh──▶ deploy 계정 ──sudo──▶ deploy.sh
+집 맥 러너(빌드) ──scp + ssh──▶ deploy 계정 ──sudo──▶ deploy.sh
 ```
 
 | 파일 | 내용 |
@@ -20,9 +20,9 @@ GitHub Actions(빌드) ──scp + ssh──▶ deploy 계정 ──sudo──�
 | `investor-game.service` | 서버 서비스(systemd). 힙 768MB |
 | `nginx.conf` | 정적 파일 + `/api/` 프록시 |
 | `env.example` | 서버 환경 변수 틀(`/etc/investor-game/env`) |
-| `.github/workflows/deploy-lightsail.yml` | GitHub에서 빌드해 서버로 보낸다 |
+| `.github/workflows/deploy-lightsail.yml` | 집 맥의 러너에서 빌드해 서버로 보낸다 |
 
-비밀값(DB 비밀번호, 관리자 토큰, SSH 키)은 저장소에 없다. 서버의 `/etc/investor-game/env`와 GitHub의 Environment 시크릿에만 있다.
+비밀값(DB 비밀번호, 관리자 토큰, SSH 키)은 저장소에 없다. 서버의 `/etc/investor-game/env`와 GitHub의 저장소 시크릿에만 있다.
 
 ---
 
@@ -43,31 +43,25 @@ GitHub Actions(빌드) ──scp + ssh──▶ deploy 계정 ──sudo──�
 4. **Snapshots → Automatic snapshots** 켜기(매일, 7개 보관). 서버째로 되돌릴 수 있는 백업이다
 5. 콘솔의 **Account → SSH keys**에서 기본 키(`.pem`)를 받아 둔다. 아래 `ubuntu@<IP>` 접속에 쓴다
 
-## 2. 배포 키 만들기 (내 컴퓨터)
+## 2·3. 서버 꾸미기 (브라우저 SSH)
 
-GitHub Actions가 서버에 들어갈 때 쓰는 키다. 이 키로는 배포 스크립트만 root로 부를 수 있다.
-
-```bash
-ssh-keygen -t ed25519 -N "" -C github-deploy -f lightsail-deploy
-```
-
-`lightsail-deploy`(개인키)와 `lightsail-deploy.pub`(공개키)가 생긴다.
-
-## 3. 서버 꾸미기
+인스턴스 화면 **연결 → SSH를 사용하여 연결**로 브라우저 터미널을 연다(키 파일이 필요 없다). 붙여 넣기는 Ctrl+Shift+V.
 
 ```bash
-scp -i LightsailDefaultKey.pem -r deploy/lightsail lightsail-deploy.pub ubuntu@<IP>:~
+ssh-keygen -t ed25519 -N "" -C github-deploy -f ~/lightsail-deploy
 ```
 
 ```bash
-ssh -i LightsailDefaultKey.pem ubuntu@<IP>
+git clone --depth 1 https://github.com/Kyunglock/Investor-game.git
 ```
 
-서버에서(리허설용 주소를 따로 쓰려면 도메인을 둘 다 적는다, 6단계):
+저장소가 비공개면 `git clone`이 막힌다: 그때는 내 컴퓨터에서 `deploy/lightsail` 폴더를 받아 서버로 올린다(브라우저 SSH 창의 톱니 → 파일 업로드).
 
 ```bash
-sudo bash ~/lightsail/setup.sh ~/lightsail-deploy.pub game.kwaklabs.com
+sudo bash Investor-game/deploy/lightsail/setup.sh ~/lightsail-deploy.pub game.kwaklabs.com
 ```
+
+마지막에 "끝."이 나오면 된 것이다(브라우저 터미널에 한글 글꼴이 없어 한글은 네모로 보인다). `~/lightsail-deploy`(개인키)는 5단계에서 GitHub에 넣고 지운다.
 
 ## 4. 서버 환경 변수 옮기기
 
@@ -79,15 +73,15 @@ sudo nano /etc/investor-game/env
 
 ## 5. GitHub 설정
 
-저장소 **Settings → Environments → New environment** `lightsail`:
+저장소 **Settings → Secrets and variables → Actions**에 넣는다. Environment는 쓰지 않는다: 무료 플랜의 비공개 저장소에서는 Environment를 못 쓴다(decisions.md 746번).
 
-| 종류 | 이름 | 값 |
+| 탭 | 이름 | 값 |
 |---|---|---|
-| Secret | `LIGHTSAIL_SSH_KEY` | `lightsail-deploy` 파일 내용(개인키 전체) |
-| Secret | `LIGHTSAIL_KNOWN_HOSTS` | 내 컴퓨터에서 `ssh-keyscan -t ed25519 <IP>`의 출력 한 줄 |
-| Variable | `LIGHTSAIL_HOST` | `<IP>` |
+| Secrets | `LIGHTSAIL_SSH_KEY` | 배포 개인키 전체(서버에서 `cat ~/lightsail-deploy`) |
+| Secrets | `LIGHTSAIL_KNOWN_HOSTS` | 서버에서 `echo "<IP> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"`의 한 줄 |
+| Variables | `LIGHTSAIL_HOST` | `<IP>` |
 
-원하면 **Required reviewers**에 자신을 넣어 배포 전에 승인 버튼을 누르게 한다(맥의 `production`과 같게). 개인키 파일은 넣은 뒤 지운다.
+넣은 뒤 서버의 개인키는 지운다(`rm ~/lightsail-deploy`). 배포 작업(`deploy-lightsail.yml`)은 집 맥의 self-hosted runner(`investor-prod`)에서 빌드해 보낸다.
 
 ## 6. 리허설 (운영은 그대로 맥에서 돈다)
 
@@ -133,9 +127,24 @@ Lightsail은 월 정액이지만 포함 트래픽(2GB 플랜 3TB)을 넘긴 **�
 4. 서버 쪽은 setup.sh가 해 둔다: 열린 포트 22·80·443, SSH는 키로만, nginx가 IP마다 요청 수 제한(넘으면 429), 보안 업데이트 자동 설치
 5. (권장) **Cloudflare(무료)를 앞에 둔다**: 화면 파일·그림을 Cloudflare가 대신 내보내 서버 트래픽이 거의 나가지 않고, DDoS를 먼저 받아 낸다. 이때 nginx가 보는 주소가 Cloudflare의 것이 되므로, 요청 제한과 접속 IP 기록이 맞으려면 nginx에 Cloudflare 주소 대역의 `set_real_ip_from`과 `real_ip_header CF-Connecting-IP`를 넣어야 한다(그때 따로 고친다)
 
+## CI를 집 맥에서 돌리기 (저장소를 비공개로 돌리기 전에)
+
+공개 저장소의 GitHub Actions는 무료지만, 비공개는 무료 플랜이 **월 2,000분**이다. CI는 한 번에 30~36분(작업 넷의 합)이고 하루 수십 번 돌아 이틀이면 바닥난다. 그래서 CI를 집 맥의 self-hosted runner에서 돌린다(decisions.md 746번). `ci.yml`은 저장소 변수 `CI_RUNNER`가 `mac`이면 맥 러너로, 없으면 GitHub 러너로 간다.
+
+1. **운영을 Lightsail로 옮긴 뒤에** 한다(7단계 끝). 맥이 운영 서버(8080)를 띄우고 있으면 E2E가 같은 포트를 써서 겹친다
+2. 맥에 **Docker**(Docker Desktop 또는 colima)가 켜져 있어야 한다. 서버 테스트와 E2E가 Testcontainers로 Postgres를 띄운다
+3. 맥에 러너를 더 등록한다: 저장소 **Settings → Actions → Runners → New self-hosted runner**(macOS)의 안내대로 받고, `config.sh`에서 라벨을 준다. 폴더를 나눠 여러 개 둘 수 있다
+   - 러너 A: 라벨 `investor-ci,investor-e2e` (E2E는 포트를 쓰므로 이 라벨은 **한 러너에만**)
+   - 러너 B(선택): 라벨 `investor-ci` (서버·웹·앱 검사가 나란히 돌아 빨라진다)
+   - 기존 `investor-prod` 러너는 배포용으로 그대로 둔다
+   - 각 러너를 `./svc.sh install && ./svc.sh start`로 서비스로 띄워 재부팅해도 돌게 한다
+4. 저장소 **Settings → Secrets and variables → Actions → Variables**에 `CI_RUNNER` = `mac`
+5. PR 하나로 CI가 맥에서 초록인지 본 뒤 저장소를 비공개로 돌린다
+6. Android 워크플로(`android.yml`)는 Android SDK가 필요해 GitHub 러너에 남는다. `app/`·`frontend/src/`를 고친 PR마다 돌아 시간을 쓴다: 모자라면 PR 트리거를 빼고 손으로만 돌린다
+
 ## 8. 정리 (며칠 뒤)
 
-- 맥의 self-hosted runner(`investor-prod`)를 저장소에서 지우고 맥 운영 서버를 끈다. 맥의 마지막 덤프는 보관한다
+- 맥 운영 서버를 끈다. 맥의 self-hosted runner는 **지우지 않는다**: CI와 Lightsail 배포가 맥에서 돈다. 맥의 마지막 덤프는 보관한다
 - `.github/workflows/deploy.yml`(맥 배포)을 지우는 PR
 
 ---

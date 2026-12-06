@@ -6,24 +6,25 @@
 #
 # 하는 일: 스왑 2GB, 시간대, Java 21·nginx·certbot·Docker 설치, 자동 보안 업데이트, Postgres 17 컨테이너,
 # 서버 서비스(systemd), nginx 사이트, 배포 계정(deploy)과 그 계정이 부를 수 있는 배포 스크립트, 매일 DB 백업.
+# 화면에 찍는 말은 영어다: 브라우저 SSH 터미널에 한글 글꼴이 없어 네모로 보인다 (decisions.md 746번).
 set -euo pipefail
 
-if [ "$(id -u)" -ne 0 ]; then echo "sudo로 돌린다" >&2; exit 1; fi
+if [ "$(id -u)" -ne 0 ]; then echo "run with sudo" >&2; exit 1; fi
 if [ $# -lt 2 ]; then sed -n 3,5p "$0" >&2; exit 1; fi
 PUBKEY_FILE=$1; shift
 DOMAINS="$*"
 HERE=$(cd "$(dirname "$0")" && pwd)
 BASE=/opt/investor-game
-[ -s "$PUBKEY_FILE" ] || { echo "공개키 파일이 없다: $PUBKEY_FILE" >&2; exit 1; }
+[ -s "$PUBKEY_FILE" ] || { echo "public key file not found: $PUBKEY_FILE" >&2; exit 1; }
 
-echo "== 시간대·스왑"
+echo "== timezone, swap"
 timedatectl set-timezone Asia/Seoul
 if [ ! -f /swapfile ]; then
   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
   echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 
-echo "== 패키지"
+echo "== packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q openjdk-21-jre-headless nginx certbot python3-certbot-nginx docker.io docker-compose-v2 curl unattended-upgrades
@@ -34,7 +35,7 @@ APT::Periodic::Unattended-Upgrade "1";
 APT
 systemctl enable --now docker
 
-echo "== 계정·폴더"
+echo "== users, folders"
 id investor >/dev/null 2>&1 || useradd --system --home-dir "$BASE" --shell /usr/sbin/nologin investor
 id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
@@ -53,15 +54,15 @@ fi
 DB_PASSWORD=$(sed -n 's/^DB_PASSWORD=//p' "$BASE/db/.env")
 docker compose -f "$BASE/db/compose.yaml" --project-directory "$BASE/db" up -d --wait
 
-echo "== 서버 환경 변수 (/etc/investor-game/env)"
+echo "== server env (/etc/investor-game/env)"
 install -d -m 755 /etc/investor-game
 if [ ! -f /etc/investor-game/env ]; then
   sed "s/__DB_PASSWORD__/$DB_PASSWORD/" "$HERE/env.example" > /etc/investor-game/env
   chmod 600 /etc/investor-game/env
-  echo "   새로 만들었다. 맥에서 쓰던 ADMIN_TOKEN·SANDBOX_CODE 등을 넣는다: sudo nano /etc/investor-game/env"
+  echo "   created. add ADMIN_TOKEN, SANDBOX_CODE etc. from the Mac: sudo nano /etc/investor-game/env"
 fi
 
-echo "== 서버 서비스"
+echo "== server service"
 install -m 644 "$HERE/investor-game.service" /etc/systemd/system/investor-game.service
 systemctl daemon-reload
 systemctl enable investor-game   # 첫 배포가 jar를 놓은 뒤 켜진다
@@ -72,13 +73,13 @@ ln -sfn /etc/nginx/sites-available/investor-game /etc/nginx/sites-enabled/invest
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 
-echo "== 배포 계정은 배포 스크립트만 root로 부른다"
+echo "== deploy user may run only the deploy script as root"
 echo "deploy ALL=(root) NOPASSWD: $BASE/bin/deploy.sh" > /etc/sudoers.d/investor-deploy
 chmod 440 /etc/sudoers.d/investor-deploy
 visudo -cf /etc/sudoers.d/investor-deploy
 
-echo "== 매일 04:10 DB 백업 (14일 보관)"
+echo "== daily DB backup at 04:10 (kept 14 days)"
 echo "10 4 * * * root $BASE/bin/backup.sh >> /var/log/investor-backup.log 2>&1" > /etc/cron.d/investor-backup
 
 echo
-echo "끝. 다음: README의 4단계(환경 변수)부터."
+echo "DONE. next: README step 4 (server env)."

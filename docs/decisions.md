@@ -4263,3 +4263,14 @@ S는 성운포를 사용한다. SS 초승달 쌍날, SSS 먹구름 코일, SR �
 - 옮기는 순서와 할 일(인스턴스, 키, 환경 변수, GitHub 시크릿, 리허설, DNS 전환, 인증서, 정리)은 [deploy/lightsail/README.md](../deploy/lightsail/README.md).
 
 검증: nginx 설정을 컨테이너에서 띄워 `/`·`/admin`·`/app/?test=1`·`/app/assets/`·`/api/` 길을 확인했다. `backup.sh`·`restore.sh`를 실제 Postgres 17로 돌려 맥 운영 흉내 덤프(pgvector 있음/없음)를 넣어 봤다: 확장이 있으면 막고, 없으면 표 34개와 행이 그대로 들어간다. `setup.sh`·`deploy.sh`와 워크플로는 실제 Lightsail 서버에서 처음 확인된다(리허설, README 6단계).
+
+### 746. 저장소를 비공개로 돌리기 전에 CI·배포를 집 맥 러너로 (2026-12-06, 745번 이어서)
+
+사용자: "github도 비공개로 돌릴거라 지금처럼 배포는 못해" → GitHub Actions는 공개 저장소에서 무료지만 비공개는 무료 플랜이 월 2,000분이다. 최근 CI는 하루 반에 약 40번, 한 번에 30~36분(작업 넷의 합)이라 이틀이면 바닥난다. 사용자: "맥을 CI 기계로 남기자".
+
+- **CI**(`ci.yml`): 저장소 변수 `CI_RUNNER=mac`이면 집 맥의 self-hosted runner, 없으면 GitHub 러너. 서버·웹·앱 검사는 라벨 `investor-ci`(러너를 여럿 두면 나란히), E2E는 라벨 `investor-e2e`(포트 5173·5182·8080과 `/tmp`를 쓰므로 러너 하나에만 붙인다). 맥이 운영 서버(8080)를 띄우는 동안은 E2E와 겹치므로 운영을 Lightsail로 옮긴 뒤에 켠다. 맥에 Docker가 있어야 한다(Testcontainers). 변수 하나로 오가게 해 지금(공개)은 그대로 GitHub 러너다(내 결정).
+- **Lightsail 배포**(`deploy-lightsail.yml`): GitHub 러너 대신 맥 배포와 같은 러너(`investor-prod`)에서 빌드해 보낸다. 키는 실행마다 임시 폴더에 두고 지운다(맥 사용자의 `~/.ssh`를 건드리지 않는다).
+- **Environment를 쓰지 않는다**: 무료 플랜의 비공개 저장소에서는 Environment와 그 시크릿을 못 쓴다. `LIGHTSAIL_SSH_KEY`·`LIGHTSAIL_KNOWN_HOSTS`는 저장소 시크릿, `LIGHTSAIL_HOST`는 저장소 변수. 배포 전 승인 버튼은 없어진다. 맥 배포(`deploy.yml`)의 `environment: production`은 맥 운영을 끄면 함께 없어지므로 그대로 둔다.
+- Android 워크플로는 Android SDK가 필요해 GitHub 러너에 남는다. 시간이 모자라면 PR 트리거를 뺀다(제안).
+- 서버 스크립트(setup·backup·restore)가 화면에 찍는 말은 영어로 바꿨다: 브라우저 SSH 터미널에 한글 글꼴이 없어 네모로 보였다.
+- 배포 키는 서버에서 만들고(브라우저 SSH), 개인키는 GitHub에 넣은 뒤 서버에서 지운다(README 2·3·5단계).
