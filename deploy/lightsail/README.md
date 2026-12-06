@@ -1,6 +1,6 @@
 # 운영을 맥에서 AWS Lightsail로 옮기기
 
-지금 운영은 집의 맥(self-hosted runner + `~/srv/investor-game/deploy.sh`)이다. 이 폴더는 그것을 **Lightsail 서울 리전 서버 한 대**로 옮기는 데 필요한 것이다 (decisions.md 745번).
+지금 운영은 집의 맥(self-hosted runner + `~/srv/investor-game/deploy.sh`)이다. 이 폴더는 그것을 **Lightsail 시드니 리전 서버 한 대**로 옮기는 데 필요한 것이다 (decisions.md 745번).
 
 ```
 브라우저·앱 ──HTTPS──▶ nginx ─┬─ /            웹 화면   (/opt/investor-game/current/web)
@@ -32,11 +32,11 @@ GitHub Actions(빌드) ──scp + ssh──▶ deploy 계정 ──sudo──�
 
 ## 1. Lightsail 인스턴스 만들기 (AWS 콘솔)
 
-0. **새 계정은 리전이 하나(예: 시드니)로 묶여 있을 수 있다.** 인스턴스 생성 화면에 "사용자 계정으로는 ○○ 리전에서만 리소스를 생성할 수 있습니다"가 보이면 https://settings.aws.com → **Projects → Actions → Explore advanced features**로 고급 기능을 켠다(되돌릴 수 없다, 지출 한도가 없어진다: 아래 "요금 폭탄 막기"를 꼭 한다). 켠 뒤에도 서울이 막혀 있으면 조직의 리전 제한 정책(SCP의 `RegionFloor`)에 `ap-northeast-2`를 더한다
+0. **이 계정은 시드니(ap-southeast-2)에서만 리소스를 만들 수 있다**(새 계정의 프로젝트 방식). 서울로 가려면 AWS 고급 기능을 켜야 하는데, 켜면 **넘으면 멈추는 월 지출 한도($20)가 지워진다**. 한도를 지키려고 시드니를 쓴다(decisions.md 745번). 계정 업그레이드 때 프로젝트 `Console Dot Dream`에 월 $20 한도(넘으면 일시 중지)와 "새 리소스 시작 중단"을 걸었다: 서버는 이 프로젝트에 만든다
 1. Lightsail → **Create instance**
-   - 리전: **Seoul (ap-northeast-2)**
+   - 리전: **Sydney (ap-southeast-2)**, 가용 영역 A
    - 플랫폼 Linux/Unix, 블루프린트 **OS Only → Ubuntu 24.04 LTS**
-   - 플랜: **2GB 메모리**(듀얼 스택, 월 약 $12). 1GB는 JVM과 Postgres를 같이 올리기에 빠듯하다
+   - 플랜: **2GB 메모리**(듀얼 스택, 월 $12, 트래픽 1.5TB: 시드니는 다른 리전보다 적다). 1GB는 JVM과 Postgres를 같이 올리기에 빠듯하다
    - 이름: `investor-game`
 2. **Networking → Attach static IP**(고정 IP). 이 IP를 아래에서 `<IP>`라 쓴다
 3. **Networking → IPv4/IPv6 Firewall**: SSH(22), HTTP(80), HTTPS(443)만 연다
