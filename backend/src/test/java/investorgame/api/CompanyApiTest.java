@@ -655,8 +655,15 @@ class CompanyApiTest {
     Map<String, Object> company = moved.read("$");
     assertThat(company).doesNotContainKey("ending");
     assertThat(moved.read("$.upgrade.to", String.class)).as("Z 다음 건물").isEqualTo("ZZ");
-    List<?> kinds = moved.read("$.history.timeline[*].kind");
-    assertThat(kinds.stream().map(String::valueOf)).contains("grow", "ending");
+    // 연표는 응답에 싣지 않지만(741번) 회사 기록에는 남는다.
+    List<String> kinds =
+        jdbc.sql(
+                "SELECT e->>'kind' FROM raising_company, jsonb_array_elements(state->'timeline') e"
+                    + " WHERE id = CAST(:id AS uuid)")
+            .param("id", id)
+            .query(String.class)
+            .list();
+    assertThat(kinds).contains("grow", "ending");
     // 회사는 멈추지 않는다: 계속 뽑는다.
     DocumentContext after = json(mvc.perform(get("/api/company").cookie(session)));
     drawRequest(1, after.read("$.gacha.draws", Integer.class)).andExpect(status().isOk());

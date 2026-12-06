@@ -198,39 +198,17 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        runId: string;
-                        /** Format: int64 */
-                        sequence: number;
-                        /** @enum {string} */
-                        action: "start" | "tick" | "stop";
-                        /** @description 실제 명중한 매도벽과 공격 종류별 횟수 및 표시 피해 합계. 서버가 무기·획득 스킬별 피해와 발사 한도로 검증하며, 명중 없이는 벽 피해 없음 */
-                        hits?: {
-                            /** Format: int64 */
-                            wall: number;
-                            /**
-                             * @description stoploss는 고유 스킬 손절의 한 방(591번). barrage는 액티브 스킬 매수세례의 매수 주문 (503번)
-                             * @enum {string}
-                             */
-                            kind: "bullet" | "water" | "meteor" | "bolt" | "ram" | "ice" | "wind" | "fire" | "poison" | "light" | "dark" | "sand" | "star" | "hail" | "blossom" | "bomb" | "auroraNight" | "lightArrow" | "starArrow" | "poisonArrow" | "iceArrow" | "fireArrow" | "waterArrow" | "sandArrow" | "shadowArrow" | "petalArrow" | "barrage" | "buy" | "stoploss";
-                            count: number;
-                            /** @description 실제 충돌 피해의 합계. 치명타·지원 주문·범위 감쇠를 포함하며 초당 피해를 곱하지 않음 */
-                            damage?: number;
-                            /** @description 총알이 이 벽에 닿기 전에 뚫고 온 벽의 수. 0은 화면이 치고 있던 맨 앞 벽(직접 명중)이다. 화면이 서버보다 먼저 벽을 부수므로(532번) 직접 명중은 서버의 맨 앞 벽부터 차례로 깎고 넘친 것은 다음 벽으로 넘어간다. 뚫고 간 명중(1, 2)은 wall에 적힌 벽에 쌓인다. 없으면 옛 화면: 서버의 맨 앞 벽에서 떨어진 거리로 본다 */
-                            depth?: number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["IdleBeat"];
                 };
             };
             responses: {
-                /** @description 서버가 계산한 전투와 회사 상태 */
+                /** @description 서버가 계산한 전투와 회사 상태. known을 실었으면 달라진 칸만(CompanyDelta), 아니면 회사 전체 */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Company"];
+                        "application/json": components["schemas"]["Company"] | components["schemas"]["CompanyDelta"];
                     };
                 };
             };
@@ -959,18 +937,54 @@ export interface components {
             /** @description 수호냥 체력 */
             bossHpPercent: number;
         };
+        /** @description 화면에 켜 둔 자동 전투의 접속 신호 */
+        IdleBeat: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: int64 */
+            sequence: number;
+            /** @enum {string} */
+            action: "start" | "tick" | "stop";
+            /** @description 실제 명중한 매도벽과 공격 종류별 횟수 및 표시 피해 합계. 서버가 무기·획득 스킬별 피해와 발사 한도로 검증하며, 명중 없이는 벽 피해 없음 */
+            hits?: {
+                /** Format: int64 */
+                wall: number;
+                /**
+                 * @description stoploss는 고유 스킬 손절의 한 방(591번). barrage는 액티브 스킬 매수세례의 매수 주문 (503번)
+                 * @enum {string}
+                 */
+                kind: "bullet" | "water" | "meteor" | "bolt" | "ram" | "ice" | "wind" | "fire" | "poison" | "light" | "dark" | "sand" | "star" | "hail" | "blossom" | "bomb" | "auroraNight" | "lightArrow" | "starArrow" | "poisonArrow" | "iceArrow" | "fireArrow" | "waterArrow" | "sandArrow" | "shadowArrow" | "petalArrow" | "barrage" | "buy" | "stoploss";
+                count: number;
+                /** @description 실제 충돌 피해의 합계. 치명타·지원 주문·범위 감쇠를 포함하며 초당 피해를 곱하지 않음 */
+                damage?: number;
+                /** @description 총알이 이 벽에 닿기 전에 뚫고 온 벽의 수. 0은 화면이 치고 있던 맨 앞 벽(직접 명중)이다. 화면이 서버보다 먼저 벽을 부수므로(532번) 직접 명중은 서버의 맨 앞 벽부터 차례로 깎고 넘친 것은 다음 벽으로 넘어간다. 뚫고 간 명중(1, 2)은 wall에 적힌 벽에 쌓인다. 없으면 옛 화면: 서버의 맨 앞 벽에서 떨어진 거리로 본다 */
+                depth?: number;
+            }[];
+            /** @description 지난 답에서 받은 조각별 지문(hashes, decisions.md 741번). 실으면 답이 CompanyDelta가 되어 지문이 같은 조각은 빠진다. 빈 객체면 모든 조각과 지문을 보낸다. 없으면 옛 꼴(회사 전체) */
+            known?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @description known을 실은 접속 신호의 답 (decisions.md 741번). 회사와 같은 꼴이되 지문이 달라진 칸만 있다. idle은 달라진 아래 칸만 담으므로 화면은 가진 idle에 덧입힌다.
+         *     회사 JSON을 조각(최상위 칸, idle은 그 아래 칸)으로 나눠 조각마다 지문을 만든다
+         */
+        CompanyDelta: {
+            /** @description 실은 조각의 새 지문. 이름은 capital, idle.cats처럼 점으로 잇는다. 다음 신호의 known에 덮어 싣는다 */
+            hashes: {
+                [key: string]: string;
+            };
+            /** @description known에 있었지만 이제 없는 조각. 화면이 지운다 */
+            gone: string[];
+        } & {
+            [key: string]: unknown;
+        };
         /** @description 회사 화면의 값. 직원 능력치는 등급만. 분기·결산·파산·엔딩은 없다 (decisions.md 523번). 회사는 끝나지 않고 시간이 흐르는 대로 돈을 번다 */
         Company: {
             /** Format: uuid */
             companyId: string;
             /** @description 사장이 차린 몇 번째 회사인가 */
             number: number;
-            /** @description 지금 시대 (9.4절). 시대는 세 해마다 다른 시대로 바뀐다 (decisions.md 250번) */
-            era: {
-                code: string;
-                name: string;
-                description: string;
-            };
             /** @description 회사를 차릴 때의 한 줄 */
             opening?: string | null;
             /** @description 자본. 자동 전투의 물가(decisions.md 505번)로 int64를 넘게 커진다. 소수 없는 수다 */
@@ -1296,38 +1310,6 @@ export interface components {
                 collection: {
                     grade: components["schemas"]["Grade"];
                     count: number;
-                }[];
-            };
-            /** @description 회사 연표·업적·명예의 전당 (decisions.md 263번) */
-            history: {
-                /** @description 큰 일, 오래된 것부터 */
-                timeline: {
-                    year: number;
-                    /** @enum {string} */
-                    kind: "open" | "grow" | "shrink" | "era" | "overtake" | "rise" | "left" | "best" | "worst" | "target" | "ending";
-                    text?: string | null;
-                    /** @description grow·shrink의 새 등급. 화면이 건물 이름으로 바꾼다 */
-                    grade?: components["schemas"]["Grade"] | null;
-                }[];
-                /** @description 모든 업적. year가 없으면 아직 못 열었다 */
-                achievements: {
-                    code: string;
-                    name: string;
-                    description: string;
-                    year?: number | null;
-                    /** @description 실패 업적 (decisions.md 351번). 망한 판도 즐겁게. 열리면 채용권은 위로 보상 한 장 */
-                    fail: boolean;
-                }[];
-                /** @description 이 회사에서 가장 많이 번 사람부터(지금 직원과 떠난 직원), 다섯까지 */
-                hall: {
-                    name: string;
-                    /** @description 들어온 해. 이 기록 전에 들어왔으면 0 */
-                    from: number;
-                    /** @description 떠난 해. 아직 일하면 null */
-                    to?: number | null;
-                    /** Format: int64 */
-                    totalPnl: number;
-                    grade: components["schemas"]["Grade"];
                 }[];
             };
             /**
