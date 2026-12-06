@@ -4225,3 +4225,13 @@ S는 성운포를 사용한다. SS 초승달 쌍날, SSS 먹구름 코일, SR �
 - 실제 ID 넣기(사용자가 할 일): AdMob 계정에서 앱과 보상형 광고 단위를 만들어 저장소 변수 `ADMOB_APP_ID`·`ADMOB_REWARDED_ID`에 넣고, 광고 단위의 "서버 측 확인" 콜백 URL에 `https://<운영 주소>/api/ads/admob/ssv`를 적는다. 절차는 docs/app.md 5절.
 
 검증: AdmobSignatureTest(맞는 서명·바뀐 내용·다른 키·모르는 키·서명 없음·디코딩), AdRewardsApiTest(확인을 켠 서버: 표 없거나 확인 안 된 표는 400, 콜백 뒤 한 번만 받음, 같은 거래 두 번은 한 줄, 서명이 틀린 콜백 400, 광고 스킬도 표를 요구), ads.test(광고마다 새 표, 끝까지 본 광고의 표만 실림), adToken.test, 백엔드 전체 테스트, 앱·웹 린트·타입·단위 테스트.
+
+### 743. pgvector와 옛 행동 프로필 표를 걷어낸다 (2026-12-06, 101·227번 고침)
+
+사용자: 클라우드(AWS Lightsail)로 옮기며 "pgvector 안 쓰니까 걷어내자" → 쓰지 않는 기능이 DB 선택을 묶지 않게 한다.
+
+- pgvector를 쓰던 것은 옛 `result_profile`(101번의 습관 지표 `vector(6)`) 하나였고, 코드는 227번(#292)에서 이미 지웠다. 남은 것은 마이그레이션뿐이었다.
+- **표와 확장을 지운다**: `V202612061600__result_profile_drop.sql`이 `result_profile`과 `vector` 확장을 지운다. 운영 데이터(봇·사람의 익명 프로필)는 되돌릴 수 없게 사라진다. 다른 쓰지 않는 표(db.md 2.2절)는 그대로 둔다.
+- **만들던 파일을 지운다**: `V202610271500__result_profile.sql`이 확장을 만들어서, 남겨 두면 일반 PostgreSQL에서 빈 DB를 띄울 수 없다. 적용된 파일을 고치지 않는 규칙(db.md 6절)의 예외다. 운영 DB의 이력에는 그 버전이 남으므로 Flyway가 "파일 없음"을 오류로 보지 않게 `spring.flyway.ignore-migration-patterns: "*:future,*:missing"`을 둔다(내 결정: 파일을 고치고 운영에서 `flyway repair`를 손으로 돌리는 것보다 배포만으로 끝난다).
+- 로컬(`compose.yaml`)·테스트(Testcontainers) 이미지를 **`postgres:17`**로 바꾼다. 이제 확장 없는 일반 PostgreSQL이면 어디서나 돈다.
+- 옮기는 순서: 이 변경을 지금 운영(맥)에 먼저 배포해 확장을 지운 뒤 덤프를 떠야, 새 서버의 일반 PostgreSQL에 복원된다.

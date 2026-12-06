@@ -8,6 +8,9 @@ spring:
   flyway:
     # 에이전트들이 병렬로 추가한 마이그레이션의 병합 순서가 번호 순서와 어긋날 수 있다. 운영은 끈다 (db.md 6절).
     out-of-order: true
+    # 적용된 뒤 지운 마이그레이션 파일이 있어도 검증을 통과시킨다. 기본값(*:future)에 *:missing을 더했다.
+    # 옛 result_profile 파일(pgvector를 쓰던)을 지웠기 때문이다 (decisions.md 743번)
+    ignore-migration-patterns: "*:future,*:missing"
 
 server:
   # 응답을 gzip으로 줄인다 (decisions.md 582번). 방치 화면의 접속 신호는 매초 회사 전체(약 22KB)를 돌려주는데 압축하면 약 4.5KB다.
