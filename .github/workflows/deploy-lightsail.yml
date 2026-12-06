@@ -2,14 +2,10 @@ name: Deploy (Lightsail)
 
 # ── 트리거 ────────────────────────────────────────────────────────────────────
 # 운영을 맥에서 Lightsail로 옮기는 중이다 (decisions.md 745번, deploy/lightsail/README.md).
-# - 전환 전: Actions 탭의 Run workflow로만 돈다(리허설).
-# - 전환 뒤: 저장소 변수 DEPLOY_TARGET=lightsail을 두면 main의 CI가 성공할 때마다 돌고, 맥 배포(deploy.yml)는 멈춘다.
-# 어느 쪽이든 Environment `lightsail`의 승인을 거친다(승인자를 두었다면).
+# 자동으로 돌지 않는다. Actions 탭의 Run workflow로 손으로 돌릴 때만 배포한다(decisions.md 747번).
+# 플레이스토어 앱은 화면을 앱에 담으므로, 머지마다 서버가 바뀌면 사용자 손의 앱과 서버가 어긋난다.
+# 저장소 변수 DEPLOY_TARGET=lightsail은 맥 배포(deploy.yml)를 멈추는 데만 쓴다.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,34 +17,24 @@ concurrency:
 
 jobs:
   deploy:
-    # 방어 가드: 원본 저장소의 main에서만. 자동 배포는 CI가 main push로 성공했고 DEPLOY_TARGET=lightsail일 때만.
-    if: >-
-      github.repository == 'Kyunglock/Investor-game' &&
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' ||
-       vars.DEPLOY_TARGET == 'lightsail' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
-    runs-on: ubuntu-latest
-    environment: lightsail
+    # 방어 가드: 원본 저장소의 main에서만.
+    if: github.repository == 'Kyunglock/Investor-game' && github.ref == 'refs/heads/main'
+    # 집 맥의 self-hosted runner에서 빌드한다(맥 배포 deploy.yml과 같은 러너). GitHub 러너는 비공개 저장소에서 시간이 묶인다
+    # (decisions.md 746번). Environment는 무료 플랜의 비공개 저장소에서 못 쓰므로 저장소 시크릿·변수를 쓴다.
+    runs-on: [self-hosted, investor-prod]
     timeout-minutes: 30
+    env:
+      JAVA_HOME: /opt/homebrew/opt/openjdk@21
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # CI가 검사한 바로 그 커밋을 배포한다.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # Run workflow를 누른 순간의 main을 배포한다.
+          ref: ${{ github.sha }}
           persist-credentials: false
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-      - run: corepack enable
+      - name: PATH 설정
+        run: echo "/usr/local/bin:/opt/homebrew/bin" >> "$GITHUB_PATH"
 
       - name: 웹 화면 빌드
         working-directory: frontend
@@ -95,10 +81,11 @@ jobs:
         run: |
           set -euo pipefail
           : "${HOST:?저장소 변수 LIGHTSAIL_HOST가 없다}"
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          SSH=(ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes)
-          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes "$RUNNER_TEMP/release.tar.gz" "deploy@$HOST:release.tar.gz"
-          "${SSH[@]}" "deploy@$HOST" sudo /opt/investor-game/bin/deploy.sh
-          rm -f ~/.ssh/deploy
+          # 맥 사용자의 ~/.ssh를 건드리지 않게 이번 실행의 임시 폴더에 키를 둔다.
+          K="$RUNNER_TEMP/ssh" && rm -rf "$K" && install -d -m 700 "$K"
+          trap 'rm -rf "$K"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$K/deploy" && chmod 600 "$K/deploy"
+          printf '%s\n' "$KNOWN_HOSTS" > "$K/known_hosts"
+          OPTS=(-i "$K/deploy" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$K/known_hosts" -o BatchMode=yes)
+          scp "${OPTS[@]}" "$RUNNER_TEMP/release.tar.gz" "deploy@$HOST:release.tar.gz"
+          ssh "${OPTS[@]}" "deploy@$HOST" sudo /opt/investor-game/bin/deploy.sh

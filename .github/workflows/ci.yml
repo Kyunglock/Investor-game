@@ -1,6 +1,13 @@
 # 병합 조건의 자동 검사 (code-style.md 9절): 테스트, 스타일, 도메인 경계, 마이그레이션 규칙, 계약 동기화.
 name: CI
 
+# ── 어디서 도는가 (decisions.md 746번) ───────────────────────────────────────
+# 저장소 변수 CI_RUNNER가 없으면 GitHub 러너(ubuntu-latest). 저장소를 비공개로 돌리면 Actions 시간이 월 2,000분으로
+# 묶이므로(하루에 1,000분 넘게 쓴다) CI_RUNNER=mac으로 집 맥의 self-hosted runner에서 돌린다.
+# - investor-ci: 서버·웹·앱 검사. 러너를 여럿 두면 나란히 돈다.
+# - investor-e2e: E2E. 포트(5173·5182·8080)와 /tmp 파일을 쓰므로 이 라벨은 러너 하나에만 붙여 한 번에 하나만 돈다.
+#   맥이 운영 서버(8080)일 때는 겹치므로 운영을 Lightsail로 옮긴 뒤에 켠다. E2E는 Docker(Testcontainers)가 있어야 한다.
+
 on:
   push:
     branches: [main]
@@ -9,7 +16,7 @@ on:
 jobs:
   server:
     name: 서버 (테스트·스타일·경계 검사)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "investor-ci"]') || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: backend
@@ -24,7 +31,7 @@ jobs:
 
   web:
     name: 웹 (린트·타입·단위 테스트·빌드)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "investor-ci"]') || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: frontend
@@ -46,7 +53,7 @@ jobs:
 
   app:
     name: 앱 (린트·타입·단위 테스트·빌드)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "investor-ci"]') || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: app
@@ -67,7 +74,7 @@ jobs:
 
   e2e:
     name: E2E (브라우저·서버·DB)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "investor-e2e"]') || 'ubuntu-latest' }}
     needs: [server, web, app]
     defaults:
       run:
