@@ -5,8 +5,8 @@ name: CI
 # 저장소 변수 CI_RUNNER가 없으면 GitHub 러너(ubuntu-latest). 저장소를 비공개로 돌리면 Actions 시간이 월 2,000분으로
 # 묶이므로(하루에 1,000분 넘게 쓴다) CI_RUNNER=mac으로 집 맥의 self-hosted runner에서 돌린다.
 # - investor-ci: 서버·웹·앱 검사. 러너를 여럿 두면 나란히 돈다.
-# - investor-e2e: E2E. 포트(5173·5182·8080)와 /tmp 파일을 쓰므로 이 라벨은 러너 하나에만 붙여 한 번에 하나만 돈다.
-#   맥이 운영 서버(8080)일 때는 겹치므로 운영을 Lightsail로 옮긴 뒤에 켠다. E2E는 Docker(Testcontainers)가 있어야 한다.
+# - investor-e2e: E2E. 포트(5173·5182·API_PORT)와 /tmp 파일을 쓰므로 이 라벨은 러너 하나에만 붙여 한 번에 하나만 돈다.
+#   맥에서 8080은 다른 서비스가 쓰므로 E2E의 서버는 API_PORT(18080)에 띄운다(decisions.md 750번). E2E는 Docker(Testcontainers)가 있어야 한다.
 
 on:
   push:
@@ -76,6 +76,9 @@ jobs:
     name: E2E (브라우저·서버·DB)
     runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "investor-e2e"]') || 'ubuntu-latest' }}
     needs: [server, web, app]
+    env:
+      # 서버(bootTestRun)와 vite 프록시가 읽는다. 맥 러너의 8080은 다른 서비스가 쓴다.
+      API_PORT: '18080'
     defaults:
       run:
         working-directory: frontend

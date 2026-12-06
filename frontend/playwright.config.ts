@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const gradle = process.platform === 'win32' ? '.\\gradlew.bat' : './gradlew'
+// 서버 포트. CI는 API_PORT로 바꾼다(집 맥 러너에서 8080을 다른 서비스가 쓴다, decisions.md 750번). vite 프록시도 같은 값을 읽는다.
+const apiPort = process.env.API_PORT ?? '8080'
 
 export default defineConfig({
   testDir: './e2e',
@@ -26,8 +28,8 @@ export default defineConfig({
       command: `${gradle} bootTestRun`,
       cwd: '../backend',
       // 관리자 플레이 기록 E2E가 쓰는 토큰 (admin.spec.ts)
-      env: { ADMIN_TOKEN: 'e2e-admin-token' },
-      url: 'http://localhost:8080/actuator/health',
+      env: { ADMIN_TOKEN: 'e2e-admin-token', SERVER_PORT: apiPort },
+      url: `http://localhost:${apiPort}/actuator/health`,
       timeout: 240_000,
       reuseExistingServer: !process.env.CI,
     },

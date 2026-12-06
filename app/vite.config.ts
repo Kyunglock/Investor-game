@@ -20,7 +20,8 @@ export default defineConfig(({ mode }) => ({
   server: {
     fs: { allow: ['..'] },
     // 쿠키가 같은 사이트에서 오가도록 API를 같은 출처로 프록시한다 (frontend와 같다).
-    proxy: { '/api': 'http://localhost:8080' },
+    // API_PORT: CI 러너(집 맥)에서 8080을 다른 서비스가 쓰므로 E2E는 다른 포트를 쓴다 (decisions.md 750번).
+    proxy: { '/api': `http://localhost:${process.env.API_PORT ?? 8080}` },
   },
   test: {
     include: ['src/**/*.test.ts'],
