@@ -777,9 +777,9 @@ try {
     await expect.poll(async () => (await market()).physicsPaused).toBe(false)
     await expect.poll(async () => (await market()).battleSeconds).toBeGreaterThan(stoppedClock)
     // Cats stand still while they shoot a wall; they walk only after breaking it (decisions.md 493).
-    // 방향별 달리기는 프레임마다 새 키 대신 고양이별 캔버스 하나를 갱신한다.
+    // 달리기 그림은 고양이마다 발걸음 여덟 장이다(`mate-0-run-3`): 발걸음마다 다시 올리지 않는다.
     const running = async () =>
-      (await market()).catTextures.some((key: string) => key.endsWith('-running'))
+      (await market()).catTextures.some((key: string) => /-run-\d$/.test(key))
     await expect.poll(running, { timeout: 10000 }).toBe(false)
     const queuedWalls = () =>
       page.evaluate(

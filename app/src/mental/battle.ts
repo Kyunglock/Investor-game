@@ -165,6 +165,7 @@ import {
   type UnitKind,
 } from './enemies'
 import { WALK_FRAMES, walkFrame } from './enemyWalk'
+import { FRAME_CAP, frameGap } from './frameCap'
 import { type GameSpeed, simScale } from './gameSpeed'
 import { BATTLE_SECONDS, GENRES, type Genre, PACE, WAVE_SECONDS } from './genres'
 import { drawGuardianBreath } from './guardianBreath'
@@ -3213,7 +3214,7 @@ class BattleScene extends Phaser.Scene {
         .map((enemy) => ({ texture: enemy.texture.key, x: enemy.x, y: enemy.y })),
       guardianJetVisible: this.guardianFlames?.jetVisible ?? false,
       simSpeed: this.simSpeed,
-      /** 절전 모드 (607번): 전장을 그리고 있는가, 그리고 도는 빈도의 제한(0이면 없다). */
+      /** 절전 모드 (607번): 전장을 그리고 있는가, 그리고 도는 빈도의 상한(보통은 60, 753번). */
       drawing: this.cameras.main.visible,
       fpsLimit: this.game.loop.fpsLimit,
       /** 다음 벽으로 넘어가는 빠르기 (606번): 1이면 보통, 작을수록 빠르다. */
@@ -6296,7 +6297,15 @@ class BattleScene extends Phaser.Scene {
     this.time.timeScale = k
   }
 
+  /** 지난 update의 화면 시각(ms): 배속·평활화와 상관없는 실제 간격을 잰다. */
+  private frameAt = 0
+
   update(_realTime: number, realDtMs: number) {
+    // 프레임 상한(753번)이 걸리면 loop.rawDelta는 화면 한 프레임의 간격이지 update 사이의 간격이 아니다. 직접 잰다.
+    // 화면이 가려졌다 돌아온 긴 틈은 한 프레임으로 치지 않는다.
+    const now = this.game.loop.now
+    const rawDt = Math.min(Math.max(0, now - this.frameAt), 250) / 1000
+    this.frameAt = now
     if (this.over && this.opts.vault?.score && this.buyWall?.hp === 0) {
       this.buyWallFx?.stepImpact(realDtMs / 1000)
       this.drawBuyWall()
@@ -6308,7 +6317,7 @@ class BattleScene extends Phaser.Scene {
     if (this.over || this.stopped || this.choosing || this.paused) {
       return
     }
-    this.buyWallFx?.stepFortify(this.game.loop.rawDelta / 1000)
+    this.buyWallFx?.stepFortify(rawDt)
     this.syncIdleWall()
     const dt = dtMs / 1000
     this.runRush = Math.max(0, this.runRush - dt)
@@ -6658,6 +6667,29 @@ class BattleScene extends Phaser.Scene {
   }
 }
 
+/**
+ * 전장을 초당 fps번까지만 돌리고 그린다 (753번, 절전 모드 607번). Phaser는 빈도 제한을 고리를 시작할 때만 고르므로, 이미 도는
+ * 고리는 멈췄다 다시 건다: 쌓인 시간은 그대로 넘어가 전투가 느려지지 않는다.
+ */
+function capFrames(game: Phaser.Game, fps: number) {
+  const loop = game.loop as unknown as {
+    fpsLimit: number
+    hasFpsLimit: boolean
+    _limitRate: number
+    running: boolean
+    callback: Phaser.Types.Core.TimeStepCallback
+    stop: () => void
+    start: (callback: Phaser.Types.Core.TimeStepCallback) => void
+  }
+  if (loop.hasFpsLimit && loop.fpsLimit === fps) return
+  loop.fpsLimit = fps
+  loop.hasFpsLimit = true
+  loop._limitRate = frameGap(fps)
+  if (!loop.running) return
+  loop.stop()
+  loop.start(loop.callback)
+}
+
 /** 한 판을 parent 안에 띄운다. 손잡이로 카드를 쌓고(레벨 업) 끝낸다(창이 닫힐 때). */
 export function startBattle(parent: HTMLElement, opts: BattleOptions): BattleHandle {
   const scene = new BattleScene(opts)
@@ -6675,8 +6707,10 @@ export function startBattle(parent: HTMLElement, opts: BattleOptions): BattleHan
       zoom: 1 / DPR,
     },
     physics: { default: 'arcade' },
-    // 벡터 그림(341번): 부드럽게.
-    render: { pixelArt: false, antialias: true, powerPreference: 'high-performance' },
+    // 벡터 그림(341번): 부드럽게(그림을 늘리고 돌릴 때의 보간). 화면 전체의 멀티샘플링(antialiasGL)은 끈다 (753번): 그림은 이미
+    // 가장자리가 부드럽게 구워져 있어 보이는 차이가 없고, 켜 두면 GPU가 화면의 픽셀마다 여러 번 칠해 기기가 뜨거워진다.
+    // 고성능 GPU를 고집하지도 않는다: 오래 켜 두는 화면이다.
+    render: { pixelArt: false, antialias: true, antialiasGL: false, powerPreference: 'default' },
     fps: { target: 60 },
     // 그림을 XHR로 다시 내려받지 않고 <img>로 올린다 (#836): 접속 때 미리 받은 그림(App의 BOOT_IMAGES)을 브라우저가 그대로 내준다.
     // XHR은 게임을 만들 때마다 서른 장 가까이를 다시 청했고, 그중 하나가 끝나지 않으면 전장이 배경색만 남았다.
@@ -6714,6 +6748,7 @@ export function startBattle(parent: HTMLElement, opts: BattleOptions): BattleHan
     dev.__mentalMagic = (levels) => scene.applyLoadout({ ...scene.loadout, ...levels })
     dev.__mentalMates = (mates) => scene.applyLoadout({ ...scene.loadout, mates })
   }
+  capFrames(game, FRAME_CAP)
   const ro = new ResizeObserver(() => {
     const w = Math.round(parent.clientWidth * DPR)
     const h = Math.round(parent.clientHeight * DPR)
@@ -6731,21 +6766,8 @@ export function startBattle(parent: HTMLElement, opts: BattleOptions): BattleHan
     setPowerSave: (on, fps) => {
       // 그리지 않는다: 카메라를 끄면 전장의 그림을 한 장도 그리지 않는다. 물리와 전투의 셈은 그대로 돈다.
       scene.cameras?.main?.setVisible(!on)
-      // 도는 빈도를 낮춘다. Phaser는 빈도 제한을 시작할 때만 고르므로 고리를 멈췄다 다시 건다: 쌓인 시간은 그대로 넘어가 전투가 느려지지 않는다.
-      const loop = game.loop as unknown as {
-        fpsLimit: number
-        hasFpsLimit: boolean
-        _limitRate: number
-        callback: Phaser.Types.Core.TimeStepCallback
-        stop: () => void
-        start: (callback: Phaser.Types.Core.TimeStepCallback) => void
-      }
-      if (loop.hasFpsLimit === on) return
-      loop.fpsLimit = on ? fps : 0
-      loop.hasFpsLimit = on
-      loop._limitRate = on ? 1000 / fps : 0
-      loop.stop()
-      loop.start(loop.callback)
+      // 도는 빈도를 낮춘다. 끄면 보통의 상한(753번)으로 돌아간다.
+      capFrames(game, on ? fps : FRAME_CAP)
     },
     stop: () => {
       ro.disconnect()

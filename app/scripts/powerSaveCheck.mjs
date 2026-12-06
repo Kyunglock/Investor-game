@@ -46,7 +46,7 @@ try {
   await page.waitForTimeout(2000)
   const market = () => page.evaluate(() => window.__mentalMarket())
   assert.equal((await market()).drawing, true)
-  assert.equal((await market()).fpsLimit, 0)
+  assert.equal((await market()).fpsLimit, 60, 'the usual cap (decisions.md 753)')
   await expect(page.getByTestId('power-save')).toHaveCount(0)
 
   // 설정에서 켠다.
@@ -82,7 +82,7 @@ try {
   await screen.click()
   await expect(screen).toHaveCount(0)
   await expect.poll(async () => (await market()).drawing).toBe(true)
-  assert.equal((await market()).fpsLimit, 0)
+  assert.equal((await market()).fpsLimit, 60, 'the usual cap (decisions.md 753)')
   const resumed = (await market()).battleSeconds
   await page.waitForTimeout(1500)
   assert.ok((await market()).battleSeconds > resumed, 'the battle runs after waking')
