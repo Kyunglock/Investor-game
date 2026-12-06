@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { keepAdToken } from '@web/features/raising/adToken'
 import { holdIdle } from '@web/features/raising/idleHold'
 
 /**
@@ -8,6 +9,9 @@ import { holdIdle } from '@web/features/raising/idleHold'
  * 불러오지 못했으면 'unavailable'이다. 부르는 쪽은 'rewarded'일 때만 보상을 청한다.
  *
  * 광고를 띄울 수 없는 곳(브라우저로 연 화면, 광고 플러그인이 없는 예전 앱)에서는 광고 없이 'rewarded'를 돌려준다: 광고 SDK는 앱에만 있다.
+ *
+ * 서버 측 확인(SSV, 741번): 광고를 받을 때마다 새 표를 만들어 AdMob에 싣는다(customData). 끝까지 보면 AdMob이 그 표를 서버에 알리고, 이 함수는
+ * 표를 `keepAdToken`으로 맡겨 둔다. 이어 보내는 보상 요청이 표를 실어 가 서버가 한 번만 쓴다.
  */
 export type AdPlacement = 'rebirth' | 'active' | 'cat-draw' | 'weapon-draw'
 export type AdResult = 'rewarded' | 'closed' | 'unavailable'
@@ -44,16 +48,25 @@ function plugin() {
   return started
 }
 
-let loading: Promise<boolean> | null = null
-/** 광고 하나를 미리 받아 둔다. 받았으면 true. 이미 받는 중이거나 받아 둔 것이 있으면 그것을 쓴다. */
-function load(): Promise<boolean> {
+/** 광고 표: 받아 둔 광고마다 새로 만든다. */
+function newToken(): string {
+  return crypto.randomUUID()
+}
+
+let loading: Promise<string | null> | null = null
+/** 광고 하나를 미리 받아 둔다. 받았으면 그 광고의 표, 못 받았으면 null. 이미 받는 중이거나 받아 둔 것이 있으면 그것을 쓴다. */
+function load(): Promise<string | null> {
+  const token = newToken()
   loading ??= plugin()
     .then(({ AdMob }) =>
-      AdMob.prepareRewardVideoAd(rewardedUnit(import.meta.env.VITE_ADMOB_REWARDED_ID)),
+      AdMob.prepareRewardVideoAd({
+        ...rewardedUnit(import.meta.env.VITE_ADMOB_REWARDED_ID),
+        ssv: { customData: token },
+      }),
     )
     .then(
-      () => true,
-      () => false,
+      () => token,
+      () => null,
     )
   return loading
 }
@@ -67,11 +80,14 @@ export function preloadRewardedAd() {
 const REWARD_WAIT_MS = 400
 
 export async function watchRewardedAd(_placement: AdPlacement): Promise<AdResult> {
+  keepAdToken(null)
   if (!adsAvailable()) return 'rewarded'
   // 미리 받아 둔 광고가 없거나 받다가 실패했으면 한 번 더 받아 본다.
-  if (!(await load())) {
+  let token = await load()
+  if (!token) {
     loading = null
-    if (!(await load())) {
+    token = await load()
+    if (!token) {
       loading = null
       return 'unavailable'
     }
@@ -107,7 +123,9 @@ export async function watchRewardedAd(_placement: AdPlacement): Promise<AdResult
       },
     )
     try {
-      return await result
+      const outcome = await result
+      if (outcome === 'rewarded') keepAdToken(token)
+      return outcome
     } finally {
       for (const listener of listeners) void listener.remove()
     }

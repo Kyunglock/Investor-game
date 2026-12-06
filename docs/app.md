@@ -122,7 +122,15 @@ cd app && pnpm assets     # scripts/appAssets.ts가 assets/*.png를 그리고, @
 - 광고를 불러오지 못하면(재고 없음, 오프라인) "광고를 불러오지 못했어요"를 띄우고 보상을 주지 않는다.
 - **배포 국가**: Play 콘솔에서 영국과 유럽경제지역(EEA)·스위스를 배포 국가에서 뺀다. 거기에 배포하려면 광고 동의 창(UMP)이 먼저 필요하다. 넣지 않았다.
 - **스토어 신고**: Play 콘솔의 "광고 포함"을 예로, 데이터 보안 설문에 광고 ID·기기 ID 수집(광고 목적, 제3자 공유)을 적는다. 개인정보처리방침(`/privacy`)에는 AdMob을 적어 두었다.
-- 서버는 아직 광고를 봤는지 확인하지 않는다(화면의 말을 믿는다). 광고 서버의 확인(SSV)은 #888에 남아 있다.
+- **서버 측 확인(SSV, decisions.md 741번)**: 광고를 끝까지 보면 AdMob이 서버의 `/api/ads/admob/ssv`를 불러 시청을 알린다. 서버 환경 변수 `ADS_SSV_REQUIRED=true`를 두면 확인된 광고만 보상한다(기본은 꺼짐: 화면의 말을 믿고 확인 결과는 플레이 기록 `ad-claim`에만 남긴다). 켜면 브라우저와 예전 APK는 광고 보상을 받지 못한다.
+
+**실제 광고를 켜는 순서**
+
+1. [AdMob](https://admob.google.com)에서 앱(Android, 패키지 이름은 `app/capacitor.config.ts`의 `appId`)을 추가하고 **보상형** 광고 단위를 만든다.
+2. 광고 단위 설정의 **서버 측 확인**에 콜백 URL `https://<운영 주소>/api/ads/admob/ssv`를 적고 "URL 확인"을 누른다(200이면 된다).
+3. GitHub 저장소 Settings → Secrets and variables → Actions → **Variables**에 `ADMOB_APP_ID`(`ca-app-pub-…~…`)와 `ADMOB_REWARDED_ID`(`ca-app-pub-…/…`)를 넣는다.
+4. 웹을 다시 배포하고(광고 단위) 새 APK를 만든다(앱 ID). 내 기기는 AdMob의 **테스트 기기**로 등록해 두고 누른다.
+5. 운영 로그의 `ad-claim verified=true`를 확인한 뒤 서버에 `ADS_SSV_REQUIRED=true`를 두고 다시 띄운다.
 
 ## 6. 스토어에 올리려면 (아직 하지 않았다)
 

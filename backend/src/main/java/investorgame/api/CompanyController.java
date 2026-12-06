@@ -1,6 +1,7 @@
 package investorgame.api;
 
 import investorgame.common.error.InvalidRequestException;
+import investorgame.raising.AdRewards;
 import investorgame.raising.CompanyService;
 import investorgame.raising.CompanyView;
 import jakarta.validation.Valid;
@@ -36,10 +37,12 @@ class CompanyController {
 
   private final CompanyService companies;
   private final SessionCookies cookies;
+  private final AdRewards ads;
 
-  CompanyController(CompanyService companies, SessionCookies cookies) {
+  CompanyController(CompanyService companies, SessionCookies cookies, AdRewards ads) {
     this.companies = companies;
     this.cookies = cookies;
+    this.ads = ads;
   }
 
   @GetMapping
@@ -436,8 +439,7 @@ class CompanyController {
     UUID sessionId = cookies.requirePlayer(token);
     int count = DrawCountRequest.countOf(request);
     CompanyView company =
-        companies.drawWeapon(
-            sessionId, count, request != null && Boolean.TRUE.equals(request.ad()));
+        companies.drawWeapon(sessionId, count, DrawCountRequest.ad(ads, sessionId, request));
     PLAY.info(
         "company-weapon-draw session={} company={} count={} ip={}",
         sessionId,
@@ -448,9 +450,16 @@ class CompanyController {
   }
 
   /** 뽑기 수: 1~10(연속 뽑기, 639·640번). 10회면 하나를 더 준다. ad는 보상형 광고를 끝까지 본 경우에만 참이고 한 번에 하나다. */
-  record DrawCountRequest(@Min(1) @Max(10) Integer count, Boolean ad) {
+  record DrawCountRequest(
+      @Min(1) @Max(10) Integer count, Boolean ad, @Size(max = 64) String adToken) {
     static int countOf(DrawCountRequest request) {
       return request == null || request.count() == null ? 1 : request.count();
+    }
+
+    /** 광고 뽑기면 광고 시청을 확인한다 (741번). */
+    static boolean ad(AdRewards ads, UUID sessionId, DrawCountRequest request) {
+      return request != null
+          && ads.claim(sessionId, Boolean.TRUE.equals(request.ad()), request.adToken());
     }
   }
 
@@ -476,7 +485,7 @@ class CompanyController {
     UUID sessionId = cookies.requirePlayer(token);
     int count = DrawCountRequest.countOf(request);
     CompanyView company =
-        companies.drawCat(sessionId, count, request != null && Boolean.TRUE.equals(request.ad()));
+        companies.drawCat(sessionId, count, DrawCountRequest.ad(ads, sessionId, request));
     PLAY.info(
         "company-cat-draw session={} company={} count={} ip={}",
         sessionId,
@@ -492,11 +501,12 @@ class CompanyController {
   CompanyView useActive(
       @CookieValue(name = SessionCookies.NAME, required = false) String token,
       @Valid @RequestBody ActiveRequest request) {
-    return companies.useActive(
-        cookies.requirePlayer(token), request.code(), Boolean.TRUE.equals(request.ad()));
+    UUID sessionId = cookies.requirePlayer(token);
+    boolean ad = ads.claim(sessionId, Boolean.TRUE.equals(request.ad()), request.adToken());
+    return companies.useActive(sessionId, request.code(), ad);
   }
 
-  record ActiveRequest(@NotBlank String code, Boolean ad) {}
+  record ActiveRequest(@NotBlank String code, Boolean ad, @Size(max = 64) String adToken) {}
 
   @PostMapping("/idle/tutorial")
   CompanyView tutorial(
@@ -511,10 +521,12 @@ class CompanyController {
   @PostMapping("/rebirth")
   CompanyView rebirth(
       @CookieValue(name = SessionCookies.NAME, required = false) String token,
-      @RequestBody(required = false) RebirthRequest request) {
+      @Valid @RequestBody(required = false) RebirthRequest request) {
     UUID sessionId = cookies.requirePlayer(token);
-    // 광고를 보고 환생하면 생선이 3배다 (586번).
-    boolean ad = request != null && Boolean.TRUE.equals(request.ad());
+    // 광고를 보고 환생하면 생선이 3배다 (586번). 광고 시청은 서버가 확인한다 (741번).
+    boolean ad =
+        request != null
+            && ads.claim(sessionId, Boolean.TRUE.equals(request.ad()), request.adToken());
     CompanyView company = companies.rebirth(sessionId, ad);
     PLAY.info(
         "company-rebirth session={} company={} count={} fish={} ad={} ip={}",
@@ -527,7 +539,7 @@ class CompanyController {
     return company;
   }
 
-  record RebirthRequest(Boolean ad) {}
+  record RebirthRequest(Boolean ad, @Size(max = 64) String adToken) {}
 
   /** 생선으로 영구 강화를 levels단계까지(없으면 한 단계) 올린다 (600·663번). */
   @PostMapping("/rebirth/upgrade")

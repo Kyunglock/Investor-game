@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { API_BASE, api, extraHeaders } from '../../api/client'
+import { adBody } from './adToken'
 import { type IdleContact, IdleContacts } from './idleContacts'
 import { IDLE_HOLD_EVENT, idleHeld } from './idleHold'
 import { IdlePredictor, type IdleServer, type IdleShown } from './idlePredict'
@@ -51,7 +52,7 @@ export async function rebirthIdle(ad = false): Promise<boolean> {
   window.dispatchEvent(new Event('idle-moved'))
   predictor.clear()
   try {
-    const res = await inOrder(() => api.POST('/api/company/rebirth', { body: { ad } }))
+    const res = await inOrder(() => api.POST('/api/company/rebirth', { body: adBody(ad) }))
     if (!res.data) {
       useRaisingStore.setState({ error: res.error?.message ?? '환생하지 못했어요' })
       return false

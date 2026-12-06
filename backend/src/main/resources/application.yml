@@ -30,6 +30,15 @@ admin:
 sandbox:
   code: ${SANDBOX_CODE:1111}
 
+# 보상형 광고의 서버 측 확인 (decisions.md 741번). AdMob이 광고를 끝까지 본 것을 /api/ads/admob/ssv로 알려 준다.
+# ADS_SSV_REQUIRED=true면 확인된 광고만 보상한다. 끄면(기본) 화면의 말을 믿고 확인 결과는 플레이 기록(ad-claim)에만 남긴다
+ads:
+  ssv:
+    required: ${ADS_SSV_REQUIRED:false}
+    keys-url: https://www.gstatic.com/admob/reward/verifier-keys.json
+    keys-ttl: 24h
+    claim-wait: 5s
+
 content:
   # 콘텐츠 JSON 디렉터리 후보(작업 디렉터리 기준). 있으면 클래스 경로보다 먼저 읽어 IDE 실행에서도 콘텐츠가 보인다. 운영은 클래스 경로만 쓴다
   dirs: ../content, content
