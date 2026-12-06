@@ -12,7 +12,7 @@
 | 도메인 구분 | 테이블 이름 접두사가 도메인 이름과 같다. 예: `raising_company`, `session_info` |
 | 교차 접근 | 다른 도메인의 테이블을 읽거나 조인하지 않고, 필요하면 해당 도메인의 서비스 인터페이스를 호출한다 (코드 규칙으로 지킨다) |
 | 마이그레이션 | Flyway, 위치 `db/migration` 하나 (확정) |
-| DB | PostgreSQL. 로컬(`compose.yaml`)·테스트(Testcontainers)는 `pgvector/pgvector:pg17` 이미지다. 옛 `result_profile`이 `vector` 확장을 써서 마이그레이션이 확장을 만든다 |
+| DB | 일반 PostgreSQL 17. 로컬(`compose.yaml`)·테스트(Testcontainers)는 `postgres:17` 이미지다. 확장은 쓰지 않는다. 옛 `result_profile`과 pgvector는 지웠다 (decisions.md 741번) |
 | 연결 키 | 회사와 사장의 기억은 **`session_id`** 로 세션에 묶인다 |
 | JSON 상태 | 상태가 짧고 다른 도메인이 읽지 않으면 `jsonb` 한 칸(`state`)에 통째로 둔다. 회사와 사장의 기억이 그렇다 (decisions.md 198·208번). 찾는 데 쓰는 값(`session_id`, `status`, `seed`)만 컬럼으로 뺀다 |
 | 이름 규칙 | 소문자 snake_case, 테이블 이름은 단수형, 시각은 `timestamptz` |
@@ -57,9 +57,10 @@ content_version            다른 테이블과 연결되지 않는다
 | 가계 | `household_state`, `household_child` ([household.md](./specs/household.md) 5절) | #292 |
 | 주거 | `housing_state`, `housing_home` | #292 |
 | 이벤트 운영 | `event_instance`, `event_resolution`, `event_deviation` | #292 |
-| 결과 | `result_game`, `result_profile`, `result_ranking`, `result_share` | #292 |
+| 결과 | `result_game`, `result_ranking`, `result_share` | #292 |
 
 - `session_info.bot_persona` 컬럼도 옛 봇 세션용이라 지금은 쓰지 않는다.
+- `result_profile`(옛 행동 프로필)은 이 표만 쓰던 pgvector 확장과 함께 지웠다(`V202612061600__result_profile_drop.sql`, decisions.md 741번). 만들던 파일 `V202610271500__result_profile.sql`도 지워, 새 DB는 확장 없이 일반 PostgreSQL에서 돈다.
 - `raising_memory`의 옛 행에는 3분 육성 시절의 칸(열린 기능, 단골 인물이 나온 횟수 …)이 남아 있다. 코드는 모르는 칸을 무시하고 읽는다 (`@JsonIgnoreProperties(ignoreUnknown = true)`). `raising_company`의 옛 행도 같다.
 
 ## 3. 테이블 상세
@@ -178,7 +179,7 @@ backend/src/main/resources/db/migration/V<yyyyMMddHHmm>__<도메인>_<설명>.sq
 - 버전 번호는 시각 기반으로 쓴다. 여러 작업이 병렬로 마이그레이션을 추가해도 같은 번호를 쓰지 않게 하려는 장치다. `MigrationRulesTest`가 번호 중복을 검사한다.
 - 파일 이름에 도메인이 들어가고, 그 도메인 접두사의 테이블만 만든다.
 - 병합 순서가 번호 순서와 어긋날 수 있어서 개발과 CI 환경은 Flyway의 `outOfOrder`를 켠다. **운영 환경은 끈다** (확정, 제안안 수용). 운영에는 번호 순서대로만 반영하고, 이미 적용된 번호보다 앞선 파일이 나중에 병합되면 새 번호로 다시 만든다.
-- 적용된 파일은 수정하지 않는다. 변경은 새 버전을 추가한다 (확정). 그래서 옛 파일의 주석(예: "db.md 3.12절", "3분 육성 한 판")은 그때의 문서를 가리킨 채로 남는다.
+- 적용된 파일은 수정하지 않는다. 변경은 새 버전을 추가한다 (확정). 예외: 옛 `V202610271500__result_profile.sql`은 pgvector 없이 새 DB를 만들 수 있게 **지웠다**(decisions.md 741번). 그래서 Flyway가 적용됐지만 파일이 없는 마이그레이션을 오류로 보지 않게 `ignore-migration-patterns`에 `*:missing`을 둔다. 그래서 옛 파일의 주석(예: "db.md 3.12절", "3분 육성 한 판")은 그때의 문서를 가리킨 채로 남는다.
 - FK 제약 구문(`REFERENCES`, `FOREIGN KEY`)이 마이그레이션에 들어가면 테스트가 실패한다(`MigrationRulesTest`).
 - 마이그레이션이 접두사 규칙을 지키는지(`raising_`으로 시작하는 테이블은 `raising` 이름의 파일에서만 만든다) 같은 테스트가 검사한다. 파일 이름에 쓸 수 있는 도메인 목록에는 옛 도메인도 남아 있다(옛 파일이 그대로 있어서).
 
@@ -457,7 +458,7 @@ content_version.version ─── progress_game.content_version
 - 끝나지 않은 판(다시 시작하기, 방치)은 쌓지 않는다.
 - 필요한 집계(평균, 분포 등)는 이 테이블에서 조회 시점에 계산한다. 미리 집계 테이블을 만들지 않는다 (제안). 행이 많아지면 그때 집계 테이블을 추가한다.
 
-### 옛 3.15절 `result_profile`
+### 옛 3.15절 `result_profile` (지움, decisions.md 741번)
 
 비슷한 플레이어를 찾기 위한 익명 행동 프로필 ([행동 프로필·봇 설계](./superpowers/specs/2026-10-27-play-profile-bots-design.md) 3절). `result_stat`처럼 **세션 ID와 `game_id`를 저장하지 않고**, 세션이 만료돼도 남는다. 투자를 시작한 판이 끝날 때 `result_game`과 같은 트랜잭션에서 한 행을 쌓는다. `result_game`이 이미 있으면 쌓지 않는다.
 
@@ -474,7 +475,7 @@ content_version.version ─── progress_game.content_version
 | invest_pnl | bigint | 매도 금액 + 남은 평가액 − 매수 금액 |
 | invest_return_bp | integer | invest_pnl / invested (만분율). 판정·운이 섞인 게임 점수다 |
 
-- `vector` 열은 pgvector 확장을 쓴다. 마이그레이션이 `CREATE EXTENSION IF NOT EXISTS vector`를 하므로 DB 사용자가 확장을 만들 수 있어야 한다. 로컬·테스트는 `pgvector/pgvector:pg17` 이미지다.
+- `vector` 열은 pgvector 확장을 썼다. 표와 확장은 `V202612061600__result_profile_drop.sql`이 지웠다.
 - 인덱스는 아직 없다. 행이 수천 개면 이웃 찾기를 전부 비교로 해도 충분하다. 수만 개가 넘으면 HNSW 인덱스를 검토한다.
 
 ### 옛 3.16절 `result_ranking`
