@@ -27,7 +27,7 @@ echo "== 패키지"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q openjdk-21-jre-headless nginx certbot python3-certbot-nginx docker.io docker-compose-v2 curl unattended-upgrades
-# 보안 업데이트를 매일 저절로 깐다 (decisions.md 744번).
+# 보안 업데이트를 매일 저절로 깐다 (decisions.md 745번).
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'APT'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";

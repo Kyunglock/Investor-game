@@ -21,7 +21,7 @@ concurrency:
 jobs:
   deploy:
     # 방어 가드: 원본 저장소의 main push 로 돈 CI 가 성공했을 때만 (fork·PR 차단)
-    # Lightsail로 옮긴 뒤(저장소 변수 DEPLOY_TARGET=lightsail)에는 돌지 않는다 (decisions.md 744번, deploy-lightsail.yml).
+    # Lightsail로 옮긴 뒤(저장소 변수 DEPLOY_TARGET=lightsail)에는 돌지 않는다 (decisions.md 745번, deploy-lightsail.yml).
     if: >-
       github.repository == 'Kyunglock/Investor-game' &&
       vars.DEPLOY_TARGET != 'lightsail' &&

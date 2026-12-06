@@ -55,24 +55,46 @@ class JdbcSessionService implements SessionService {
     return new IssuedSession(id, token);
   }
 
+  /**
+   * 유효한 세션이면 그 ID. 마지막 접속 시각과 IP는 지난 기록에서 touchInterval(한 시간)이 지났을 때만 고쳐 쓴다 (decisions.md 744번): 1초
+   * 접속 신호마다 한 줄씩 쓰던 것을 없앤다. 만료(ttl 30일)는 그만큼 일찍 올 수 있지만 한 시간이라 티가 나지 않는다.
+   */
   @Override
   @Transactional
   public Optional<UUID> resolve(String token, String ip) {
     OffsetDateTime now = now();
-    return jdbc.sql(
-            """
-            UPDATE session_info
-            SET last_seen_at = :now, last_ip = COALESCE(:ip, last_ip)
-            WHERE token_hash = :tokenHash AND last_seen_at > :expiredBefore
-            RETURNING id
-            """)
-        .param("now", now)
-        .param("ip", ip)
-        .param("tokenHash", hash(token))
-        .param("expiredBefore", now.minus(properties.ttl()))
-        .query(UUID.class)
-        .optional();
+    String tokenHash = hash(token);
+    Optional<Seen> seen =
+        jdbc.sql(
+                """
+                SELECT id, last_seen_at FROM session_info
+                WHERE token_hash = :tokenHash AND last_seen_at > :expiredBefore
+                """)
+            .param("tokenHash", tokenHash)
+            .param("expiredBefore", now.minus(properties.ttl()))
+            .query(
+                (rs, i) ->
+                    new Seen(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("last_seen_at", OffsetDateTime.class)))
+            .optional();
+    seen.filter(s -> !s.lastSeenAt().isAfter(now.minus(properties.touchInterval())))
+        .ifPresent(
+            s ->
+                jdbc.sql(
+                        """
+                        UPDATE session_info
+                        SET last_seen_at = :now, last_ip = COALESCE(:ip, last_ip)
+                        WHERE id = :id
+                        """)
+                    .param("now", now)
+                    .param("ip", ip)
+                    .param("id", s.id())
+                    .update());
+    return seen.map(Seen::id);
   }
+
+  private record Seen(UUID id, OffsetDateTime lastSeenAt) {}
 
   @Override
   @Transactional(readOnly = true)

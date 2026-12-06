@@ -1,6 +1,6 @@
 # 운영을 맥에서 AWS Lightsail로 옮기기
 
-지금 운영은 집의 맥(self-hosted runner + `~/srv/investor-game/deploy.sh`)이다. 이 폴더는 그것을 **Lightsail 서울 리전 서버 한 대**로 옮기는 데 필요한 것이다 (decisions.md 744번).
+지금 운영은 집의 맥(self-hosted runner + `~/srv/investor-game/deploy.sh`)이다. 이 폴더는 그것을 **Lightsail 서울 리전 서버 한 대**로 옮기는 데 필요한 것이다 (decisions.md 745번).
 
 ```
 브라우저·앱 ──HTTPS──▶ nginx ─┬─ /            웹 화면   (/opt/investor-game/current/web)
@@ -32,6 +32,7 @@ GitHub Actions(빌드) ──scp + ssh──▶ deploy 계정 ──sudo──�
 
 ## 1. Lightsail 인스턴스 만들기 (AWS 콘솔)
 
+0. **새 계정은 리전이 하나(예: 시드니)로 묶여 있을 수 있다.** 인스턴스 생성 화면에 "사용자 계정으로는 ○○ 리전에서만 리소스를 생성할 수 있습니다"가 보이면 https://settings.aws.com → **Projects → Actions → Explore advanced features**로 고급 기능을 켠다(되돌릴 수 없다, 지출 한도가 없어진다: 아래 "요금 폭탄 막기"를 꼭 한다). 켠 뒤에도 서울이 막혀 있으면 조직의 리전 제한 정책(SCP의 `RegionFloor`)에 `ap-northeast-2`를 더한다
 1. Lightsail → **Create instance**
    - 리전: **Seoul (ap-northeast-2)**
    - 플랫폼 Linux/Unix, 블루프린트 **OS Only → Ubuntu 24.04 LTS**

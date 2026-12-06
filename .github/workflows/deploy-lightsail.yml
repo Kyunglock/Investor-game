@@ -1,7 +1,7 @@
 name: Deploy (Lightsail)
 
 # ── 트리거 ────────────────────────────────────────────────────────────────────
-# 운영을 맥에서 Lightsail로 옮기는 중이다 (decisions.md 744번, deploy/lightsail/README.md).
+# 운영을 맥에서 Lightsail로 옮기는 중이다 (decisions.md 745번, deploy/lightsail/README.md).
 # - 전환 전: Actions 탭의 Run workflow로만 돈다(리허설).
 # - 전환 뒤: 저장소 변수 DEPLOY_TARGET=lightsail을 두면 main의 CI가 성공할 때마다 돌고, 맥 배포(deploy.yml)는 멈춘다.
 # 어느 쪽이든 Environment `lightsail`의 승인을 거친다(승인자를 두었다면).

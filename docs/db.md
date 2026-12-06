@@ -72,7 +72,7 @@ content_version            다른 테이블과 연결되지 않는다
 | id | uuid | PK. 세션 ID |
 | token_hash | text | 세션 토큰의 해시. 원문은 저장하지 않는다 |
 | created_at | timestamptz | |
-| last_seen_at | timestamptz | 만료 판단과 정리용 |
+| last_seen_at | timestamptz | 만료 판단과 정리용. 한 시간에 한 번만 다시 적는다 (decisions.md 744번) |
 | first_ip | text | 처음 접속한 IP (decisions.md 63번) |
 | last_ip | text | 마지막 접속 IP |
 | bot_persona | text | 옛 봇 세션의 페르소나. 지금은 쓰지 않는다 |
