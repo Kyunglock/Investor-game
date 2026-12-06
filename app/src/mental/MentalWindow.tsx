@@ -161,9 +161,8 @@ export function MentalWindow({
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null
     modal.current?.focus()
-    const previous = useAppUi.getState().modalBack
     const handler = () => back()
-    useAppUi.getState().setModalBack(handler)
+    const release = useAppUi.getState().pushModalBack(handler)
     const key = (e: KeyboardEvent) => {
       if (e.target instanceof Element && e.target.closest('dialog[open]')) return
       if (e.key === 'Tab') {
@@ -197,7 +196,7 @@ export function MentalWindow({
     }
     document.addEventListener('keydown', key)
     return () => {
-      useAppUi.getState().setModalBack(previous)
+      release()
       document.removeEventListener('keydown', key)
       previousFocus?.focus()
     }

@@ -175,13 +175,11 @@ function AdSkillDetails({
   useEffect(() => {
     const root = dialog.current
     const focus = document.activeElement as HTMLElement | null
-    const previous = useAppUi.getState().modalBack
-    const back = () => dismiss()
-    useAppUi.getState().setModalBack(back)
+    const release = useAppUi.getState().pushModalBack(() => dismiss())
     root?.showModal()
     return () => {
       root?.close()
-      if (useAppUi.getState().modalBack === back) useAppUi.getState().setModalBack(previous)
+      release()
       focus?.focus()
     }
   }, [])

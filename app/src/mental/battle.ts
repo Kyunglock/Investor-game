@@ -782,6 +782,11 @@ class BattleScene extends Phaser.Scene {
   private circuitFx: CircuitBreakerFx | null = null
   private circuitIndex = 0
   private circuitWall: WallState | null = null
+  /**
+   * 거래 정지를 끝까지 보여 준 자동 전투의 벽(번호:serial) (757번). 같은 벽에서는 다시 걸지 않는다: 화면이 서버보다 먼저 벽을 부숴 정지를
+   * 한 번 보여 준 뒤, 서버가 뒤늦게 그 벽에 이르러 정지를 알리면 보스 앞에서 정지가 두 번 걸렸다.
+   */
+  private circuitShownAt = ''
   private marketStats = {
     panic: 0,
     dump: 0,
@@ -3191,6 +3196,7 @@ class BattleScene extends Phaser.Scene {
     this.buyWallFx?.endCircuit()
     this.invulnUntil = Math.max(this.invulnUntil, this.elapsed + 1.2)
     this.lastFlow = this.elapsed
+    if (this.opts.idle) this.circuitShownAt = `${this.idleWall}:${this.idleSerial}`
     this.opts.onBanner('거래 재개! 대기 주문이 출발합니다!', '#ffce7a')
     if (!this.paused && !this.choosing && !this.stopped && !this.over) this.physics.resume()
   }
@@ -6317,7 +6323,9 @@ class BattleScene extends Phaser.Scene {
     const dt = dtMs / 1000
     this.runRush = Math.max(0, this.runRush - dt)
     const circuitDue = this.opts.idle
-      ? (this.opts.idle().circuitSeconds ?? 0) > 0 && !this.idleTransition
+      ? (this.opts.idle().circuitSeconds ?? 0) > 0 &&
+        !this.idleTransition &&
+        this.circuitShownAt !== `${this.idleWall}:${this.idleSerial}`
       : CIRCUIT_BREAKER.enabled &&
         !this.bossEnemy &&
         this.wallsBroken >= (CIRCUIT_BREAKER.afterWalls[this.circuitIndex] ?? Infinity)

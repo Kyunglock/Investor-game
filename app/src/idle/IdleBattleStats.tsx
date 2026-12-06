@@ -111,11 +111,10 @@ function StatsSheet({ company, onClose }: { company: Company; onClose: () => voi
   const [now, setNow] = useState(() => Date.now())
   const dismiss = useEffectEvent(onClose)
   useEffect(() => {
-    const before = useAppUi.getState().modalBack
-    useAppUi.getState().setModalBack(() => dismiss())
+    const release = useAppUi.getState().pushModalBack(() => dismiss())
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => {
-      useAppUi.getState().setModalBack(before)
+      release()
       window.clearInterval(timer)
     }
   }, [])

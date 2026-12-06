@@ -6,11 +6,6 @@ export function useModalBack(close: () => void, open = true) {
   const dismiss = useEffectEvent(close)
   useEffect(() => {
     if (!open) return
-    const previous = useAppUi.getState().modalBack
-    const handler = () => dismiss()
-    useAppUi.getState().setModalBack(handler)
-    return () => {
-      if (useAppUi.getState().modalBack === handler) useAppUi.getState().setModalBack(previous)
-    }
+    return useAppUi.getState().pushModalBack(() => dismiss())
   }, [open])
 }

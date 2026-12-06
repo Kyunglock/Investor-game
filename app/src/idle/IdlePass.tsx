@@ -66,9 +66,7 @@ function PassSheet({ company, onClose }: { company: Company; onClose: () => void
   const dismiss = useEffectEvent(onClose)
   useEffect(() => {
     // 뒤로 가기(안드로이드)는 시트를 닫는다. Escape와 포커스는 Sheet가 맡는다.
-    const before = useAppUi.getState().modalBack
-    useAppUi.getState().setModalBack(() => dismiss())
-    return () => useAppUi.getState().setModalBack(before)
+    return useAppUi.getState().pushModalBack(() => dismiss())
   }, [])
   // 열면 받을 수 있는 첫 단계(없으면 오르고 있는 단계)가 가운데에 오게 옆으로 넘겨 둔다.
   const first = useRef(focusStep(pass))
