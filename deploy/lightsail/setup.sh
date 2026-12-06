@@ -4,7 +4,7 @@
 #   sudo bash setup.sh <배포 공개키 파일> <도메인> [도메인 ...]
 #   예: sudo bash setup.sh ~/lightsail-deploy.pub game.kwaklabs.com
 #
-# 하는 일: 스왑 2GB, 시간대, Java 21·nginx·certbot·Docker 설치, Postgres 17 컨테이너,
+# 하는 일: 스왑 2GB, 시간대, Java 21·nginx·certbot·Docker 설치, 자동 보안 업데이트, Postgres 17 컨테이너,
 # 서버 서비스(systemd), nginx 사이트, 배포 계정(deploy)과 그 계정이 부를 수 있는 배포 스크립트, 매일 DB 백업.
 set -euo pipefail
 
@@ -26,7 +26,12 @@ fi
 echo "== 패키지"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -y -q openjdk-21-jre-headless nginx certbot python3-certbot-nginx docker.io docker-compose-v2 curl
+apt-get install -y -q openjdk-21-jre-headless nginx certbot python3-certbot-nginx docker.io docker-compose-v2 curl unattended-upgrades
+# 보안 업데이트를 매일 저절로 깐다 (decisions.md 744번).
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'APT'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT
 systemctl enable --now docker
 
 echo "== 계정·폴더"

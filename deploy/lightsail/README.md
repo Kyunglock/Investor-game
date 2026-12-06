@@ -122,6 +122,16 @@ sudo nano /etc/investor-game/env
 7. 저장소 **Settings → Variables → Actions**에 `DEPLOY_TARGET` = `lightsail`. 이제 main에 머지하면 Lightsail로 배포되고 맥 배포는 돌지 않는다
 8. AdMob SSV 콜백 주소·카카오 등 외부 서비스는 도메인이 같으므로 바꿀 것이 없다
 
+## 요금 폭탄 막기 (꼭 한다)
+
+Lightsail은 월 정액이지만 포함 트래픽(2GB 플랜 3TB)을 넘긴 **나가는 트래픽**은 따로 받는다. 그리고 계정이 털리면 다른 서비스로 큰 요금이 나올 수 있다.
+
+1. **AWS 로그인에 MFA**(2단계 인증)를 켠다. 액세스 키는 만들지 않는다(이 구성은 쓰지 않는다)
+2. **Billing → Budgets → Create budget**: 월 비용 예산 $20, 80%·100%에서 메일
+3. Lightsail 인스턴스 **Metrics → Network out → Add alarm**: 5분 동안 1GB가 넘으면 메일(평소보다 훨씬 높은 값)
+4. 서버 쪽은 setup.sh가 해 둔다: 열린 포트 22·80·443, SSH는 키로만, nginx가 IP마다 요청 수 제한(넘으면 429), 보안 업데이트 자동 설치
+5. (권장) **Cloudflare(무료)를 앞에 둔다**: 화면 파일·그림을 Cloudflare가 대신 내보내 서버 트래픽이 거의 나가지 않고, DDoS를 먼저 받아 낸다. 이때 nginx가 보는 주소가 Cloudflare의 것이 되므로, 요청 제한과 접속 IP 기록이 맞으려면 nginx에 Cloudflare 주소 대역의 `set_real_ip_from`과 `real_ip_header CF-Connecting-IP`를 넣어야 한다(그때 따로 고친다)
+
 ## 8. 정리 (며칠 뒤)
 
 - 맥의 self-hosted runner(`investor-prod`)를 저장소에서 지우고 맥 운영 서버를 끈다. 맥의 마지막 덤프는 보관한다

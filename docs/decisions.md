@@ -4244,6 +4244,7 @@ S는 성운포를 사용한다. SS 초승달 쌍날, SSS 먹구름 코일, SR �
 - **배포**: GitHub 기본 러너에서 빌드하고 `scp` + `ssh`로 보낸다(`.github/workflows/deploy-lightsail.yml`). 서버의 `deploy` 계정은 `deploy.sh` 하나만 root로 부를 수 있다. `deploy.sh`는 배포 전 백업 → 릴리스 교체(최근 5개) → 재시작 → `/actuator/health` 확인, 2분 안에 뜨지 않으면 이전 릴리스로 되돌린다. 맥의 `deploy.sh`와 같은 절차다.
 - **전환 스위치**: 저장소 변수 `DEPLOY_TARGET=lightsail`. 없으면 Lightsail 배포는 손으로 돌릴 때만(리허설), 맥 배포는 그대로. 두면 main의 CI 성공마다 Lightsail로 배포하고 맥 배포는 돌지 않는다. 코드를 다시 고치지 않고 옮기고 되돌릴 수 있게 했다(내 결정).
 - **배포 절차를 공개 저장소에 둔다**: 전에는 맥의 `deploy.sh`를 저장소 밖에 두었다. 새 스크립트에는 비밀값이 없고(비밀번호·토큰·키는 서버의 `/etc/investor-game/env`와 GitHub Environment `lightsail`의 시크릿) 서버 설정을 다시 만들 수 있어야 해서 `deploy/lightsail/`에 둔다(내 결정).
+- **요금 폭탄 대비**: 정액 플랜이어도 포함 트래픽(3TB)을 넘는 나가는 트래픽은 따로 받는다. nginx가 IP마다 요청 수를 제한하고(`/api` 초당 10번 + 몰림 40번, 정적 파일 초당 30번 + 몰림 200번, 동시 연결 30, 넘으면 429), 보안 업데이트는 매일 저절로 깐다(`unattended-upgrades`). 사용자가 할 일: AWS 로그인 MFA, 예산 알림(월 $20), Lightsail 트래픽(Network out) 알림. 앞에 Cloudflare(무료)를 두는 것은 권장으로 남긴다(README).
 - nginx는 `X-Forwarded-For`를 이어 붙이지 않고 `$remote_addr`로 덮어쓴다. 서버가 그 첫 주소를 접속 IP로 남기므로(63번) 바깥이 값을 속이지 못하게 했다.
 - 덤프는 pgvector를 지운 뒤(743번)의 것이어야 일반 Postgres에 들어간다. `restore.sh`가 확장이 남은 덤프를 막는다.
 - 옮기는 순서와 할 일(인스턴스, 키, 환경 변수, GitHub 시크릿, 리허설, DNS 전환, 인증서, 정리)은 [deploy/lightsail/README.md](../deploy/lightsail/README.md).
