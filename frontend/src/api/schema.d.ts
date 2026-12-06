@@ -966,8 +966,8 @@ export interface components {
             };
         };
         /**
-         * @description known을 실은 접속 신호의 답 (decisions.md 741번). 회사와 같은 꼴이되 지문이 달라진 칸만 있다. idle은 달라진 아래 칸만 담으므로 화면은 가진 idle에 덧입힌다.
-         *     회사 JSON을 조각(최상위 칸, idle은 그 아래 칸)으로 나눠 조각마다 지문을 만든다
+         * @description known을 실은 접속 신호의 답 (decisions.md 741번). 회사와 같은 꼴이되 지문이 달라진 칸만 있다. idle·pass는 달라진 아래 칸만 담으므로 화면은 가진 것에 덧입힌다.
+         *     회사 JSON을 조각(최상위 칸, idle·pass는 그 아래 칸)으로 나눠 조각마다 지문을 만든다
          */
         CompanyDelta: {
             /** @description 실은 조각의 새 지문. 이름은 capital, idle.cats처럼 점으로 잇는다. 다음 신호의 known에 덮어 싣는다 */
