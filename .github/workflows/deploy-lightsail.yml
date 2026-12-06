@@ -2,13 +2,10 @@ name: Deploy (Lightsail)
 
 # ── 트리거 ────────────────────────────────────────────────────────────────────
 # 운영을 맥에서 Lightsail로 옮기는 중이다 (decisions.md 745번, deploy/lightsail/README.md).
-# - 전환 전: Actions 탭의 Run workflow로만 돈다(리허설).
-# - 전환 뒤: 저장소 변수 DEPLOY_TARGET=lightsail을 두면 main의 CI가 성공할 때마다 돌고, 맥 배포(deploy.yml)는 멈춘다.
+# 자동으로 돌지 않는다. Actions 탭의 Run workflow로 손으로 돌릴 때만 배포한다(decisions.md 747번).
+# 플레이스토어 앱은 화면을 앱에 담으므로, 머지마다 서버가 바뀌면 사용자 손의 앱과 서버가 어긋난다.
+# 저장소 변수 DEPLOY_TARGET=lightsail은 맥 배포(deploy.yml)를 멈추는 데만 쓴다.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -20,14 +17,8 @@ concurrency:
 
 jobs:
   deploy:
-    # 방어 가드: 원본 저장소의 main에서만. 자동 배포는 CI가 main push로 성공했고 DEPLOY_TARGET=lightsail일 때만.
-    if: >-
-      github.repository == 'Kyunglock/Investor-game' &&
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' ||
-       vars.DEPLOY_TARGET == 'lightsail' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+    # 방어 가드: 원본 저장소의 main에서만.
+    if: github.repository == 'Kyunglock/Investor-game' && github.ref == 'refs/heads/main'
     # 집 맥의 self-hosted runner에서 빌드한다(맥 배포 deploy.yml과 같은 러너). GitHub 러너는 비공개 저장소에서 시간이 묶인다
     # (decisions.md 746번). Environment는 무료 플랜의 비공개 저장소에서 못 쓰므로 저장소 시크릿·변수를 쓴다.
     runs-on: [self-hosted, investor-prod]
@@ -38,8 +29,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # CI가 검사한 바로 그 커밋을 배포한다.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # Run workflow를 누른 순간의 main을 배포한다.
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: PATH 설정

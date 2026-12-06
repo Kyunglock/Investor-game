@@ -114,7 +114,7 @@ sudo nano /etc/investor-game/env
    sudo certbot --nginx -d game.kwaklabs.com --redirect
    ```
 6. 확인: `https://game.kwaklabs.com/`, `/app/?test=1`(테스트판), `/admin`, 안드로이드 본 앱에서 이어 하기(쿠키·CORS)
-7. 저장소 **Settings → Variables → Actions**에 `DEPLOY_TARGET` = `lightsail`. 이제 main에 머지하면 Lightsail로 배포되고 맥 배포는 돌지 않는다
+7. 저장소 **Settings → Variables → Actions**에 `DEPLOY_TARGET` = `lightsail`. 맥 배포가 멈춘다. Lightsail 배포는 머지해도 자동으로 돌지 않는다: 플레이스토어 앱을 낼 때 등 배포할 때를 정해 Actions → **Deploy (Lightsail)** → **Run workflow**로 돌린다(decisions.md 747번)
 8. AdMob SSV 콜백 주소·카카오 등 외부 서비스는 도메인이 같으므로 바꿀 것이 없다
 
 ## 요금 폭탄 막기 (꼭 한다)
