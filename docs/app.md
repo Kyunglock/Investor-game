@@ -132,6 +132,23 @@ cd app && pnpm assets     # scripts/appAssets.ts가 assets/*.png를 그리고, @
 4. 웹을 다시 배포하고(광고 단위) 새 APK를 만든다(앱 ID). 내 기기는 AdMob의 **테스트 기기**로 등록해 두고 누른다.
 5. 운영 로그의 `ad-claim verified=true`를 확인한 뒤 서버에 `ADS_SSV_REQUIRED=true`를 두고 다시 띄운다.
 
+## 5.1 구글 계정 연결 (선택 로그인)
+
+메인 화면 설정(톱니)의 **"구글 계정"** 단추 (decisions.md 751번). 로그인하지 않아도 지금처럼 바로 시작하고, 연결해 두면 앱을 지우거나 기기를 바꿔도 같은 계정으로 회사를 되찾는다.
+
+- **처음 연결**: 지금 회사가 그 구글 계정에 묶인다. 묶인 회사(세션)는 30일이 지나도 만료되지 않는다.
+- **이미 회사가 묶인 계정**: 묻지 않고 계정 쪽 회사를 불러온다(이 기기의 회사는 버린다). 전에 쓰던 기기는 끊긴다: 한 번에 기기 하나.
+- 단추는 **안드로이드 앱**에서, 서버에 `GOOGLE_CLIENT_ID`가 있을 때만 보인다. 브라우저와 플러그인이 없는 예전 APK에는 없다.
+- 계정 선택 창은 앱 안의 플러그인 `GoogleAccountPlugin.java`(Credential Manager)가 띄우고, 받은 ID 토큰은 서버(`POST /api/account/google`)가 서명·대상·만료를 확인한다. 서버는 계정 번호(`sub`)만 저장한다.
+
+**켜는 순서**
+
+1. [Google Cloud 콘솔](https://console.cloud.google.com) → API 및 서비스 → 사용자 인증 정보에서 OAuth 클라이언트 ID를 만든다(처음이면 OAuth 동의 화면부터).
+   - **웹 애플리케이션** 하나: 이 클라이언트 ID가 `GOOGLE_CLIENT_ID`다.
+   - **Android** 클라이언트: 패키지 `com.kwaklabs.maedobyeok` + Play Console(설정 → 앱 서명)의 **앱 서명 키 SHA-1**. 테스트판을 쓰면 패키지 `com.kwaklabs.maedobyeok.test` + 업로드 키 SHA-1로 하나 더. 이 ID는 어디에도 넣지 않는다: 구글이 앱을 알아보는 데 쓴다.
+2. 서버의 `/etc/investor-game/env`에 `GOOGLE_CLIENT_ID=….apps.googleusercontent.com`을 넣고 `sudo systemctl restart investor-game`.
+3. 플러그인이 든 새 APK를 만들어 올린다.
+
 ## 6. 스토어에 올리려면 (아직 하지 않았다)
 
 - 서명 키를 만들고 시크릿을 넣는다. `versionName`은 `app/android/app/build.gradle`에서 올린다. `versionCode`는 CI가 워크플로 실행 번호로 넣는다(`APP_VERSION_CODE`, 581번).

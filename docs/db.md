@@ -29,6 +29,7 @@
 | 도메인 | 테이블 | 내용 |
 |---|---|---|
 | 세션 | `session_info` | 익명 세션 |
+| 세션 | `session_google_account` | 세션에 묶인 구글 계정 (decisions.md 751번) |
 | 콘텐츠 | `content_version` | 로드된 콘텐츠 버전 |
 | 육성 | `raising_company` | 회사. 상태는 JSON |
 | 육성 | `raising_company_year` | 회사의 해마다 연말 자본. 업계 순위(#351)용 |
@@ -38,6 +39,7 @@
 
 ```
 session_info.id ─┬───────── raising_company.session_id
+                 ├───────── session_google_account.session_id (참조만, FK 없음)
                  └───────── raising_memory.session_id (PK)
 raising_company.id ──────── raising_company_year.company_id (참조만, FK 없음)
 content_version            다른 테이블과 연결되지 않는다
@@ -79,6 +81,16 @@ content_version            다른 테이블과 연결되지 않는다
 
 - 유니크: `token_hash`
 - 인덱스: `last_seen_at`
+
+### 3.1.1 `session_google_account`
+
+구글 계정 하나에 세션 하나 (decisions.md 751번). 회사는 세션에 묶여 있으므로 세션을 계정에 묶으면 회사가 따라온다. 이 표에 있는 세션은 `last_seen_at`이 오래돼도 만료되지 않는다. 이메일·이름은 두지 않는다.
+
+| 컬럼 | 타입 | 비고 |
+|---|---|---|
+| sub | text | PK. 구글 ID 토큰의 계정 번호(`sub`) |
+| session_id | uuid | 세션 ID (참조만, FK 없음). 유니크 |
+| created_at | timestamptz | 처음 연결한 때 |
 
 ### 3.2 `raising_company`
 

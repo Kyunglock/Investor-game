@@ -9,13 +9,18 @@ export function PrivacyPage() {
     <main className="mx-auto max-w-[640px] px-4 py-6">
       <Document title="개인정보처리방침" testId="privacy">
         <div className="grid gap-4 text-[14px] leading-relaxed">
-          <p className="text-[12px] text-muted">시행일 2026년 11월 6일 · 개정 2026년 11월 17일</p>
+          <p className="text-[12px] text-muted">시행일 2026년 11월 6일 · 개정 2026년 12월 6일</p>
           <section>
             <h2 className="font-semibold">1. 모으는 것</h2>
             <ul className="mt-1 list-disc pl-5">
               <li>
                 <b>익명 세션 쿠키</b>: 회원 가입이 없습니다. 브라우저마다 무작위 세션 번호를 쿠키에
                 담아 회사를 이어서 하게 합니다. 마지막 접속 후 30일이 지나면 만료됩니다.
+              </li>
+              <li>
+                <b>구글 계정 연결(선택)</b>: 앱의 설정에서 구글 계정을 연결하면 구글이 주는 계정
+                식별 번호만 저장해 기기를 바꿔도 회사를 이어서 하게 합니다. 이메일과 이름은 저장하지
+                않습니다. 연결한 세션은 만료되지 않습니다.
               </li>
               <li>
                 <b>플레이 기록</b>: 회사 상태(자본·직원·결산)와 회사를 차리고 뽑고 회의하고 결산한

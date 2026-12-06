@@ -76,6 +76,12 @@ session:
   # 안드로이드 앱이 화면을 앱 안에 담아 다른 출처(https://localhost)에서 부르면 None으로 바꾼다 (decisions.md 306번, docs/app.md)
   cookie-same-site: ${SESSION_COOKIE_SAME_SITE:Lax}
 
+# 구글 계정 연결 (decisions.md 751번). GOOGLE_CLIENT_ID는 구글 Cloud의 "웹 애플리케이션" OAuth 클라이언트 ID. 비우면 연결이 꺼진다
+google:
+  client-id: ${GOOGLE_CLIENT_ID:}
+  keys-url: https://www.googleapis.com/oauth2/v3/certs
+  keys-ttl: 6h
+
 api:
   cors:
     # 다른 출처에서 /api를 부르도록 허용할 출처(쉼표로 여럿). 비우면 CORS를 열지 않는다(웹은 같은 출처라 필요 없다).
