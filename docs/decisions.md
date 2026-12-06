@@ -4247,3 +4247,19 @@ S는 성운포를 사용한다. SS 초승달 쌍날, SSS 먹구름 코일, SR �
 - 느려진 원인은 아니었다: 로컬에서 재 보니 접속 신호 한 번은 이 쓰기를 포함해 약 15ms였고, 회사 50만 개·갱신 6만 번을 쌓아도 같았다. 게임에 쓰이지 않는 쓰기를 없애는 정리다.
 
 검증: SessionTouchTest(59분 뒤 요청은 시각·IP를 그대로 두고 한 시간 뒤 요청은 고쳐 쓴다, 한 시간이 지난 요청이 만료를 늘리고 마지막으로 적은 시각에서 30일이 지나면 만료된다).
+
+### 745. 운영을 AWS Lightsail 시드니 서버 한 대로 옮길 준비 (2026-12-06, 12번 구체화)
+
+사용자: "이 게임 이제 클라우드에 띄우려고 하는데 추천해줘 aws light로 해보면 될까?" → Lightsail을 추천했고 "이제 Lightsail 배포 준비 진행해줘".
+
+- **리전은 시드니**(ap-southeast-2): 새 AWS 계정(프로젝트 방식)은 시드니에서만 만들 수 있고, 서울로 가려면 고급 기능을 켜야 하는데 그러면 **넘으면 멈추는 월 지출 한도**가 지워진다. 사용자: "B로 가보자" → 한도($20, 넘으면 프로젝트 일시 중지)를 지키고 시드니를 쓴다. 한국에서 왕복이 0.1초대 늘지만 전투는 화면이 계산하고 서버 응답 2초 지연에도 멈추지 않는다(`idleHitCheck.mjs`). 느리면 서울로 옮긴다(스크립트는 그대로).
+- **구성**: Lightsail 시드니, Ubuntu 24.04, 메모리 2GB(월 $12, 트래픽 1.5TB) 한 대. nginx(정적 파일 + `/api/` 프록시, HTTPS는 certbot), Spring Boot는 systemd(힙 768MB, 127.0.0.1:8080), **Postgres 17은 같은 서버의 Docker**(127.0.0.1:5432). 12번의 "관리형 Postgres"는 지금 규모에 비용이 커서 미룬다(내 결정). 백업은 매일 `pg_dump`(서버 안 14일) + Lightsail 자동 스냅샷(7일). 서버 밖 백업(S3)은 아직 없다.
+- **배포**: GitHub 기본 러너에서 빌드하고 `scp` + `ssh`로 보낸다(`.github/workflows/deploy-lightsail.yml`). 서버의 `deploy` 계정은 `deploy.sh` 하나만 root로 부를 수 있다. `deploy.sh`는 배포 전 백업 → 릴리스 교체(최근 5개) → 재시작 → `/actuator/health` 확인, 2분 안에 뜨지 않으면 이전 릴리스로 되돌린다. 맥의 `deploy.sh`와 같은 절차다.
+- **전환 스위치**: 저장소 변수 `DEPLOY_TARGET=lightsail`. 없으면 Lightsail 배포는 손으로 돌릴 때만(리허설), 맥 배포는 그대로. 두면 main의 CI 성공마다 Lightsail로 배포하고 맥 배포는 돌지 않는다. 코드를 다시 고치지 않고 옮기고 되돌릴 수 있게 했다(내 결정).
+- **배포 절차를 공개 저장소에 둔다**: 전에는 맥의 `deploy.sh`를 저장소 밖에 두었다. 새 스크립트에는 비밀값이 없고(비밀번호·토큰·키는 서버의 `/etc/investor-game/env`와 GitHub Environment `lightsail`의 시크릿) 서버 설정을 다시 만들 수 있어야 해서 `deploy/lightsail/`에 둔다(내 결정).
+- **요금 폭탄 대비**: 정액 플랜이어도 포함 트래픽(3TB)을 넘는 나가는 트래픽은 따로 받는다. nginx가 IP마다 요청 수를 제한하고(`/api` 초당 10번 + 몰림 40번, 정적 파일 초당 30번 + 몰림 200번, 동시 연결 30, 넘으면 429), 보안 업데이트는 매일 저절로 깐다(`unattended-upgrades`). 사용자가 할 일: AWS 로그인 MFA, 예산 알림(월 $20), Lightsail 트래픽(Network out) 알림. 앞에 Cloudflare(무료)를 두는 것은 권장으로 남긴다(README).
+- nginx는 `X-Forwarded-For`를 이어 붙이지 않고 `$remote_addr`로 덮어쓴다. 서버가 그 첫 주소를 접속 IP로 남기므로(63번) 바깥이 값을 속이지 못하게 했다.
+- 덤프는 pgvector를 지운 뒤(743번)의 것이어야 일반 Postgres에 들어간다. `restore.sh`가 확장이 남은 덤프를 막는다.
+- 옮기는 순서와 할 일(인스턴스, 키, 환경 변수, GitHub 시크릿, 리허설, DNS 전환, 인증서, 정리)은 [deploy/lightsail/README.md](../deploy/lightsail/README.md).
+
+검증: nginx 설정을 컨테이너에서 띄워 `/`·`/admin`·`/app/?test=1`·`/app/assets/`·`/api/` 길을 확인했다. `backup.sh`·`restore.sh`를 실제 Postgres 17로 돌려 맥 운영 흉내 덤프(pgvector 있음/없음)를 넣어 봤다: 확장이 있으면 막고, 없으면 표 34개와 행이 그대로 들어간다. `setup.sh`·`deploy.sh`와 워크플로는 실제 Lightsail 서버에서 처음 확인된다(리허설, README 6단계).

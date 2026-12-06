@@ -1,0 +1,22 @@
+[Unit]
+Description=매도벽 돌파냥 서버 (Spring Boot)
+After=network-online.target docker.service
+Wants=network-online.target docker.service
+
+[Service]
+User=investor
+Group=investor
+WorkingDirectory=/opt/investor-game/current
+EnvironmentFile=/etc/investor-game/env
+# 2GB 서버: 힙 768MB, 나머지는 Postgres·nginx·OS 몫이다. 메모리가 바닥나면 붙잡고 있지 말고 죽어서 다시 뜬다.
+ExecStart=/usr/bin/java -Xms256m -Xmx768m -XX:+ExitOnOutOfMemoryError -jar /opt/investor-game/current/backend.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

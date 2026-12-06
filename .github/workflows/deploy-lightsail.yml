@@ -1,0 +1,104 @@
+name: Deploy (Lightsail)
+
+# ── 트리거 ────────────────────────────────────────────────────────────────────
+# 운영을 맥에서 Lightsail로 옮기는 중이다 (decisions.md 745번, deploy/lightsail/README.md).
+# - 전환 전: Actions 탭의 Run workflow로만 돈다(리허설).
+# - 전환 뒤: 저장소 변수 DEPLOY_TARGET=lightsail을 두면 main의 CI가 성공할 때마다 돌고, 맥 배포(deploy.yml)는 멈춘다.
+# 어느 쪽이든 Environment `lightsail`의 승인을 거친다(승인자를 두었다면).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-lightsail
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # 방어 가드: 원본 저장소의 main에서만. 자동 배포는 CI가 main push로 성공했고 DEPLOY_TARGET=lightsail일 때만.
+    if: >-
+      github.repository == 'Kyunglock/Investor-game' &&
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' ||
+       vars.DEPLOY_TARGET == 'lightsail' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    environment: lightsail
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # CI가 검사한 바로 그 커밋을 배포한다.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: corepack enable
+
+      - name: 웹 화면 빌드
+        working-directory: frontend
+        # 구글 애드센스 (decisions.md 271번): 저장소 변수가 비어 있으면 광고 없이 빌드한다.
+        env:
+          VITE_ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT }}
+          VITE_ADSENSE_SLOT_START: ${{ vars.ADSENSE_SLOT_START }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # 앱 화면 (decisions.md 309번): 운영 웹의 /app/에 같이 올린다. 테스트판 APK가 이 주소를 띄운다.
+      - name: 앱 화면 빌드
+        working-directory: app
+        env:
+          # AdMob 보상형 광고 단위 (decisions.md 589번). 비우면 앱이 구글의 시험 광고를 띄운다.
+          VITE_ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: 서버 빌드
+        working-directory: backend
+        run: ./gradlew bootJar --console=plain
+
+      - name: 배포 묶음
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/release"
+          rm -rf "$OUT" && mkdir -p "$OUT/web/app"
+          cp -R frontend/dist/. "$OUT/web/"
+          cp -R app/dist/. "$OUT/web/app/"
+          cp "$(ls backend/build/libs/backend-*.jar | grep -v -- '-plain' | head -1)" "$OUT/backend.jar"
+          tar -czf "$RUNNER_TEMP/release.tar.gz" -C "$OUT" .
+          ls -lh "$RUNNER_TEMP/release.tar.gz"
+
+      # 서버의 deploy 계정은 배포 스크립트 하나만 root로 부를 수 있다 (deploy/lightsail/setup.sh).
+      # 절차(백업 → 교체 → 재시작 → 상태 확인, 실패하면 되돌림)는 deploy/lightsail/deploy.sh.
+      - name: 배포
+        env:
+          HOST: ${{ vars.LIGHTSAIL_HOST }}
+          SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${HOST:?저장소 변수 LIGHTSAIL_HOST가 없다}"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          SSH=(ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes "$RUNNER_TEMP/release.tar.gz" "deploy@$HOST:release.tar.gz"
+          "${SSH[@]}" "deploy@$HOST" sudo /opt/investor-game/bin/deploy.sh
+          rm -f ~/.ssh/deploy

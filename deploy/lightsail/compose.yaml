@@ -1,0 +1,24 @@
+# 운영 DB (Lightsail). 일반 PostgreSQL 17, 이 서버 안에서만 연다 (127.0.0.1).
+# 비밀번호는 같은 폴더의 .env(DB_PASSWORD)에 있다. setup.sh가 만든다.
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: investor
+      POSTGRES_USER: investor
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD가 .env에 없다}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # 2GB 서버에서 JVM(최대 768MB)과 나눠 쓴다.
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=40"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U investor -d investor"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
