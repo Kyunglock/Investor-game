@@ -333,7 +333,6 @@ class DefaultCompanyService implements CompanyService {
 
   private CompanyView view(CompanyRepository.Row row) {
     CompanyState c = row.state();
-    RaisingContent.Era era = engine.era(c);
     String grade = engine.grade(c);
     int at = CompanyEngine.LADDER.indexOf(grade);
     List<Long> bands = engine.gradeCapital();
@@ -394,7 +393,6 @@ class DefaultCompanyService implements CompanyService {
     return new CompanyView(
         row.id(),
         c.number,
-        new CompanyView.Era(era.code(), era.name(), era.description()),
         c.opening,
         CompanyView.money(c.capital),
         diamondsView(c),
@@ -407,7 +405,6 @@ class DefaultCompanyService implements CompanyService {
         desks,
         meeting,
         gachaView(c),
-        historyView(c),
         investView(c, new HashSeededRandom(row.seed())),
         new CompanyView.Meetings(
             c.meetingChances, engine.meetingMax(), engine.meetingWaitSeconds(c, now)),
@@ -882,37 +879,6 @@ class DefaultCompanyService implements CompanyService {
     }
     return new CompanyView.Finder(
         invest.finderId, invest.finderName, invest.finderRole, invest.finderDesk, invest.pitch);
-  }
-
-  private static final int HALL_SIZE = 5;
-
-  private CompanyView.History historyView(CompanyState c) {
-    List<CompanyView.Event> timeline =
-        c.timeline.stream()
-            .map(e -> new CompanyView.Event(e.year, e.kind, e.text, e.grade))
-            .toList();
-    List<CompanyView.Achievement> achievements =
-        engine.history.all().stream()
-            .map(
-                a ->
-                    new CompanyView.Achievement(
-                        a.code(),
-                        a.name(),
-                        a.description(),
-                        c.achievements.get(a.code()),
-                        a.isFail()))
-            .toList();
-    List<CompanyView.Hall> hall = new java.util.ArrayList<>();
-    c.employees.forEach(
-        e ->
-            hall.add(
-                new CompanyView.Hall(
-                    e.name, e.joinedYear, null, e.totalPnl, CompanyEngine.employeeGrade(e))));
-    c.alumni.forEach(
-        a -> hall.add(new CompanyView.Hall(a.name, a.from, a.to, a.totalPnl, a.grade)));
-    hall.sort(java.util.Comparator.comparingLong(CompanyView.Hall::totalPnl).reversed());
-    return new CompanyView.History(
-        timeline, achievements, List.copyOf(hall.subList(0, Math.min(HALL_SIZE, hall.size()))));
   }
 
   /** 종목 회의 뒤 전투의 화면 값 (414번). 지켜봤거나 아직 안 정했으면 null. */

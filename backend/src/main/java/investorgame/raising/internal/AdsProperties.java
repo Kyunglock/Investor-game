@@ -5,7 +5,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * 보상형 광고의 서버 측 확인 (decisions.md 741번).
+ * 보상형 광고의 서버 측 확인 (decisions.md 742번).
  *
  * @param required 참이면 광고 보상은 AdMob 콜백으로 확인된 표가 있어야 준다. 거짓이면 화면의 말을 믿는다(589번)
  * @param keysUrl AdMob이 서명에 쓰는 공개 키 목록

@@ -10,7 +10,7 @@ import { holdIdle } from '@web/features/raising/idleHold'
  *
  * 광고를 띄울 수 없는 곳(브라우저로 연 화면, 광고 플러그인이 없는 예전 앱)에서는 광고 없이 'rewarded'를 돌려준다: 광고 SDK는 앱에만 있다.
  *
- * 서버 측 확인(SSV, 741번): 광고를 받을 때마다 새 표를 만들어 AdMob에 싣는다(customData). 끝까지 보면 AdMob이 그 표를 서버에 알리고, 이 함수는
+ * 서버 측 확인(SSV, 742번): 광고를 받을 때마다 새 표를 만들어 AdMob에 싣는다(customData). 끝까지 보면 AdMob이 그 표를 서버에 알리고, 이 함수는
  * 표를 `keepAdToken`으로 맡겨 둔다. 이어 보내는 보상 요청이 표를 실어 가 서버가 한 번만 쓴다.
  */
 export type AdPlacement = 'rebirth' | 'active' | 'cat-draw' | 'weapon-draw'

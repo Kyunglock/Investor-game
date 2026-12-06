@@ -198,39 +198,17 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        runId: string;
-                        /** Format: int64 */
-                        sequence: number;
-                        /** @enum {string} */
-                        action: "start" | "tick" | "stop";
-                        /** @description 실제 명중한 매도벽과 공격 종류별 횟수 및 표시 피해 합계. 서버가 무기·획득 스킬별 피해와 발사 한도로 검증하며, 명중 없이는 벽 피해 없음 */
-                        hits?: {
-                            /** Format: int64 */
-                            wall: number;
-                            /**
-                             * @description stoploss는 고유 스킬 손절의 한 방(591번). barrage는 액티브 스킬 매수세례의 매수 주문 (503번)
-                             * @enum {string}
-                             */
-                            kind: "bullet" | "water" | "meteor" | "bolt" | "ram" | "ice" | "wind" | "fire" | "poison" | "light" | "dark" | "sand" | "star" | "hail" | "blossom" | "bomb" | "auroraNight" | "lightArrow" | "starArrow" | "poisonArrow" | "iceArrow" | "fireArrow" | "waterArrow" | "sandArrow" | "shadowArrow" | "petalArrow" | "barrage" | "buy" | "stoploss";
-                            count: number;
-                            /** @description 실제 충돌 피해의 합계. 치명타·지원 주문·범위 감쇠를 포함하며 초당 피해를 곱하지 않음 */
-                            damage?: number;
-                            /** @description 총알이 이 벽에 닿기 전에 뚫고 온 벽의 수. 0은 화면이 치고 있던 맨 앞 벽(직접 명중)이다. 화면이 서버보다 먼저 벽을 부수므로(532번) 직접 명중은 서버의 맨 앞 벽부터 차례로 깎고 넘친 것은 다음 벽으로 넘어간다. 뚫고 간 명중(1, 2)은 wall에 적힌 벽에 쌓인다. 없으면 옛 화면: 서버의 맨 앞 벽에서 떨어진 거리로 본다 */
-                            depth?: number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["IdleBeat"];
                 };
             };
             responses: {
-                /** @description 서버가 계산한 전투와 회사 상태 */
+                /** @description 서버가 계산한 전투와 회사 상태. known을 실었으면 달라진 칸만(CompanyDelta), 아니면 회사 전체 */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Company"];
+                        "application/json": components["schemas"]["Company"] | components["schemas"]["CompanyDelta"];
                     };
                 };
             };
@@ -272,7 +250,7 @@ export interface paths {
          * @description 사장냥의 고유 스킬(barrage·rally·fortify·limitUp·stopLoss·averaging)은 자동 전투에서 없앴다 (667번): 매도벽 돌파 스테이지의 레벨업 카드로만 나오고, 여기로 보내면 400.
          *     쓰면 재사용 대기 시간이 돈다. 대기 시간은 전투가 돌아가는 동안만 흐른다. 없는 스킬이거나 대기 중이거나 거래 정지 중이면 400.
          *     광고 스킬은 공격속도 2배(boostFire)·공격력 2배(boostDamage)·매수공격 2배(boostBuy)다 (588번): 장착하지 않고, 광고를 본 뒤(ad가 참)에만 쓴다.
-         *     ad 없이 광고 스킬을 쓰면 400. 광고 시청은 adToken으로 서버가 확인한다(741번).
+         *     ad 없이 광고 스킬을 쓰면 400. 광고 시청은 adToken으로 서버가 확인한다(742번).
          */
         post: operations["useIdleActive"];
         delete?: never;
@@ -627,7 +605,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * AdMob 서버 측 확인(SSV) 콜백 (decisions.md 741번)
+         * AdMob 서버 측 확인(SSV) 콜백 (decisions.md 742번)
          * @description 광고를 끝까지 보면 AdMob이 부른다. 앱이 보낸 표(custom_data)와 거래 번호를 쿼리로 싣고, 맨 뒤의 signature·key_id로 서명한다.
          *     서버는 구글의 공개 키(gstatic의 verifier-keys.json)로 서명을 확인해 표를 적어 둔다. 같은 거래를 다시 불러도 200이다. 게임 화면은 부르지 않는다.
          */
@@ -653,7 +631,7 @@ export interface paths {
          * 환생한다 (decisions.md 571번)
          * @description 매도벽 1로 돌아가고 전투 강화와 돈이 처음으로 돌아간다. 대신 생선(idle.rebirth.gain)을 받는다. 생선은 영구 강화에 쓴다 (600번).
          *     고양이·무기·다이아·시즌패스는 그대로이고, 이미 받은 보스 클리어 보상은 다시 주지 않는다. 첫 환생은 첫 보스(50번째 벽)를 깨기 전이면 400이고, 한 번 환생한 뒤에는 생선이 한 마리도 나오지 않는 벽(idle.rebirth.fromWall 앞)에서만 400이다 (603번).
-         *     ad가 참이면 광고를 보고 환생한 것이다 (decisions.md 586번): 생선을 3배(idle.rebirth.adGain)로 받는다. 횟수 한도는 없다. 광고 시청은 adToken으로 서버가 확인한다(741번).
+         *     ad가 참이면 광고를 보고 환생한 것이다 (decisions.md 586번): 생선을 3배(idle.rebirth.adGain)로 받는다. 횟수 한도는 없다. 광고 시청은 adToken으로 서버가 확인한다(742번).
          */
         post: operations["rebirth"];
         delete?: never;
@@ -980,18 +958,54 @@ export interface components {
             /** @description 수호냥 체력 */
             bossHpPercent: number;
         };
+        /** @description 화면에 켜 둔 자동 전투의 접속 신호 */
+        IdleBeat: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: int64 */
+            sequence: number;
+            /** @enum {string} */
+            action: "start" | "tick" | "stop";
+            /** @description 실제 명중한 매도벽과 공격 종류별 횟수 및 표시 피해 합계. 서버가 무기·획득 스킬별 피해와 발사 한도로 검증하며, 명중 없이는 벽 피해 없음 */
+            hits?: {
+                /** Format: int64 */
+                wall: number;
+                /**
+                 * @description stoploss는 고유 스킬 손절의 한 방(591번). barrage는 액티브 스킬 매수세례의 매수 주문 (503번)
+                 * @enum {string}
+                 */
+                kind: "bullet" | "water" | "meteor" | "bolt" | "ram" | "ice" | "wind" | "fire" | "poison" | "light" | "dark" | "sand" | "star" | "hail" | "blossom" | "bomb" | "auroraNight" | "lightArrow" | "starArrow" | "poisonArrow" | "iceArrow" | "fireArrow" | "waterArrow" | "sandArrow" | "shadowArrow" | "petalArrow" | "barrage" | "buy" | "stoploss";
+                count: number;
+                /** @description 실제 충돌 피해의 합계. 치명타·지원 주문·범위 감쇠를 포함하며 초당 피해를 곱하지 않음 */
+                damage?: number;
+                /** @description 총알이 이 벽에 닿기 전에 뚫고 온 벽의 수. 0은 화면이 치고 있던 맨 앞 벽(직접 명중)이다. 화면이 서버보다 먼저 벽을 부수므로(532번) 직접 명중은 서버의 맨 앞 벽부터 차례로 깎고 넘친 것은 다음 벽으로 넘어간다. 뚫고 간 명중(1, 2)은 wall에 적힌 벽에 쌓인다. 없으면 옛 화면: 서버의 맨 앞 벽에서 떨어진 거리로 본다 */
+                depth?: number;
+            }[];
+            /** @description 지난 답에서 받은 조각별 지문(hashes, decisions.md 741번). 실으면 답이 CompanyDelta가 되어 지문이 같은 조각은 빠진다. 빈 객체면 모든 조각과 지문을 보낸다. 없으면 옛 꼴(회사 전체) */
+            known?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @description known을 실은 접속 신호의 답 (decisions.md 741번). 회사와 같은 꼴이되 지문이 달라진 칸만 있다. idle·pass는 달라진 아래 칸만 담으므로 화면은 가진 것에 덧입힌다.
+         *     회사 JSON을 조각(최상위 칸, idle·pass는 그 아래 칸)으로 나눠 조각마다 지문을 만든다
+         */
+        CompanyDelta: {
+            /** @description 실은 조각의 새 지문. 이름은 capital, idle.cats처럼 점으로 잇는다. 다음 신호의 known에 덮어 싣는다 */
+            hashes: {
+                [key: string]: string;
+            };
+            /** @description known에 있었지만 이제 없는 조각. 화면이 지운다 */
+            gone: string[];
+        } & {
+            [key: string]: unknown;
+        };
         /** @description 회사 화면의 값. 직원 능력치는 등급만. 분기·결산·파산·엔딩은 없다 (decisions.md 523번). 회사는 끝나지 않고 시간이 흐르는 대로 돈을 번다 */
         Company: {
             /** Format: uuid */
             companyId: string;
             /** @description 사장이 차린 몇 번째 회사인가 */
             number: number;
-            /** @description 지금 시대 (9.4절). 시대는 세 해마다 다른 시대로 바뀐다 (decisions.md 250번) */
-            era: {
-                code: string;
-                name: string;
-                description: string;
-            };
             /** @description 회사를 차릴 때의 한 줄 */
             opening?: string | null;
             /** @description 자본. 자동 전투의 물가(decisions.md 505번)로 int64를 넘게 커진다. 소수 없는 수다 */
@@ -1131,7 +1145,7 @@ export interface components {
                 endsAt: number;
                 /**
                  * Format: int64
-                 * @description 끝날 때까지 남은 시간(초)
+                 * @description 끝날 때까지 남은 시간(초). 분 단위로 내린다 (decisions.md 741번): 접속 신호마다 바뀌지 않게
                  */
                 secondsLeft: number;
                 /** @description 끝나기까지 하루가 안 남았다. 받지 않은 보상이 있으면 알려 준다 */
@@ -1198,7 +1212,7 @@ export interface components {
                     done: boolean;
                     /**
                      * Format: int64
-                     * @description 다음 주기까지 남은 초
+                     * @description 다음 주기까지 남은 초. 분 단위로 내린다 (decisions.md 741번)
                      */
                     resetsIn: number;
                 }[];
@@ -1317,38 +1331,6 @@ export interface components {
                 collection: {
                     grade: components["schemas"]["Grade"];
                     count: number;
-                }[];
-            };
-            /** @description 회사 연표·업적·명예의 전당 (decisions.md 263번) */
-            history: {
-                /** @description 큰 일, 오래된 것부터 */
-                timeline: {
-                    year: number;
-                    /** @enum {string} */
-                    kind: "open" | "grow" | "shrink" | "era" | "overtake" | "rise" | "left" | "best" | "worst" | "target" | "ending";
-                    text?: string | null;
-                    /** @description grow·shrink의 새 등급. 화면이 건물 이름으로 바꾼다 */
-                    grade?: components["schemas"]["Grade"] | null;
-                }[];
-                /** @description 모든 업적. year가 없으면 아직 못 열었다 */
-                achievements: {
-                    code: string;
-                    name: string;
-                    description: string;
-                    year?: number | null;
-                    /** @description 실패 업적 (decisions.md 351번). 망한 판도 즐겁게. 열리면 채용권은 위로 보상 한 장 */
-                    fail: boolean;
-                }[];
-                /** @description 이 회사에서 가장 많이 번 사람부터(지금 직원과 떠난 직원), 다섯까지 */
-                hall: {
-                    name: string;
-                    /** @description 들어온 해. 이 기록 전에 들어왔으면 0 */
-                    from: number;
-                    /** @description 떠난 해. 아직 일하면 null */
-                    to?: number | null;
-                    /** Format: int64 */
-                    totalPnl: number;
-                    grade: components["schemas"]["Grade"];
                 }[];
             };
             /**
@@ -2452,7 +2434,7 @@ export interface operations {
                     code: "boostFire" | "boostDamage" | "boostBuy";
                     /** @description 광고를 끝까지 봤다 (588번). 광고 스킬에만 쓴다 */
                     ad?: boolean;
-                    /** @description 광고 표 (decisions.md 741번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
+                    /** @description 광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
                     adToken?: string;
                 };
             };
@@ -2840,7 +2822,7 @@ export interface operations {
                      * @default false
                      */
                     ad?: boolean;
-                    /** @description 광고 표 (decisions.md 741번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
+                    /** @description 광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
                     adToken?: string;
                 };
             };
@@ -2934,7 +2916,7 @@ export interface operations {
                      * @default false
                      */
                     ad?: boolean;
-                    /** @description 광고 표 (decisions.md 741번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
+                    /** @description 광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
                     adToken?: string;
                 };
             };
@@ -2996,7 +2978,7 @@ export interface operations {
                 "application/json": {
                     /** @description 광고를 끝까지 봤다. 없으면 거짓 */
                     ad?: boolean;
-                    /** @description 광고 표 (decisions.md 741번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
+                    /** @description 광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
                     adToken?: string;
                 };
             };

@@ -11,7 +11,7 @@ import java.security.spec.ECGenParameterSpec;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
 
-/** AdMob SSV 콜백의 서명 확인 (decisions.md 741번). */
+/** AdMob SSV 콜백의 서명 확인 (decisions.md 742번). */
 class AdmobSignatureTest {
 
   static final long KEY_ID = 3335741209L;

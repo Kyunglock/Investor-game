@@ -19,7 +19,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * AdMob이 SSV 콜백에 서명하는 공개 키 (decisions.md 741번). 처음 쓸 때 받아 두고 ads.ssv.keys-ttl마다, 또는 모르는 키 번호가 오면 다시
+ * AdMob이 SSV 콜백에 서명하는 공개 키 (decisions.md 742번). 처음 쓸 때 받아 두고 ads.ssv.keys-ttl마다, 또는 모르는 키 번호가 오면 다시
  * 받는다 (구글은 키를 가끔 바꾼다). 키 목록 꼴: {@code {"keys":[{"keyId":…,"base64":"…"}]}}.
  */
 @Component

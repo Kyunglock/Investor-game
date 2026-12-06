@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** raising_ad_reward. AdMob이 확인해 준 광고 시청(표 하나에 한 줄)과 그 표를 어느 세션이 썼는지 (decisions.md 741번). */
+/** raising_ad_reward. AdMob이 확인해 준 광고 시청(표 하나에 한 줄)과 그 표를 어느 세션이 썼는지 (decisions.md 742번). */
 @Repository
 class AdRewardRepository {
 

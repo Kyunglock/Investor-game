@@ -204,32 +204,16 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [runId, sequence, action]
-              properties:
-                runId: { type: string, format: uuid }
-                sequence: { type: integer, format: int64, minimum: 0 }
-                action: { type: string, enum: [start, tick, stop] }
-                hits:
-                  type: array
-                  maxItems: 60
-                  description: 실제 명중한 매도벽과 공격 종류별 횟수 및 표시 피해 합계. 서버가 무기·획득 스킬별 피해와 발사 한도로 검증하며, 명중 없이는 벽 피해 없음
-                  items:
-                    type: object
-                    required: [wall, kind, count]
-                    properties:
-                      wall: { type: integer, format: int64, minimum: 1 }
-                      kind: { type: string, enum: [bullet, water, meteor, bolt, ram, ice, wind, fire, poison, light, dark, sand, star, hail, blossom, bomb, auroraNight, lightArrow, starArrow, poisonArrow, iceArrow, fireArrow, waterArrow, sandArrow, shadowArrow, petalArrow, barrage, buy, stoploss], description: stoploss는 고유 스킬 손절의 한 방(591번). barrage는 액티브 스킬 매수세례의 매수 주문 (503번), buy는 매수벽의 보통 매수 주문 (514번) }
-                      count: { type: integer, minimum: 1, maximum: 1000 }
-                      damage: { type: number, minimum: 0, maximum: 1000000000000, description: 실제 충돌 피해의 합계. 치명타·지원 주문·범위 감쇠를 포함하며 초당 피해를 곱하지 않음 }
-                      depth: { type: integer, minimum: 0, maximum: 2, description: "총알이 이 벽에 닿기 전에 뚫고 온 벽의 수. 0은 화면이 치고 있던 맨 앞 벽(직접 명중)이다. 화면이 서버보다 먼저 벽을 부수므로(532번) 직접 명중은 서버의 맨 앞 벽부터 차례로 깎고 넘친 것은 다음 벽으로 넘어간다. 뚫고 간 명중(1, 2)은 wall에 적힌 벽에 쌓인다. 없으면 옛 화면: 서버의 맨 앞 벽에서 떨어진 거리로 본다" }
+            schema: { $ref: '#/components/schemas/IdleBeat' }
       responses:
         '200':
-          description: 서버가 계산한 전투와 회사 상태
+          description: 서버가 계산한 전투와 회사 상태. known을 실었으면 달라진 칸만(CompanyDelta), 아니면 회사 전체
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Company' }
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/Company' }
+                  - { $ref: '#/components/schemas/CompanyDelta' }
   /api/company/idle/tutorial:
     post:
       operationId: advanceIdleTutorial
@@ -261,7 +245,7 @@ paths:
         사장냥의 고유 스킬(barrage·rally·fortify·limitUp·stopLoss·averaging)은 자동 전투에서 없앴다 (667번): 매도벽 돌파 스테이지의 레벨업 카드로만 나오고, 여기로 보내면 400.
         쓰면 재사용 대기 시간이 돈다. 대기 시간은 전투가 돌아가는 동안만 흐른다. 없는 스킬이거나 대기 중이거나 거래 정지 중이면 400.
         광고 스킬은 공격속도 2배(boostFire)·공격력 2배(boostDamage)·매수공격 2배(boostBuy)다 (588번): 장착하지 않고, 광고를 본 뒤(ad가 참)에만 쓴다.
-        ad 없이 광고 스킬을 쓰면 400. 광고 시청은 adToken으로 서버가 확인한다(741번).
+        ad 없이 광고 스킬을 쓰면 400. 광고 시청은 adToken으로 서버가 확인한다(742번).
       requestBody:
         required: true
         content:
@@ -272,7 +256,7 @@ paths:
               properties:
                 code: { type: string, enum: [boostFire, boostDamage, boostBuy] }
                 ad: { type: boolean, description: 광고를 끝까지 봤다 (588번). 광고 스킬에만 쓴다 }
-                adToken: { type: string, maxLength: 64, description: '광고 표 (decisions.md 741번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다' }
+                adToken: { type: string, maxLength: 64, description: '광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다' }
       responses:
         '200':
           description: 쓴 뒤의 회사
@@ -592,7 +576,7 @@ paths:
               properties:
                 count: { type: integer, minimum: 1, maximum: 10, default: 1, description: '한꺼번에 뽑을 수(639·640번). 값은 diamonds.draw × count이고, 10이면 diamonds.tenDraw에 diamonds.tenCount개다. 광고 뽑기는 1만 된다' }
                 ad: { type: boolean, default: false, description: 광고 완료 후 무료 뽑기. 고양이와 무기 각각 하루 3회까지 }
-                adToken: { type: string, maxLength: 64, description: '광고 표 (decisions.md 741번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다' }
+                adToken: { type: string, maxLength: 64, description: '광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다' }
       responses:
         '200':
           description: 뽑은 뒤의 회사
@@ -657,7 +641,7 @@ paths:
               properties:
                 count: { type: integer, minimum: 1, maximum: 10, default: 1, description: '한꺼번에 뽑을 수(639·640번). 값은 diamonds.draw × count이고, 10이면 diamonds.tenDraw에 diamonds.tenCount개다. 광고 뽑기는 1만 된다' }
                 ad: { type: boolean, default: false, description: 광고 완료 후 무료 뽑기. 고양이와 무기 각각 하루 3회까지 }
-                adToken: { type: string, maxLength: 64, description: '광고 표 (decisions.md 741번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다' }
+                adToken: { type: string, maxLength: 64, description: '광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다' }
       responses:
         '200':
           description: 뽑은 뒤의 회사
@@ -670,7 +654,7 @@ paths:
   /api/ads/admob/ssv:
     get:
       operationId: admobSsv
-      summary: AdMob 서버 측 확인(SSV) 콜백 (decisions.md 741번)
+      summary: AdMob 서버 측 확인(SSV) 콜백 (decisions.md 742번)
       description: |
         광고를 끝까지 보면 AdMob이 부른다. 앱이 보낸 표(custom_data)와 거래 번호를 쿼리로 싣고, 맨 뒤의 signature·key_id로 서명한다.
         서버는 구글의 공개 키(gstatic의 verifier-keys.json)로 서명을 확인해 표를 적어 둔다. 같은 거래를 다시 불러도 200이다. 게임 화면은 부르지 않는다.
@@ -689,7 +673,7 @@ paths:
       description: |
         매도벽 1로 돌아가고 전투 강화와 돈이 처음으로 돌아간다. 대신 생선(idle.rebirth.gain)을 받는다. 생선은 영구 강화에 쓴다 (600번).
         고양이·무기·다이아·시즌패스는 그대로이고, 이미 받은 보스 클리어 보상은 다시 주지 않는다. 첫 환생은 첫 보스(50번째 벽)를 깨기 전이면 400이고, 한 번 환생한 뒤에는 생선이 한 마리도 나오지 않는 벽(idle.rebirth.fromWall 앞)에서만 400이다 (603번).
-        ad가 참이면 광고를 보고 환생한 것이다 (decisions.md 586번): 생선을 3배(idle.rebirth.adGain)로 받는다. 횟수 한도는 없다. 광고 시청은 adToken으로 서버가 확인한다(741번).
+        ad가 참이면 광고를 보고 환생한 것이다 (decisions.md 586번): 생선을 3배(idle.rebirth.adGain)로 받는다. 횟수 한도는 없다. 광고 시청은 adToken으로 서버가 확인한다(742번).
       requestBody:
         required: false
         content:
@@ -698,7 +682,7 @@ paths:
               type: object
               properties:
                 ad: { type: boolean, description: 광고를 끝까지 봤다. 없으면 거짓 }
-                adToken: { type: string, maxLength: 64, description: '광고 표 (decisions.md 741번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다' }
+                adToken: { type: string, maxLength: 64, description: '광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다' }
       responses:
         '200':
           description: 환생한 뒤의 회사
@@ -1056,21 +1040,55 @@ components:
         enemySpeedPercent: { type: integer, description: 매도 물량의 빠르기 }
         wallHpPercent: { type: integer, description: 매도벽 체력 }
         bossHpPercent: { type: integer, description: 수호냥 체력 }
+    IdleBeat:
+      description: 화면에 켜 둔 자동 전투의 접속 신호
+      type: object
+      required: [runId, sequence, action]
+      properties:
+        runId: { type: string, format: uuid }
+        sequence: { type: integer, format: int64, minimum: 0 }
+        action: { type: string, enum: [start, tick, stop] }
+        hits:
+          type: array
+          maxItems: 60
+          description: 실제 명중한 매도벽과 공격 종류별 횟수 및 표시 피해 합계. 서버가 무기·획득 스킬별 피해와 발사 한도로 검증하며, 명중 없이는 벽 피해 없음
+          items:
+            type: object
+            required: [wall, kind, count]
+            properties:
+              wall: { type: integer, format: int64, minimum: 1 }
+              kind: { type: string, enum: [bullet, water, meteor, bolt, ram, ice, wind, fire, poison, light, dark, sand, star, hail, blossom, bomb, auroraNight, lightArrow, starArrow, poisonArrow, iceArrow, fireArrow, waterArrow, sandArrow, shadowArrow, petalArrow, barrage, buy, stoploss], description: stoploss는 고유 스킬 손절의 한 방(591번). barrage는 액티브 스킬 매수세례의 매수 주문 (503번), buy는 매수벽의 보통 매수 주문 (514번) }
+              count: { type: integer, minimum: 1, maximum: 1000 }
+              damage: { type: number, minimum: 0, maximum: 1000000000000, description: 실제 충돌 피해의 합계. 치명타·지원 주문·범위 감쇠를 포함하며 초당 피해를 곱하지 않음 }
+              depth: { type: integer, minimum: 0, maximum: 2, description: "총알이 이 벽에 닿기 전에 뚫고 온 벽의 수. 0은 화면이 치고 있던 맨 앞 벽(직접 명중)이다. 화면이 서버보다 먼저 벽을 부수므로(532번) 직접 명중은 서버의 맨 앞 벽부터 차례로 깎고 넘친 것은 다음 벽으로 넘어간다. 뚫고 간 명중(1, 2)은 wall에 적힌 벽에 쌓인다. 없으면 옛 화면: 서버의 맨 앞 벽에서 떨어진 거리로 본다" }
+        known:
+          type: object
+          maxProperties: 200
+          additionalProperties: { type: string, maxLength: 16 }
+          description: 지난 답에서 받은 조각별 지문(hashes, decisions.md 741번). 실으면 답이 CompanyDelta가 되어 지문이 같은 조각은 빠진다. 빈 객체면 모든 조각과 지문을 보낸다. 없으면 옛 꼴(회사 전체)
+    CompanyDelta:
+      type: object
+      description: |
+        known을 실은 접속 신호의 답 (decisions.md 741번). 회사와 같은 꼴이되 지문이 달라진 칸만 있다. idle·pass는 달라진 아래 칸만 담으므로 화면은 가진 것에 덧입힌다.
+        회사 JSON을 조각(최상위 칸, idle·pass는 그 아래 칸)으로 나눠 조각마다 지문을 만든다
+      required: [hashes, gone]
+      additionalProperties: true
+      properties:
+        hashes:
+          type: object
+          additionalProperties: { type: string }
+          description: 실은 조각의 새 지문. 이름은 capital, idle.cats처럼 점으로 잇는다. 다음 신호의 known에 덮어 싣는다
+        gone:
+          type: array
+          items: { type: string }
+          description: known에 있었지만 이제 없는 조각. 화면이 지운다
     Company:
       type: object
       description: 회사 화면의 값. 직원 능력치는 등급만. 분기·결산·파산·엔딩은 없다 (decisions.md 523번). 회사는 끝나지 않고 시간이 흐르는 대로 돈을 번다
-      required: [companyId, number, era, capital, diamonds, grade, seats, employees, desks, gacha, history, meetings, attendance, pass, shop]
+      required: [companyId, number, capital, diamonds, grade, seats, employees, desks, gacha, meetings, attendance, pass, shop]
       properties:
         companyId: { type: string, format: uuid }
         number: { type: integer, description: 사장이 차린 몇 번째 회사인가 }
-        era:
-          type: object
-          description: 지금 시대 (9.4절). 시대는 세 해마다 다른 시대로 바뀐다 (decisions.md 250번)
-          required: [code, name, description]
-          properties:
-            code: { type: string }
-            name: { type: string }
-            description: { type: string }
         opening: { type: [string, 'null'], description: 회사를 차릴 때의 한 줄 }
         capital: { type: number, description: 자본. 자동 전투의 물가(decisions.md 505번)로 int64를 넘게 커진다. 소수 없는 수다 }
         adDraws:
@@ -1173,7 +1191,7 @@ components:
             season: { type: integer, description: 시즌 번호 }
             name: { type: string }
             endsAt: { type: integer, format: int64, description: 시즌이 끝나는 때(서버 시각, ms) }
-            secondsLeft: { type: integer, format: int64, description: 끝날 때까지 남은 시간(초) }
+            secondsLeft: { type: integer, format: int64, description: "끝날 때까지 남은 시간(초). 분 단위로 내린다 (decisions.md 741번): 접속 신호마다 바뀌지 않게" }
             endingSoon: { type: boolean, description: 끝나기까지 하루가 안 남았다. 받지 않은 보상이 있으면 알려 준다 }
             points: { type: integer, format: int64, description: 이번 시즌에 모은 포인트 }
             pointsPerStep: { type: integer, description: 한 단계에 드는 포인트 }
@@ -1208,7 +1226,7 @@ components:
                   points: { type: integer, description: 받는 포인트 }
                   ready: { type: integer, format: int64, description: 닿았지만 아직 받지 않은 포인트. 눌러서 받는다 (572번) }
                   done: { type: boolean, description: 이번 주기에 이미 받았다 }
-                  resetsIn: { type: integer, format: int64, description: 다음 주기까지 남은 초 }
+                  resetsIn: { type: integer, format: int64, description: "다음 주기까지 남은 초. 분 단위로 내린다 (decisions.md 741번)" }
             lastRewards:
               type: array
               description: 마지막으로 받은 보상들. 화면이 획득 연출에 쓴다
@@ -1332,48 +1350,6 @@ components:
                 properties:
                   grade: { $ref: '#/components/schemas/Grade' }
                   count: { type: integer }
-        history:
-          type: object
-          description: 회사 연표·업적·명예의 전당 (decisions.md 263번)
-          required: [timeline, achievements, hall]
-          properties:
-            timeline:
-              type: array
-              description: 큰 일, 오래된 것부터
-              items:
-                type: object
-                required: [year, kind]
-                properties:
-                  year: { type: integer }
-                  kind: { type: string, enum: [open, grow, shrink, era, overtake, rise, left, best, worst, target, ending] }
-                  text: { type: [string, 'null'] }
-                  grade:
-                    description: grow·shrink의 새 등급. 화면이 건물 이름으로 바꾼다
-                    oneOf: [{ $ref: '#/components/schemas/Grade' }, { type: 'null' }]
-            achievements:
-              type: array
-              description: 모든 업적. year가 없으면 아직 못 열었다
-              items:
-                type: object
-                required: [code, name, description, fail]
-                properties:
-                  code: { type: string }
-                  name: { type: string }
-                  description: { type: string }
-                  year: { type: [integer, 'null'] }
-                  fail: { type: boolean, description: 실패 업적 (decisions.md 351번). 망한 판도 즐겁게. 열리면 채용권은 위로 보상 한 장 }
-            hall:
-              type: array
-              description: 이 회사에서 가장 많이 번 사람부터(지금 직원과 떠난 직원), 다섯까지
-              items:
-                type: object
-                required: [name, from, totalPnl, grade]
-                properties:
-                  name: { type: string }
-                  from: { type: integer, description: 들어온 해. 이 기록 전에 들어왔으면 0 }
-                  to: { type: [integer, 'null'], description: 떠난 해. 아직 일하면 null }
-                  totalPnl: { type: integer, format: int64 }
-                  grade: { $ref: '#/components/schemas/Grade' }
         invest:
           description: |
             지금(또는 마지막) 종목회의 (decisions.md 229·523번). 아직 한 번도 열지 않았으면 null. 숨은 방향은 정한 뒤 outcome에만 있다.

@@ -98,7 +98,7 @@ describe('보상형 광고 (586·589번)', () => {
     expect(admob.prepareRewardVideoAd).toHaveBeenCalledTimes(2)
   })
 
-  it('광고마다 새 표를 AdMob에 싣고, 끝까지 본 광고의 표만 보상 요청에 실린다 (741번)', async () => {
+  it('광고마다 새 표를 AdMob에 싣고, 끝까지 본 광고의 표만 보상 요청에 실린다 (742번)', async () => {
     const { watchRewardedAd } = await ads()
     const { adBody } = await import('@web/features/raising/adToken')
     expect(await watchRewardedAd('rebirth')).toBe('rewarded')

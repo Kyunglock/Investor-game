@@ -14,6 +14,8 @@ server:
   # 기본값으로 JSON·HTML·CSS·JS 중 2KB가 넘는 응답만, 요청이 Accept-Encoding: gzip을 보낼 때만 압축한다.
   compression:
     enabled: true
+    # 접속 신호가 달라진 칸만 보내면(741번) 1~2KB라 기본 문턱(2KB) 아래로 내려간다. 남은 초가 든 패스 미션 목록은 겹치는 글이 많아 잘 줄어든다.
+    min-response-size: 512B
 
 management:
   endpoints:
@@ -30,7 +32,7 @@ admin:
 sandbox:
   code: ${SANDBOX_CODE:1111}
 
-# 보상형 광고의 서버 측 확인 (decisions.md 741번). AdMob이 광고를 끝까지 본 것을 /api/ads/admob/ssv로 알려 준다.
+# 보상형 광고의 서버 측 확인 (decisions.md 742번). AdMob이 광고를 끝까지 본 것을 /api/ads/admob/ssv로 알려 준다.
 # ADS_SSV_REQUIRED=true면 확인된 광고만 보상한다. 끄면(기본) 화면의 말을 믿고 확인 결과는 플레이 기록(ad-claim)에만 남긴다
 ads:
   ssv:

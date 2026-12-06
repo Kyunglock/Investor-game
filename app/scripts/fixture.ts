@@ -155,7 +155,6 @@ const STAGE_STARS = [3, 3, 3, 3, 2, 3, 3, 1, 3, 2, 3, 2]
 export const company = {
   companyId: '00000000-0000-0000-0000-000000000001',
   number: 1,
-  era: { code: 'ai', name: 'AI 반도체 시대', description: '반도체가 뜨고 바이오는 조용하다.' },
   opening: null,
   capital: 412_500_000,
   // 다이아 (526번): 직원·고양이·무기 뽑기에 쓴다. 10연차 한 번과 한 번 뽑기 두 번이 되는 수다.
@@ -353,47 +352,6 @@ export const company = {
         'GOD',
       ] as Grade[]
     ).map((grade, i) => ({ grade, count: [3, 6, 4, 2, 1, 0, 1][i] ?? 0 })),
-  },
-  history: {
-    timeline: [
-      { year: 1, kind: 'open', text: '반지하 원룸에 간판을 걸었다.', grade: null },
-      { year: 2, kind: 'grow', text: null, grade: 'E' },
-      { year: 2, kind: 'best', text: '김대리가 한 해 120b를 벌었다.', grade: null },
-    ],
-    achievements: [
-      {
-        code: 'first-hire',
-        name: '첫 직원',
-        description: '공채에서 처음 뽑았다',
-        year: 1,
-        fail: false,
-      },
-      {
-        code: 'first-move',
-        name: '첫 이사',
-        description: '다음 건물로 갔다',
-        year: 2,
-        fail: false,
-      },
-      {
-        code: 'crash-survivor',
-        name: '폭락장 생존',
-        description: '폭락장을 손실 없이 버텼다',
-        year: null,
-        fail: false,
-      },
-      {
-        code: 'landmark',
-        name: '랜드마크',
-        description: '랜드마크 타워에 올랐다',
-        year: null,
-        fail: false,
-      },
-    ],
-    hall: [
-      { name: '김대리', from: 1, to: null, totalPnl: 180_000_000, grade: 'B' },
-      { name: '박과장', from: 1, to: null, totalPnl: 42_000_000, grade: 'C' },
-    ],
   },
   invest: null,
   // 업적 (708번): 최고 기록 10 돌파는 받을 수 있고, 다른 업적은 아직이다.

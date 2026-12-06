@@ -3,7 +3,7 @@ package investorgame.raising;
 import java.util.UUID;
 
 /**
- * 보상형 광고를 서버에서 확인한다 (AdMob 서버 측 확인 SSV, decisions.md 741번, #888).
+ * 보상형 광고를 서버에서 확인한다 (AdMob 서버 측 확인 SSV, decisions.md 742번, #888).
  *
  * <p>앱은 광고를 받을 때 광고마다 새 표(customData)를 실어 보낸다. 광고를 끝까지 보면 AdMob이 서버의 콜백 주소를 부르고({@link #verify}),
  * 서버는 구글의 공개 키로 서명을 확인해 그 표를 적어 둔다. 앱은 보상을 청할 때 같은 표(adToken)를 보내고({@link #claim}), 서버는 적어 둔 표를 한

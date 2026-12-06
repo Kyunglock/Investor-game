@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { API_BASE, api, extraHeaders } from '../../api/client'
+import type { components } from '../../api/schema'
+import { applyDelta, nextKnown } from './companyDelta'
 import { adBody } from './adToken'
 import { type IdleContact, IdleContacts } from './idleContacts'
 import { IDLE_HOLD_EVENT, idleHeld } from './idleHold'
@@ -37,6 +39,14 @@ function inOrder<T>(send: () => Promise<T>): Promise<T> {
   const sent = queue.then(send, send)
   queue = sent.catch(() => undefined)
   return sent
+}
+
+// 접속 신호는 바뀐 조각만 받는다 (decisions.md 741번). `known`은 `deltaBase`(지난 신호로 지은 회사)의 조각별 지문이다.
+// store의 회사가 다른 요청(뽑기·강화 등)으로 바뀌었으면 지문이 그 회사와 맞지 않으니 비워 보내 전체를 다시 받는다.
+let deltaBase: components['schemas']['Company'] | undefined
+let known: Record<string, string> = {}
+function knownFor(company: components['schemas']['Company'] | null | undefined) {
+  return company && company === deltaBase ? known : {}
 }
 
 /** Moves under way: hits on the wall being left do not count on the wall the fight moves to. */
@@ -102,7 +112,12 @@ export function useIdleBattle(companyId?: string) {
       generation++
       started = false
       setConnected(false)
-      const body = JSON.stringify({ runId, sequence: ++sequence, action: 'stop' })
+      const body = JSON.stringify({
+        runId,
+        sequence: ++sequence,
+        action: 'stop',
+        known: knownFor(useRaisingStore.getState().company),
+      })
       void inOrder(() =>
         fetch(`${API_BASE}/api/company/idle`, {
           method: 'POST',
@@ -126,6 +141,7 @@ export function useIdleBattle(companyId?: string) {
           sequence: ++sequence,
           action: started ? ('tick' as const) : ('start' as const),
           hits: started ? contacts.drain() : [],
+          known: knownFor(before),
         }
         // The hits so far leave with this beat: they are forgotten when the server has handled it (496).
         if (started) predictor.sent(body.sequence)
@@ -141,7 +157,11 @@ export function useIdleBattle(companyId?: string) {
         setConnected(true)
         // Never overwrite an upgrade or other action that completed during the request.
         if (useRaisingStore.getState().company === before) {
-          useRaisingStore.setState({ company: res.data })
+          const sentKnown = body.known
+          const company = applyDelta(Object.keys(sentKnown).length ? before : null, res.data)
+          known = nextKnown(sentKnown, res.data)
+          deltaBase = company
+          useRaisingStore.setState({ company })
         }
       } catch {
         if (!disposed && version === generation) stop()

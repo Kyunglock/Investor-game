@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 광고 보상의 서버 측 확인을 켠 서버 (decisions.md 741번): AdMob 콜백으로 확인된 표만 보상한다. */
+/** 광고 보상의 서버 측 확인을 켠 서버 (decisions.md 742번): AdMob 콜백으로 확인된 표만 보상한다. */
 @SpringBootTest(properties = {"ads.ssv.required=true", "ads.ssv.claim-wait=300ms"})
 @Import({TestcontainersConfiguration.class, AdRewardsApiTest.Keys.class})
 class AdRewardsApiTest {

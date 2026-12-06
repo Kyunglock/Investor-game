@@ -64,6 +64,19 @@ class PassTest {
   }
 
   @Test
+  void 남은_초는_분_단위로_내려_접속_신호마다_바뀌지_않는다() {
+    // 741번: 화면은 분까지만 적는다. 1분 안에서는 같은 값이라 접속 신호가 패스 조각을 다시 보내지 않는다.
+    CompanyState c = opened();
+    clock.now += 59_000;
+    CompanyView.Pass pass = rewards.passView(c);
+    assertThat(pass.secondsLeft()).isEqualTo(14 * 86_400 + 12 * 3600 - 60);
+    assertThat(mission(c, "attend").resetsIn()).isEqualTo(12 * 3600 - 60);
+    clock.now += 1_000;
+    assertThat(rewards.passView(c).secondsLeft()).isEqualTo(14 * 86_400 + 12 * 3600 - 60);
+    assertThat(RewardsEngine.shownSeconds(59)).isZero();
+  }
+
+  @Test
   void 퀘스트를_모두_하면_25일째쯤_마지막_단계에_닿는다() {
     // 643번: 하루 200 × 28일 + 한 주 1,000 × 4주 = 9,600. 30단계는 9,000이라 600(사흘)의 여유가 있다.
     CompanyProperties.Pass rule = PROPERTIES.pass();

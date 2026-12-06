@@ -9,7 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-/** AdMob 서버 측 확인 (decisions.md 741번). */
+/** AdMob 서버 측 확인 (decisions.md 742번). */
 @Service
 class DefaultAdRewards implements AdRewards {
 
