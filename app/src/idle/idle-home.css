@@ -127,6 +127,10 @@
   background: #fff8e3e8;
   color: inherit;
 }
+/* 설정 창이 열리면 화면 옆 단추(업적·순위·스테이지)보다 위에 둔다: 구글 계정 안내로 창이 길어져 겹친다 (decisions.md 751번). */
+.idle-hud:has(.idle-options-panel) {
+  z-index: 5;
+}
 .idle-options-panel {
   position: absolute;
   top: calc(100% + 10px);
@@ -141,6 +145,7 @@
   box-shadow: 0 3px 0 #c48c42;
 }
 .idle-options-toggle {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -153,9 +158,21 @@
   color: inherit;
   font-size: 14px;
 }
+.idle-options-toggle > svg {
+  flex: none;
+}
 .idle-options-state {
   margin-left: auto;
   color: #2f8a4c;
+}
+.idle-options-note {
+  /* 글이 창을 넓히지 않게: 폭은 단추들이 정한다. */
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  color: #7a6748;
+  font-size: 11px;
+  line-height: 1.35;
 }
 .idle-options-off {
   background: #f1e6d0;

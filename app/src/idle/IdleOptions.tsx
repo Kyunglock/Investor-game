@@ -1,6 +1,7 @@
 import type { Company } from '@web/api/client'
 import { useRaisingStore } from '@web/features/raising/store'
 import { useEffect, useRef, useState } from 'react'
+import { type AccountState, accountState, linkGoogle } from '../app/googleAccount'
 import { HapticIcon, SoundIcon } from '../app/Icons'
 import { haptic, isHapticOff, setHapticOff } from '../fx/haptics'
 import { isMuted, setMuted, sfx } from '../fx/sound'
@@ -117,7 +118,79 @@ function Panel({ company }: { company?: Company }) {
         <span>절전 모드</span>
         <b className="idle-options-state">꺼짐</b>
       </button>
+      <GoogleLink />
     </div>
+  )
+}
+
+/**
+ * 구글 계정 연결 (decisions.md 751번). 안드로이드 앱이고 서버에 연결이 켜져 있을 때만 보인다. 연결해 두면 앱을 지우거나 기기를 바꿔도 같은
+ * 계정으로 회사를 되찾는다. 이미 회사가 묶인 계정이면 그 회사를 불러오므로 화면을 처음부터 다시 연다.
+ */
+function GoogleLink() {
+  const [account, setAccount] = useState<AccountState | null>(null)
+  const [working, setWorking] = useState(false)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let alive = true
+    void accountState().then((state) => {
+      if (alive) setAccount(state)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+  if (!account) return null
+  return (
+    <>
+      <button
+        type="button"
+        className={`idle-options-toggle ${account.linked ? '' : 'idle-options-off'}`}
+        disabled={account.linked || working}
+        data-testid="google-link"
+        onClick={async () => {
+          setWorking(true)
+          setFailed(false)
+          const result = await linkGoogle(account.clientId)
+          if (result === 'switched') return window.location.reload()
+          setWorking(false)
+          if (result === 'linked') setAccount({ ...account, linked: true })
+          if (result === 'failed') setFailed(true)
+        }}
+      >
+        <GoogleIcon />
+        <span>구글 계정</span>
+        <b className="idle-options-state">
+          {account.linked ? '연결됨' : working ? '연결 중' : '연결'}
+        </b>
+      </button>
+      {!account.linked && (
+        <p className="idle-options-note">
+          {failed
+            ? '연결하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            : '연결하면 기기를 바꿔도 이어 해요. 이미 연결한 계정이면 그 회사를 불러와요.'}
+        </p>
+      )}
+    </>
+  )
+}
+
+function GoogleIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </svg>
   )
 }
 
