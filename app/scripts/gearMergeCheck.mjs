@@ -442,12 +442,55 @@ try {
       // 길게 눌러 같은 무기 위로 끌어 놓는다.
       const a2 = await center(cell(page, 'F').first())
       const b2 = await center(cell(page, 'F').last())
+      // 실패하면 무엇이 달랐는지 남긴다: 맥 러너에서만 여기서 멈췄다(decisions.md 750번).
+      await page.evaluate(() => {
+        const log = []
+        window.__dragLog = log
+        for (const type of [
+          'pointerdown',
+          'pointermove',
+          'pointerup',
+          'pointercancel',
+          'contextmenu',
+          'dragstart',
+        ])
+          window.addEventListener(
+            type,
+            (e) =>
+              log.push(
+                `${type} id=${e.pointerId ?? '-'} ${e.pointerType ?? ''} ${Math.round(e.clientX ?? 0)},${Math.round(e.clientY ?? 0)}`,
+              ),
+            true,
+          )
+        document.addEventListener(
+          'scroll',
+          (e) => log.push(`scroll ${e.target?.className ?? 'document'}`),
+          true,
+        )
+      })
       await touch('touchStart', a2.x, a2.y)
       await page.waitForTimeout(450)
       await expect(page.getByTestId('cat-gear')).toHaveAttribute('data-dragging', /pistol-F/)
       for (let i = 1; i <= 6; i++)
         await touch('touchMove', a2.x + ((b2.x - a2.x) * i) / 6, a2.y + ((b2.y - a2.y) * i) / 6)
-      await expect(cell(page, 'F').last()).toHaveClass(/is-over/)
+      try {
+        await expect(cell(page, 'F').last()).toHaveClass(/is-over/)
+      } catch (e) {
+        const b3 = await center(cell(page, 'F').last())
+        const info = await page.evaluate(({ x, y }) => {
+          const hit = document.elementFromPoint(x, y)
+          return {
+            log: window.__dragLog,
+            hit: hit
+              ? `${hit.tagName}.${hit.className} target=${hit.closest('[data-loadout-target]')?.dataset.loadoutTarget}`
+              : null,
+            dpr: window.devicePixelRatio,
+            ua: navigator.userAgent,
+          }
+        }, b2)
+        console.error('drag debug', JSON.stringify({ a2, b2, b3, ...info }, null, 1))
+        throw e
+      }
       await touch('touchEnd')
       await expect(page.getByTestId('merge-result')).toHaveAttribute('data-grade', 'E')
       assert.deepEqual(calls, ['/weapon/merge F'])
