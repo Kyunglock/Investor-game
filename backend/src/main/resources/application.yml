@@ -9,7 +9,7 @@ spring:
     # 에이전트들이 병렬로 추가한 마이그레이션의 병합 순서가 번호 순서와 어긋날 수 있다. 운영은 끈다 (db.md 6절).
     out-of-order: true
     # 적용된 뒤 지운 마이그레이션 파일이 있어도 검증을 통과시킨다. 기본값(*:future)에 *:missing을 더했다.
-    # 옛 result_profile 파일(pgvector를 쓰던)을 지웠기 때문이다 (decisions.md 742번)
+    # 옛 result_profile 파일(pgvector를 쓰던)을 지웠기 때문이다 (decisions.md 743번)
     ignore-migration-patterns: "*:future,*:missing"
 
 server:
@@ -34,6 +34,15 @@ admin:
 # 누구나 들어올 수 있다. 서버에 SANDBOX_CODE를 두면 그 값으로 바뀌고, 빈 값(SANDBOX_CODE=)이면 테스트판이 꺼진다
 sandbox:
   code: ${SANDBOX_CODE:1111}
+
+# 보상형 광고의 서버 측 확인 (decisions.md 742번). AdMob이 광고를 끝까지 본 것을 /api/ads/admob/ssv로 알려 준다.
+# ADS_SSV_REQUIRED=true면 확인된 광고만 보상한다. 끄면(기본) 화면의 말을 믿고 확인 결과는 플레이 기록(ad-claim)에만 남긴다
+ads:
+  ssv:
+    required: ${ADS_SSV_REQUIRED:false}
+    keys-url: https://www.gstatic.com/admob/reward/verifier-keys.json
+    keys-ttl: 24h
+    claim-wait: 5s
 
 content:
   # 콘텐츠 JSON 디렉터리 후보(작업 디렉터리 기준). 있으면 클래스 경로보다 먼저 읽어 IDE 실행에서도 콘텐츠가 보인다. 운영은 클래스 경로만 쓴다

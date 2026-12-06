@@ -250,7 +250,7 @@ export interface paths {
          * @description 사장냥의 고유 스킬(barrage·rally·fortify·limitUp·stopLoss·averaging)은 자동 전투에서 없앴다 (667번): 매도벽 돌파 스테이지의 레벨업 카드로만 나오고, 여기로 보내면 400.
          *     쓰면 재사용 대기 시간이 돈다. 대기 시간은 전투가 돌아가는 동안만 흐른다. 없는 스킬이거나 대기 중이거나 거래 정지 중이면 400.
          *     광고 스킬은 공격속도 2배(boostFire)·공격력 2배(boostDamage)·매수공격 2배(boostBuy)다 (588번): 장착하지 않고, 광고를 본 뒤(ad가 참)에만 쓴다.
-         *     ad 없이 광고 스킬을 쓰면 400. 아직 광고를 붙이지 않아 서버는 ad를 그대로 믿는다.
+         *     ad 없이 광고 스킬을 쓰면 400. 광고 시청은 adToken으로 서버가 확인한다(742번).
          */
         post: operations["useIdleActive"];
         delete?: never;
@@ -597,6 +597,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ads/admob/ssv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AdMob 서버 측 확인(SSV) 콜백 (decisions.md 742번)
+         * @description 광고를 끝까지 보면 AdMob이 부른다. 앱이 보낸 표(custom_data)와 거래 번호를 쿼리로 싣고, 맨 뒤의 signature·key_id로 서명한다.
+         *     서버는 구글의 공개 키(gstatic의 verifier-keys.json)로 서명을 확인해 표를 적어 둔다. 같은 거래를 다시 불러도 200이다. 게임 화면은 부르지 않는다.
+         */
+        get: operations["admobSsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/company/rebirth": {
         parameters: {
             query?: never;
@@ -610,7 +631,7 @@ export interface paths {
          * 환생한다 (decisions.md 571번)
          * @description 매도벽 1로 돌아가고 전투 강화와 돈이 처음으로 돌아간다. 대신 생선(idle.rebirth.gain)을 받는다. 생선은 영구 강화에 쓴다 (600번).
          *     고양이·무기·다이아·시즌패스는 그대로이고, 이미 받은 보스 클리어 보상은 다시 주지 않는다. 첫 환생은 첫 보스(50번째 벽)를 깨기 전이면 400이고, 한 번 환생한 뒤에는 생선이 한 마리도 나오지 않는 벽(idle.rebirth.fromWall 앞)에서만 400이다 (603번).
-         *     ad가 참이면 광고를 보고 환생한 것이다 (decisions.md 586번): 생선을 3배(idle.rebirth.adGain)로 받는다. 횟수 한도는 없다. 아직 광고를 붙이지 않아 서버는 이 값을 그대로 믿는다.
+         *     ad가 참이면 광고를 보고 환생한 것이다 (decisions.md 586번): 생선을 3배(idle.rebirth.adGain)로 받는다. 횟수 한도는 없다. 광고 시청은 adToken으로 서버가 확인한다(742번).
          */
         post: operations["rebirth"];
         delete?: never;
@@ -2413,6 +2434,8 @@ export interface operations {
                     code: "boostFire" | "boostDamage" | "boostBuy";
                     /** @description 광고를 끝까지 봤다 (588번). 광고 스킬에만 쓴다 */
                     ad?: boolean;
+                    /** @description 광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
+                    adToken?: string;
                 };
             };
         };
@@ -2799,6 +2822,8 @@ export interface operations {
                      * @default false
                      */
                     ad?: boolean;
+                    /** @description 광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
+                    adToken?: string;
                 };
             };
         };
@@ -2891,6 +2916,8 @@ export interface operations {
                      * @default false
                      */
                     ad?: boolean;
+                    /** @description 광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
+                    adToken?: string;
                 };
             };
         };
@@ -2909,6 +2936,36 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    admobSsv: {
+        parameters: {
+            query: {
+                transaction_id: string;
+                custom_data?: string;
+                signature: string;
+                key_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 서명이 맞다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 서명이 없거나 맞지 않다 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     rebirth: {
         parameters: {
             query?: never;
@@ -2921,6 +2978,8 @@ export interface operations {
                 "application/json": {
                     /** @description 광고를 끝까지 봤다. 없으면 거짓 */
                     ad?: boolean;
+                    /** @description 광고 표 (decisions.md 742번). 앱이 광고마다 만들어 AdMob에 실어 보낸 값이고, 서버는 AdMob 콜백으로 확인된 표를 한 번만 쓴다. 확인을 켠 서버(ads.ssv.required)는 표 없는 광고 보상을 400으로 거절한다 */
+                    adToken?: string;
                 };
             };
         };
