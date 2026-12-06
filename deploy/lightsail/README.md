@@ -12,13 +12,15 @@
 
 | 파일 | 내용 |
 |---|---|
-| `setup.sh` | 서버를 처음 꾸민다(한 번). 스왑·Java 21·nginx·certbot·Docker·Postgres·서비스·배포 계정·매일 백업 |
+| `setup.sh` | 서버를 처음 꾸민다(한 번). 스왑·Java 21·nginx·Docker·Postgres·서비스·배포 계정·매일 백업 |
 | `deploy.sh` | 배포. 백업 → 새 릴리스로 교체 → 재시작 → 상태 확인, 실패하면 이전 릴리스로 되돌림 |
 | `backup.sh` | DB 덤프(`/opt/investor-game/backups`, 14일 보관). 매일 04:10에 돈다 |
 | `restore.sh` | 덤프로 DB를 통째로 바꾼다. 맥에서 옮겨 올 때 쓴다 |
 | `compose.yaml` | Postgres 17 컨테이너 |
 | `investor-game.service` | 서버 서비스(systemd). 힙 768MB |
-| `nginx.conf` | 정적 파일 + `/api/` 프록시 |
+| `nginx.conf` | 정적 파일 + `/api/` 프록시, 80·443 |
+| `nginx-apply.sh` | `nginx.conf`를 서버에 (다시) 깐다. 인증서가 없으면 임시 인증서를 만든다 |
+| `cloudflare-realip.sh` | Cloudflare 주소 대역을 받아 진짜 접속 IP를 보게 한다. 매주 돈다 |
 | `env.example` | 서버 환경 변수 틀(`/etc/investor-game/env`) |
 | `.github/workflows/deploy-lightsail.yml` | 집 맥의 러너에서 빌드해 서버로 보낸다 |
 
@@ -101,21 +103,33 @@ sudo nano /etc/investor-game/env
    ```bash
    curl -s --resolve game.kwaklabs.com:80:<IP> -H "X-Admin-Token: <ADMIN_TOKEN>" http://game.kwaklabs.com/api/admin/plays | head -c 300
    ```
-   맥에서 옮긴 플레이 기록이 보이면 nginx → 서버 → DB가 이어지고 데이터도 들어간 것이다. 세션 쿠키가 `Secure`라 **브라우저로 게임까지 해 보려면 HTTPS가 있어야 한다**. 그러려면 리허설용 하위 도메인(예: `new.kwaklabs.com`)을 `<IP>`로 걸고, 3단계에서 그 이름도 같이 적은 뒤 `sudo certbot --nginx -d new.kwaklabs.com`으로 인증서를 받아 `https://new.kwaklabs.com/`과 `/app/?test=1`을 열어 본다. 이때 `/etc/investor-game/env`의 `API_CORS_ORIGINS`에 `https://new.kwaklabs.com`도 더한다
+   맥에서 옮긴 플레이 기록이 보이면 nginx → 서버 → DB가 이어지고 데이터도 들어간 것이다. 브라우저로 게임까지 해 보는 것은 전환 뒤에 한다(세션 쿠키가 `Secure`라 HTTPS 주소가 필요하다).
 
 ## 7. 전환 (점검 시간 10~20분)
 
-1. **하루 전**: DNS에서 `game.kwaklabs.com`의 TTL을 300초로 낮춘다
-2. 맥 운영 서버를 멈춘다(새 기록이 쌓이지 않게)
-3. 맥에서 마지막 덤프 → 서버로 보내 `restore.sh` (6단계 1·2와 같다)
-4. DNS의 `game.kwaklabs.com` A 레코드를 `<IP>`로 바꾸고, IPv6를 쓰면 AAAA도 Lightsail IPv6로 바꾼다(아니면 AAAA를 지운다)
-5. 새 주소가 퍼지면(`dig +short game.kwaklabs.com`이 `<IP>`) 서버에서 인증서를 받는다. 갱신은 certbot이 알아서 한다:
+`game.kwaklabs.com`은 Cloudflare가 프록시한다(주황 구름). 사용자는 Cloudflare에 붙고 Cloudflare가 이 서버에 붙으므로, DNS를 바꾸면 거의 바로 넘어가고 TTL을 낮출 필요가 없다.
+
+1. **서버의 nginx를 Cloudflare용으로 맞춘다**(한 번). 443을 열고(임시 자체 서명 인증서), Cloudflare 뒤의 진짜 접속 IP를 보게 한다:
    ```bash
-   sudo certbot --nginx -d game.kwaklabs.com --redirect
+   cd ~/Investor-game && git pull && sudo bash deploy/lightsail/nginx-apply.sh game.kwaklabs.com
    ```
-6. 확인: `https://game.kwaklabs.com/`, `/app/?test=1`(테스트판), `/admin`, 안드로이드 본 앱에서 이어 하기(쿠키·CORS)
-7. 저장소 **Settings → Variables → Actions**에 `DEPLOY_TARGET` = `lightsail`. 맥 배포가 멈춘다. Lightsail 배포는 머지해도 자동으로 돌지 않는다: 플레이스토어 앱을 낼 때 등 배포할 때를 정해 Actions → **Deploy (Lightsail)** → **Run workflow**로 돌린다(decisions.md 747번)
-8. AdMob SSV 콜백 주소·카카오 등 외부 서비스는 도메인이 같으므로 바꿀 것이 없다
+2. **Cloudflare Origin 인증서**: Cloudflare 대시보드 → kwaklabs.com → **SSL/TLS → Origin Server → Create Certificate**(기본값: RSA, `*.kwaklabs.com`·`kwaklabs.com`, 15년). 나온 두 덩어리를 서버에 넣는다:
+   ```bash
+   sudo nano /etc/ssl/investor-game/origin.pem   # Origin Certificate를 통째로 (기존 내용은 지운다)
+   sudo nano /etc/ssl/investor-game/origin.key   # Private key를 통째로
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+   SSL/TLS 모드(Flexible·Full·Full strict)는 바꾸지 않는다: 영역 전체에 걸리는 설정이라 kwaklabs.com의 다른 주소에 영향이 간다. 이 서버는 80과 443(Cloudflare가 믿는 인증서)을 모두 내므로 어느 모드여도 뜬다.
+3. 미리 확인(내 컴퓨터, DNS를 바꾸기 전): `curl -sk --resolve game.kwaklabs.com:443:<IP> https://game.kwaklabs.com/app/ | head -c 100`
+4. 맥 운영 서버의 백엔드를 멈춘다(새 기록이 쌓이지 않게): `cd ~/srv/investor-game && docker compose stop backend`
+5. 맥에서 마지막 덤프 → 서버로 보내 `restore.sh` (6단계 1·2와 같다)
+6. Cloudflare **DNS → Records**에서 `game`을 고친다: A 레코드 `<IP>`, 프록시(주황 구름) 켠 채로. 지금 CNAME(예: `….cfargotunnel.com`, Cloudflare Tunnel)이면 지우고 A 레코드를 새로 만든다. AAAA가 있으면 지운다
+7. 확인: `https://game.kwaklabs.com/`, `/app/?test=1`(테스트판), 안드로이드 본 앱에서 이어 하기(쿠키·CORS)
+8. 저장소 **Settings → Variables → Actions**에 `DEPLOY_TARGET` = `lightsail`. 맥 배포가 멈춘다. Lightsail 배포는 머지해도 자동으로 돌지 않는다: 플레이스토어 앱을 낼 때 등 배포할 때를 정해 Actions → **Deploy (Lightsail)** → **Run workflow**로 돌린다(decisions.md 747번)
+9. 맥의 나머지를 멈춘다: `cd ~/srv/investor-game && docker compose stop`(지우지 않는다. 며칠은 되돌릴 수 있게 둔다)
+10. AdMob SSV 콜백 주소·카카오 등 외부 서비스는 도메인이 같으므로 바꿀 것이 없다
+
+**되돌리기**: Cloudflare DNS의 `game`을 원래대로 돌리고 맥에서 `docker compose start`.
 
 ## 요금 폭탄 막기 (꼭 한다)
 
@@ -125,7 +139,7 @@ Lightsail은 월 정액이지만 포함 트래픽(2GB 플랜 3TB)을 넘긴 **�
 2. **Billing → Budgets → Create budget**: 월 비용 예산 $20, 80%·100%에서 메일
 3. Lightsail 인스턴스 **Metrics → Network out → Add alarm**: 5분 동안 1GB가 넘으면 메일(평소보다 훨씬 높은 값)
 4. 서버 쪽은 setup.sh가 해 둔다: 열린 포트 22·80·443, SSH는 키로만, nginx가 IP마다 요청 수 제한(넘으면 429), 보안 업데이트 자동 설치
-5. (권장) **Cloudflare(무료)를 앞에 둔다**: 화면 파일·그림을 Cloudflare가 대신 내보내 서버 트래픽이 거의 나가지 않고, DDoS를 먼저 받아 낸다. 이때 nginx가 보는 주소가 Cloudflare의 것이 되므로, 요청 제한과 접속 IP 기록이 맞으려면 nginx에 Cloudflare 주소 대역의 `set_real_ip_from`과 `real_ip_header CF-Connecting-IP`를 넣어야 한다(그때 따로 고친다)
+5. **Cloudflare가 앞에 있다**: 화면 파일·그림을 Cloudflare가 대신 내보내 서버 트래픽이 거의 나가지 않고, DDoS를 먼저 받아 낸다. nginx는 `cloudflare-realip.sh`가 매주 받는 Cloudflare 주소 대역에서 온 요청만 `CF-Connecting-IP`를 믿어, 요청 제한이 사용자마다 걸린다(decisions.md 748번)
 
 ## CI를 집 맥에서 돌리기 (저장소를 비공개로 돌리기 전에)
 
