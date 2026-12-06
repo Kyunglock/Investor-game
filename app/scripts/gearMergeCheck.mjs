@@ -187,6 +187,17 @@ const center = async (locator) => {
   const box = await locator.boundingBox()
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
+/** 자리가 멈출 때까지 기다렸다가 잰 가운데: 넘기기(스크롤)가 아직 흐르는 동안 잰 자리는 곧 틀린다. */
+const settled = async (page, locator) => {
+  let last = await center(locator)
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(100)
+    const now = await center(locator)
+    if (Math.abs(now.x - last.x) < 0.5 && Math.abs(now.y - last.y) < 0.5) return now
+    last = now
+  }
+  return last
+}
 const CAT_MENU = /^출전( 합칠 수 있는 무기 있음)?$/
 /** 누르면 비교가 뜨고, 그 단추를 눌러야 장착한다. */
 const equip = async (page, locator) => {
@@ -440,57 +451,16 @@ try {
       await touch('touchEnd')
       assert.equal(calls.length, 0)
       // 길게 눌러 같은 무기 위로 끌어 놓는다.
-      const a2 = await center(cell(page, 'F').first())
+      // 앞의 위로 밀기가 목록을 넘긴다. 넘기기가 끝난 뒤에 자리를 잰다: 맥의 크롬은 손을 뗀 뒤에야 40px이 마저 넘어가,
+      // 미리 잰 자리로 끌면 칸을 비껴갔다 (decisions.md 750번).
+      const a2 = await settled(page, cell(page, 'F').first())
       const b2 = await center(cell(page, 'F').last())
-      // 실패하면 무엇이 달랐는지 남긴다: 맥 러너에서만 여기서 멈췄다(decisions.md 750번).
-      await page.evaluate(() => {
-        const log = []
-        window.__dragLog = log
-        for (const type of [
-          'pointerdown',
-          'pointermove',
-          'pointerup',
-          'pointercancel',
-          'contextmenu',
-          'dragstart',
-        ])
-          window.addEventListener(
-            type,
-            (e) =>
-              log.push(
-                `${type} id=${e.pointerId ?? '-'} ${e.pointerType ?? ''} ${Math.round(e.clientX ?? 0)},${Math.round(e.clientY ?? 0)}`,
-              ),
-            true,
-          )
-        document.addEventListener(
-          'scroll',
-          (e) => log.push(`scroll ${e.target?.className ?? 'document'}`),
-          true,
-        )
-      })
       await touch('touchStart', a2.x, a2.y)
       await page.waitForTimeout(450)
       await expect(page.getByTestId('cat-gear')).toHaveAttribute('data-dragging', /pistol-F/)
       for (let i = 1; i <= 6; i++)
         await touch('touchMove', a2.x + ((b2.x - a2.x) * i) / 6, a2.y + ((b2.y - a2.y) * i) / 6)
-      try {
-        await expect(cell(page, 'F').last()).toHaveClass(/is-over/)
-      } catch (e) {
-        const b3 = await center(cell(page, 'F').last())
-        const info = await page.evaluate(({ x, y }) => {
-          const hit = document.elementFromPoint(x, y)
-          return {
-            log: window.__dragLog,
-            hit: hit
-              ? `${hit.tagName}.${hit.className} target=${hit.closest('[data-loadout-target]')?.dataset.loadoutTarget}`
-              : null,
-            dpr: window.devicePixelRatio,
-            ua: navigator.userAgent,
-          }
-        }, b2)
-        console.error('drag debug', JSON.stringify({ a2, b2, b3, ...info }, null, 1))
-        throw e
-      }
+      await expect(cell(page, 'F').last()).toHaveClass(/is-over/)
       await touch('touchEnd')
       await expect(page.getByTestId('merge-result')).toHaveAttribute('data-grade', 'E')
       assert.deepEqual(calls, ['/weapon/merge F'])
