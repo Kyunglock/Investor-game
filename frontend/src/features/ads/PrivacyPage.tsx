@@ -75,15 +75,7 @@ export function PrivacyPage() {
           <section>
             <h2 className="font-semibold">4. 문의</h2>
             <p className="mt-1">
-              <a
-                className="underline"
-                href="https://github.com/Kyunglock/Investor-game/issues"
-                target="_blank"
-                rel="noreferrer"
-              >
-                저장소의 이슈
-              </a>
-              로 남겨 주세요.
+              구글 플레이 스토어의 앱 페이지에 있는 개발자 연락처(이메일)로 보내 주세요.
             </p>
           </section>
           <a href="/" className="text-[13px] text-teal underline">
