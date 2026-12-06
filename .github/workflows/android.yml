@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       server_url:
-        description: '비우면 화면을 앱 안에 담는다(기본). 주소를 넣으면 앱이 화면을 담지 않고 그 주소를 띄운다(개발 서버로 볼 때)'
+        description: '보통은 비워 둔다. 개발 서버를 볼 때만 그 주소를 넣는다: 넣으면 디버그 APK만 만들고 스토어용 파일은 만들지 않는다'
         required: false
         default: ''
       test_bundled:
@@ -133,8 +133,10 @@ jobs:
       # 서명 키가 저장소 Secrets 에 있으면(ANDROID_KEYSTORE_BASE64·ANDROID_KEYSTORE_PASSWORD·ANDROID_KEY_ALIAS·ANDROID_KEY_PASSWORD)
       # 배포용 APK 와 Play 스토어에 올릴 AAB 를 만든다(decisions.md 581번). 없으면 건너뛴다.
       # versionCode 는 이 워크플로의 실행 번호다: Play 는 올릴 때마다 더 큰 versionCode 를 요구한다.
+      # server_url 을 넣은 실행에서는 만들지 않는다 (758번): 그 주소를 띄우는 앱이 스토어에 올라갈 파일로 나오면 안 된다.
+      # 1276 이 그렇게 만들어져 게임 대신 GitHub 페이지를 여는 앱이 내부 테스트에 올라갔다.
       - name: 배포용 APK·AAB (서명 키가 있을 때)
-        if: env.HAS_KEYSTORE == 'true'
+        if: env.HAS_KEYSTORE == 'true' && inputs.server_url == ''
         working-directory: app/android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -148,14 +150,14 @@ jobs:
           rm -f "$RUNNER_TEMP/release.keystore"
 
       - uses: actions/upload-artifact@v7
-        if: env.HAS_KEYSTORE == 'true'
+        if: env.HAS_KEYSTORE == 'true' && inputs.server_url == ''
         with:
           name: app-release
           path: app/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
-        if: env.HAS_KEYSTORE == 'true'
+        if: env.HAS_KEYSTORE == 'true' && inputs.server_url == ''
         with:
           name: app-release-aab
           path: app/android/app/build/outputs/bundle/release/app-release.aab
