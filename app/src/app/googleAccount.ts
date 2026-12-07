@@ -9,6 +9,7 @@ import { api } from '@web/api/client'
  */
 const plugin = registerPlugin<{
   signIn(options: { clientId: string }): Promise<{ idToken: string }>
+  appSignature(): Promise<{ packageName: string; sha1: string }>
 }>('GoogleAccount')
 
 export type AccountState = { clientId: string; linked: boolean }
@@ -31,6 +32,19 @@ let lastError = ''
 /** 마지막 연결이 실패한 까닭 (753번): 설정 화면이 작게 보여 준다. 기기의 계정 창이 낸 말이거나 '서버'다. */
 export const linkError = () => lastError
 
+/**
+ * 이 기기에 깔린 앱의 패키지와 서명 SHA-1 (761번). 계정 창이 실패하는 까닭은 거의 늘 이 둘이 구글 Cloud의 Android 클라이언트와
+ * 다르다는 것이고, 서명은 앱을 어디서 받았느냐에 따라 다르다. 화면에 그대로 보여 주면 그 값을 등록하면 된다. 예전 APK에는 없다.
+ */
+async function signatureNote(): Promise<string> {
+  try {
+    const { packageName, sha1 } = await plugin.appSignature()
+    return sha1 ? ` · 이 앱: ${packageName} · SHA-1 ${sha1}` : ''
+  } catch {
+    return ''
+  }
+}
+
 export async function linkGoogle(clientId: string): Promise<LinkResult> {
   lastError = ''
   let idToken: string
@@ -39,7 +53,7 @@ export async function linkGoogle(clientId: string): Promise<LinkResult> {
   } catch (e) {
     const { code, message } = e as { code?: string; message?: string }
     if (code === 'CANCELED') return 'canceled'
-    lastError = (message ?? '').slice(0, 160)
+    lastError = (message ?? '').slice(0, 160) + (await signatureNote())
     return 'failed'
   }
   const { data } = await api

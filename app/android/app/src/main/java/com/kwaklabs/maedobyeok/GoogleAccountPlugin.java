@@ -1,5 +1,9 @@
 package com.kwaklabs.maedobyeok;
 
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
+import android.os.Build;
 import android.os.CancellationSignal;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -18,6 +22,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import java.security.MessageDigest;
 
 /**
  * 구글 계정 고르기 (decisions.md 751번). 설정의 "구글 계정 연결" 단추가 부른다. 기기의 구글 계정 선택 창을 띄워 ID 토큰을 받아 화면에 돌려준다.
@@ -28,6 +33,54 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
  */
 @CapacitorPlugin(name = "GoogleAccount")
 public class GoogleAccountPlugin extends Plugin {
+
+  /**
+   * 이 기기에 깔린 앱의 패키지와 서명 SHA-1 (decisions.md 761번). 구글은 이 둘이 등록된 Android 클라이언트와 같아야 토큰을 내준다.
+   * 서명은 어디서 받았느냐에 따라 다르다(Play 는 앱 서명 키, Actions 의 APK 는 업로드 키). 연결이 실패하면 화면이 이 값을 보여 준다:
+   * 구글 Cloud 에 무엇을 등록해야 하는지 짐작하지 않고 그대로 옮겨 적게.
+   */
+  @PluginMethod
+  public void appSignature(PluginCall call) {
+    JSObject result = new JSObject();
+    result.put("packageName", getContext().getPackageName());
+    result.put("sha1", signingSha1());
+    call.resolve(result);
+  }
+
+  /** 지금 서명의 SHA-1 지문(AB:CD:… 꼴). 서명자가 여럿이면 쉼표로 잇는다. 읽지 못하면 빈 글. */
+  @SuppressWarnings("deprecation")
+  private String signingSha1() {
+    try {
+      PackageManager manager = getContext().getPackageManager();
+      String name = getContext().getPackageName();
+      Signature[] signers;
+      boolean all = false;
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        SigningInfo info =
+            manager.getPackageInfo(name, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo;
+        if (info == null) return "";
+        all = info.hasMultipleSigners();
+        signers = all ? info.getApkContentsSigners() : info.getSigningCertificateHistory();
+      } else {
+        signers = manager.getPackageInfo(name, PackageManager.GET_SIGNATURES).signatures;
+        all = true;
+      }
+      if (signers == null || signers.length == 0) return "";
+      StringBuilder out = new StringBuilder();
+      // 키를 바꾼 내력이면 마지막이 지금 서명이다.
+      for (int i = all ? 0 : signers.length - 1; i < signers.length; i++) {
+        byte[] digest = MessageDigest.getInstance("SHA-1").digest(signers[i].toByteArray());
+        if (out.length() > 0) out.append(", ");
+        for (int b = 0; b < digest.length; b++) {
+          if (b > 0) out.append(':');
+          out.append(String.format("%02X", digest[b]));
+        }
+      }
+      return out.toString();
+    } catch (Exception e) {
+      return "";
+    }
+  }
 
   @PluginMethod
   public void signIn(PluginCall call) {
