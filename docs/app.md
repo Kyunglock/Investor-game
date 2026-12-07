@@ -149,6 +149,13 @@ cd app && pnpm assets     # scripts/appAssets.ts가 assets/*.png를 그리고, @
 2. 서버의 `/etc/investor-game/env`에 `GOOGLE_CLIENT_ID=….apps.googleusercontent.com`을 넣고 `sudo systemctl restart investor-game`.
 3. 플러그인이 든 새 APK를 만들어 올린다.
 
+**연결이 안 될 때** (`[16] Account reauth failed`, decisions.md 761번)
+
+- **OAuth 동의 화면을 게시했는가**: Google 인증 플랫폼 → 대상의 게시 상태가 "테스트 중"이면 테스트 사용자로 넣은 계정만 통과한다. 브랜딩을 채우고 "앱 게시"로 "프로덕션 단계"로 바꾼다. 이 앱은 기본 로그인만 쓰므로 구글 심사와 사용자 100명 한도는 해당하지 않는다.
+- **서명이 등록된 것과 같은가**: 서명은 앱을 어디서 받았느냐에 따라 다르다. Play에서 받은 앱은 **앱 서명 키**, Actions의 `app-release.apk`·테스트판은 **업로드 키**, `app-debug.apk`는 빌드마다 바뀌는 디버그 키(등록할 수 없다)다. 같은 패키지에 SHA-1이 다른 Android 클라이언트를 여럿 둘 수 있다. 두 지문은 Play Console → Google Play로 보호됨 → Play 스토어 보호 → Play 앱 서명에 있다.
+- 실패하면 설정의 안내 글 끝에 **이 기기에 깔린 앱의 패키지와 서명 SHA-1**이 나온다. 그 값이 Android 클라이언트에 등록된 것과 같아야 한다.
+- 바꾼 설정이 구글에 퍼지는 데 5분에서 몇 시간이 걸린다.
+
 ## 6. 스토어에 올리려면 (아직 하지 않았다)
 
 - 서명 키를 만들고 시크릿을 넣는다. `versionName`은 `app/android/app/build.gradle`에서 올린다. `versionCode`는 CI가 워크플로 실행 번호로 넣는다(`APP_VERSION_CODE`, 581번).

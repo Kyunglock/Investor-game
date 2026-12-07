@@ -27,17 +27,31 @@ try {
       window.androidBridge = { postMessage() {} }
       window.Capacitor = {
         PluginHeaders: [
-          { name: 'GoogleAccount', methods: [{ name: 'signIn', rtype: 'promise' }] },
+          {
+            name: 'GoogleAccount',
+            methods: [
+              { name: 'signIn', rtype: 'promise' },
+              { name: 'appSignature', rtype: 'promise' },
+            ],
+          },
           // 앱이 켤 때 부르는 것들: 아무 일도 하지 않는 자리만 둔다.
           { name: 'App', methods: [{ name: 'addListener', rtype: 'callback' }] },
         ],
-        nativePromise: async (plugin, _method, options) => {
+        nativePromise: async (plugin, method, options) => {
           if (plugin !== 'GoogleAccount') return {}
+          if (method === 'appSignature')
+            return {
+              packageName: 'com.kwaklabs.maedobyeok',
+              sha1: 'AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01',
+            }
           window.googleSignIn.calls.push(options.clientId)
           if (window.googleSignIn.mode === 'cancel')
             throw Object.assign(new Error('closed'), { code: 'CANCELED' })
           if (window.googleSignIn.mode === 'fail')
-            throw Object.assign(new Error('x'), { code: 'FAILED' })
+            throw Object.assign(
+              new Error('GetCredentialCancellationException: [16] Account reauth failed.'),
+              { code: 'FAILED' },
+            )
           return { idToken: 'token-1' }
         },
         nativeCallback() {},
@@ -61,7 +75,15 @@ try {
     // 실패하면 알린다.
     await page.evaluate(() => (window.googleSignIn.mode = 'fail'))
     await button.click()
-    await expect(page.locator('.idle-options-note')).toContainText('연결하지 못했어요')
+    const note = page.locator('.idle-options-note')
+    await expect(note).toContainText('연결하지 못했어요')
+    // 까닭 끝에 이 앱의 패키지와 서명 지문을 적는다 (761번): 구글 Cloud에 등록할 값이다. 긴 글도 창 안에서 꺾인다.
+    await expect(note).toContainText('이 앱: com.kwaklabs.maedobyeok · SHA-1 AB:CD:EF:01')
+    assert.ok(
+      await note.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      '실패한 까닭이 설정 창 밖으로 넘치지 않는다',
+    )
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-fail-${width}.png` })
     // 서버가 토큰을 받지 않아도 실패다.
     answer = { status: 400, json: { code: 'INVALID_REQUEST', message: 'x' } }
     await page.evaluate(() => (window.googleSignIn.mode = 'ok'))

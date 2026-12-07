@@ -177,6 +177,8 @@
   font-size: 11px;
   line-height: 1.35;
   word-break: keep-all;
+  /* 실패한 까닭(761번)에는 띄어쓰기 없는 긴 영문과 지문이 온다: 창 밖으로 넘치지 않게 꺾는다. */
+  overflow-wrap: anywhere;
 }
 .idle-options-off {
   background: #f1e6d0;
