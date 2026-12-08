@@ -103,6 +103,17 @@ export function useIdleBattle(companyId?: string) {
     let blocked = false
     let generation = 0
     const contacts = new IdleContacts()
+    type Collapse = NonNullable<components['schemas']['IdleBeat']['collapsedBoss']>
+    const collapseKey = `idle-boss-collapse:${companyId}`
+    // A reload or a lost response must not rebuild a wall that already fell.
+    let collapse: Collapse | undefined
+    try {
+      const saved = JSON.parse(localStorage.getItem(collapseKey) ?? 'null')
+      if (saved && Number.isSafeInteger(saved.wall) && Number.isSafeInteger(saved.epoch))
+        collapse = saved
+    } catch {
+      /* Storage may be unavailable. The heartbeat still retries in memory. */
+    }
     // 스테이지 한 판이나 광고를 보는 동안에도 (682번) 앱이 뒤로 간 때처럼 끊는다.
     const visible = () => !document.hidden && nativeActive && !idleHeld()
     const stop = () => {
@@ -116,6 +127,7 @@ export function useIdleBattle(companyId?: string) {
         runId,
         sequence: ++sequence,
         action: 'stop',
+        collapsedBoss: collapse,
         known: knownFor(useRaisingStore.getState().company),
       })
       void inOrder(() =>
@@ -141,6 +153,7 @@ export function useIdleBattle(companyId?: string) {
           sequence: ++sequence,
           action: started ? ('tick' as const) : ('start' as const),
           hits: started ? contacts.drain() : [],
+          collapsedBoss: collapse,
           known: knownFor(before),
         }
         // The hits so far leave with this beat: they are forgotten when the server has handled it (496).
@@ -162,12 +175,35 @@ export function useIdleBattle(companyId?: string) {
           known = nextKnown(sentKnown, res.data)
           deltaBase = company
           useRaisingStore.setState({ company })
+          if (
+            body.collapsedBoss &&
+            collapse === body.collapsedBoss &&
+            company.idle &&
+            (company.idle.epoch !== collapse.epoch || company.idle.wall !== collapse.wall)
+          ) {
+            collapse = undefined
+            try {
+              localStorage.removeItem(collapseKey)
+            } catch {
+              /* Storage is optional. */
+            }
+          }
         }
       } catch {
         if (!disposed && version === generation) stop()
       } finally {
         pending = false
       }
+    }
+    const broken = (event: Event) => {
+      if (!started || blocked || disposed || !visible() || moving > 0) return
+      collapse = (event as CustomEvent<Collapse>).detail
+      try {
+        localStorage.setItem(collapseKey, JSON.stringify(collapse))
+      } catch {
+        /* Keep it in memory. */
+      }
+      void tick()
     }
     const hit = (event: Event) => {
       if (!started || blocked || disposed || !visible() || moving > 0) return
@@ -202,6 +238,7 @@ export function useIdleBattle(companyId?: string) {
     document.addEventListener('visibilitychange', visibility)
     window.addEventListener('pagehide', stop)
     window.addEventListener('idle-wall-hit', hit)
+    window.addEventListener('idle-boss-collapse', broken)
     window.addEventListener('idle-app-active', native)
     window.addEventListener(IDLE_HOLD_EVENT, visibility)
     const moved = () => contacts.clear()
@@ -214,6 +251,7 @@ export function useIdleBattle(companyId?: string) {
       document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('pagehide', stop)
       window.removeEventListener('idle-wall-hit', hit)
+      window.removeEventListener('idle-boss-collapse', broken)
       window.removeEventListener('idle-app-active', native)
       window.removeEventListener(IDLE_HOLD_EVENT, visibility)
       window.removeEventListener('idle-moved', moved)

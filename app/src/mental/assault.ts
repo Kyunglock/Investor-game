@@ -347,7 +347,7 @@ export function idleAssaultSpec(wall: number, maxHp = 0): AssaultSpec {
     enemySpeed: spec.enemySpeed * IDLE_ORDER_SPEED,
     // 매도벽에서 나오는 물량이 미션보다 잦다 (495번).
     enemyCount: spec.enemyCount * IDLE_FLOW,
-    // 매도벽은 매도 물량만 낸다: 몬스터는 이따금 습격으로만 온다 (500번).
+    // 일반 매도벽은 매도 티켓만 낸다.
     walls: [
       {
         ...template,

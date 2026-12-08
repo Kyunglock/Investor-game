@@ -2,6 +2,7 @@ package investorgame.raising.internal;
 
 import investorgame.common.error.InvalidRequestException;
 import investorgame.common.random.SeededRandom;
+import investorgame.raising.CompanyService.BossCollapse;
 import investorgame.raising.CompanyService.IdleHit;
 import investorgame.raising.CompanyView;
 import java.time.Clock;
@@ -39,6 +40,8 @@ class IdleEngine {
    * 없앴다 (550번).
    */
   static final long BOSS_EVERY = 50;
+
+  static final int BOSS_RETREAT = 10;
 
   /**
    * 보스를 처음 깨면 따로 주는 보상 (549번): 다이아, 그리고 그 벽 보상(대량 매도벽의 3배가 든 값)의 이 배수만큼의 돈. 같은 보스는 한 번만 준다. 다이아는
@@ -514,6 +517,11 @@ class IdleEngine {
       c.idle.damage = Math.min(c.idle.damage, maxHp(c.idle.wall) - 1);
       c.idle.hitVersion = 2;
     }
+    if (c.idle.hitVersion < 3) {
+      // A saved boss wall could hold overkill from the previous wall during its opening halt.
+      if (bossWall(c.idle.wall)) c.idle.damage = Math.min(c.idle.damage, maxHp(c.idle.wall) - 1);
+      c.idle.hitVersion = 3;
+    }
     // 매수벽 공격 영구 강화를 없앴다 (710번): 쓴 생선(1 + 2 + … + 단계)을 돌려주고 지운다.
     Integer buyFish = c.fishLevels == null ? null : c.fishLevels.remove("buy");
     if (buyFish != null && buyFish > 0) c.fish += (long) buyFish * (buyFish + 1) / 2;
@@ -650,12 +658,23 @@ class IdleEngine {
   }
 
   void beat(CompanyState c, String runId, long sequence, String action, List<IdleHit> hits) {
+    beat(c, runId, sequence, action, hits, null);
+  }
+
+  void beat(
+      CompanyState c,
+      String runId,
+      long sequence,
+      String action,
+      List<IdleHit> hits,
+      BossCollapse collapsedBoss) {
     CompanyState.Idle s = state(c);
     long now = clock.millis();
     if ("start".equals(action)) {
       if (runId.equals(s.runId)) return; // Retried start must never reset the sequence.
       away(c, now);
       s.hitCredits = new double[KINDS];
+      retreatIfCollapsed(s, collapsedBoss);
       s.runId = runId;
       s.sequence = sequence;
       s.lastBeat = now;
@@ -671,6 +690,7 @@ class IdleEngine {
     if ("stop".equals(action)) {
       // The time since the last beat is paid like any other gap, so nothing is lost at the end.
       away(c, now);
+      retreatIfCollapsed(s, collapsedBoss);
       s.lastBeat = 0;
       s.hitCredits = new double[KINDS];
       return;
@@ -683,8 +703,20 @@ class IdleEngine {
       away(c, now);
       s.hitCredits = new double[KINDS];
     }
+    retreatIfCollapsed(s, collapsedBoss);
     s.lastBeat = now;
     s.serverId = serverId;
+  }
+
+  private static void retreatIfCollapsed(CompanyState.Idle s, BossCollapse collapse) {
+    if (collapse == null
+        || collapse.wall() != s.wall
+        || collapse.epoch() != s.epoch
+        || !bossWall(s.wall)
+        || s.circuitSeconds > 0) return;
+    long boss = s.wall;
+    move(s, boss - BOSS_RETREAT);
+    s.lastDefeatedBoss = boss;
   }
 
   /** Away shorter than this is paid without a notice. */
@@ -1095,6 +1127,18 @@ class IdleEngine {
     double stopped = Math.min(seconds, s.circuitSeconds);
     s.circuitSeconds -= stopped;
     double active = seconds - stopped;
+    long front = s.wall;
+    // A boss and the walls on either side are separate encounters, including during prediction.
+    hits =
+        hits.stream()
+            .filter(
+                hit ->
+                    hit != null
+                        && (hit.wall() == front
+                            || (!bossWall(front)
+                                && !bossWall(hit.wall())
+                                && hit.wall() / BOSS_EVERY == front / BOSS_EVERY)))
+            .toList();
     // 불장 (503): bullets come twice as often while it burns. A beat that starts inside it counts.
     // 광고 스킬 (588): 공격속도 2배 is not stacked on the rally; the larger of the two counts.
     double rally =
@@ -1130,7 +1174,6 @@ class IdleEngine {
                   * shooter.critical());
       bulletsPerSecond += rally * shooter.perSecond() / BULLET_WEIGHT;
     }
-    long front = s.wall;
     int[] casters = casters(s);
     double dealt = 0;
     double[] queued = new double[2 + FAR];
@@ -1291,9 +1334,13 @@ class IdleEngine {
       s.cleared++;
       s.wall++;
       s.damage = queued[0] + left;
+      if (bossWall(s.wall) || bossWall(s.wall - 1)) {
+        java.util.Arrays.fill(queued, 0);
+        s.damage = 0;
+      }
       System.arraycopy(queued, 1, queued, 0, queued.length - 1);
       queued[queued.length - 1] = 0;
-      // 보스 도전은 서킷브레이커로 시작한다 (547번): 넘친 피해는 그 벽에 얹혀 기다리고, 거래가 풀려야 들어간다.
+      // 첫 도전은 잠시 거래를 멈춘 뒤 온전한 체력으로 시작한다.
       // 이미 깬 보스(환생한 뒤 다시 지나는 벽)는 멈추지 않고 지나간다 (663번).
       if (CIRCUIT_ENABLED && bossWall(s.wall) && s.wall > s.bossCleared) {
         s.circuitSeconds = CIRCUIT_SECONDS;
@@ -1389,6 +1436,7 @@ class IdleEngine {
     s.farDamage = null;
     s.circuitSeconds = 0;
     s.hitCredits = new double[KINDS];
+    s.lastDefeatedBoss = 0;
     s.epoch++;
   }
 
@@ -1775,6 +1823,7 @@ class IdleEngine {
         FIELD_SLOTS,
         SPEED * s.wallDps,
         s.circuitSeconds,
+        s.lastDefeatedBoss,
         List.of(
             new CompanyView.IdleWall(
                 s.wall + 1, Math.max(0, maxHp(s.wall + 1) - s.nextDamage), maxHp(s.wall + 1)),

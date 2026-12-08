@@ -375,6 +375,7 @@ public record CompanyView(
       int fieldSlots,
       double wallDps,
       double circuitSeconds,
+      long lastDefeatedBoss,
       List<IdleWall> upcoming,
       long sequence,
       long cleared,

@@ -27,8 +27,15 @@ public interface CompanyService {
     }
   }
 
+  record BossCollapse(long wall, long epoch) {}
+
   CompanyView idleBeat(
-      UUID sessionId, String runId, long sequence, String action, List<IdleHit> hits);
+      UUID sessionId,
+      String runId,
+      long sequence,
+      String action,
+      List<IdleHit> hits,
+      BossCollapse collapsedBoss);
 
   /**
    * 사장의 사재로 회사를 차린다. 이미 회사가 있으면 400. 가장 최근 회사가 망했으면(자본 0) 그 회사를 닫고 다음 번호로 새로 차린다 (decisions.md

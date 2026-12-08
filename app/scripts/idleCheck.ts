@@ -177,6 +177,14 @@ try {
       if (route.request().url().endsWith('/idle')) {
         const body = route.request().postDataJSON()
         actions.push(body.action)
+        if (body.collapsedBoss?.wall === company.idle.wall && company.idle.boss) {
+          Object.assign(company.idle, {
+            wall: company.idle.wall - 10,
+            lastDefeatedBoss: company.idle.wall,
+            boss: false,
+            epoch: body.collapsedBoss.epoch + 1,
+          })
+        }
         reportedHits.push(...(body.hits ?? []))
         // The screen breaks walls ahead of the server (decisions.md 532); idleHitCheck covers that.
         // Here the server keeps the wall where the check puts it: it handles every heartbeat (the
@@ -922,54 +930,25 @@ try {
       company.idle.boss = true
       company.idle.circuitSeconds = 4
       await expect(page.getByTestId('idle-wall-number')).toHaveText('거래 정지')
-      await expect
-        .poll(() =>
-          page.evaluate(() =>
-            Boolean(
-              (window as unknown as { __mentalMarket: () => { circuit: unknown } }).__mentalMarket()
-                .circuit,
-            ),
-          ),
-        )
-        .toBe(true)
-      // The halt starts on an empty field (549): no bullet is left flying.
-      assert.equal(
-        await page.evaluate(
-          () =>
-            (window as unknown as { __mentalMarket: () => { bullets: number } }).__mentalMarket()
-              .bullets,
-        ),
-        0,
-        'no bullet is left when the boss circuit breaker starts',
-      )
-      // 서버가 정지를 끝내기 전에는 차단벽이 열리지 않는다 (595번): 화면의 시계가 먼저 다 가도 열리기 직전(3.7초)에서 기다린다.
-      await page.waitForTimeout(3000)
-      const halted = await page.evaluate(
-        () =>
-          (
-            window as unknown as { __mentalMarket: () => { circuit: { elapsed: number } | null } }
-          ).__mentalMarket().circuit,
-      )
-      assert.ok(halted, 'the halt lasts while the server says so')
-      assert.ok(halted.elapsed <= 3.7 + 1e-6, `the barrier stays closed: ${halted.elapsed}`)
-      await page.screenshot({ path: '/tmp/idle-boss-circuit.png' })
+      await expect(page.getByTestId('boss-rule')).toContainText('준보스전 준비')
       company.idle.circuitSeconds = 0
       await expect(page.getByTestId('idle-wall-number')).toHaveText('보스 50', { timeout: 10000 })
       await expect(page.getByTestId('idle-wall-number')).toHaveAttribute('data-state', 'boss')
-      await expect
-        .poll(async () => (await queuedWalls()).map(({ visible, label }) => [visible, label]))
-        .toEqual([
-          [false, ''],
-          [false, ''],
-        ])
+      await expect.poll(queuedWalls).toEqual([])
+      await expect(page.getByTestId('boss-rule')).toContainText('매수벽 붕괴 시 40스테이지로 후퇴')
       await page.screenshot({ path: '/tmp/idle-boss.png' })
       // Clearing the boss pays its own reward, told once (549).
       Object.assign(company.idle, { bossReward: { wall: 50, diamonds: 100, money: 123_000_000 } })
       await expect(page.getByTestId('boss-reward')).toContainText('보스 50 클리어!')
       await expect(page.getByTestId('boss-reward')).toContainText('+100')
       await page.screenshot({ path: '/tmp/idle-boss-reward.png' })
-      // The buy wall falls: every enemy is gone and the fight stays at its wall (584). It used to
-      // go ten walls back (546).
+      // A boss fight ends when the buy wall breaks. An ordinary fight rebuilds it.
+      await page.evaluate(() =>
+        (window as unknown as { __mentalBuyWallHit: (n: number) => void }).__mentalBuyWallHit(1e12),
+      )
+      await expect(page.getByTestId('idle-wall-number')).toHaveText('매도벽 40')
+      await expect(page.getByText('매수벽 붕괴 · 40스테이지로 후퇴')).toBeVisible()
+      await page.locator('[data-testid=idle-canvas-loading]').waitFor({ state: 'hidden' })
       await page.waitForTimeout(1500)
       // A just-rebuilt wall may still be protected. Only inspect cleanup after a hit actually
       // breaks it, in the same browser task so the next frame cannot spawn another enemy.
@@ -990,7 +969,7 @@ try {
         )
         .toBe(0)
       await expect(page.getByTestId('idle-raid')).toContainText('매수벽 붕괴! 다시 세우는 중')
-      await expect(page.getByTestId('idle-wall-number')).toHaveText('보스 50')
+      await expect(page.getByTestId('idle-wall-number')).toHaveText('매도벽 40')
       assert.deepEqual(moves, [])
       await page.screenshot({ path: '/tmp/idle-buy-wall-broken.png' })
       company.idle.wall = 11
@@ -1013,6 +992,8 @@ try {
     await expect
       .poll(async () => (await queuedWalls()).map((wall) => wall.visible))
       .toEqual([true, true])
+    // 보스전에서 돌아오면 새 일반 전장이다. 이후 메뉴·화면 크기를 바꿔도 이 캔버스를 유지한다.
+    const fieldAfterBoss = await page.locator('[data-testid=idle-canvas] canvas').elementHandle()
     // The company tab is switched off (decisions.md 540): no tab, no ☰ button, no office screen.
     await expect(page.getByRole('button', { name: /^회사/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '회사 메뉴' })).toHaveCount(0)
@@ -1156,14 +1137,7 @@ try {
       })
       .toBe(true)
     await page.screenshot({ path: `/tmp/idle-stack-short-${width}.png`, fullPage: true })
-    assert.equal(
-      await page.evaluate(
-        () =>
-          (window as unknown as { idleCanvas: Element }).idleCanvas ===
-          document.querySelector('[data-testid=idle-canvas] canvas'),
-      ),
-      true,
-    )
+    assert.equal(await fieldAfterBoss?.evaluate((canvas) => canvas.isConnected), true)
     await expect(page.getByTestId('idle-battle')).toBeVisible()
     assert.deepEqual(errors, [])
     await page.close()

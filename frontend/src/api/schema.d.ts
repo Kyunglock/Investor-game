@@ -1007,6 +1007,13 @@ export interface components {
             sequence: number;
             /** @enum {string} */
             action: "start" | "tick" | "stop";
+            /** @description 매수벽이 무너진 준보스전. 해당 스테이지와 진입 기록이 일치할 때 한 번 후퇴한다. */
+            collapsedBoss?: {
+                /** Format: int64 */
+                wall: number;
+                /** Format: int64 */
+                epoch: number;
+            };
             /** @description 실제 명중한 매도벽과 공격 종류별 횟수 및 표시 피해 합계. 서버가 무기·획득 스킬별 피해와 발사 한도로 검증하며, 명중 없이는 벽 피해 없음 */
             hits?: {
                 /** Format: int64 */
@@ -1816,6 +1823,11 @@ export interface components {
                 /** @description 자동 전투로 번 돈. int64를 넘게 커진다 (505번) */
                 earned: number;
                 boss: boolean;
+                /**
+                 * Format: int64
+                 * @description 매수벽이 무너져 마지막으로 후퇴한 준보스 번호
+                 */
+                lastDefeatedBoss?: number;
                 /** @description 서킷브레이커 잔여 게임 시간. 기본 2배속이며 거래 정지 중에는 공격과 보상이 멈춤 */
                 circuitSeconds?: number;
                 /**

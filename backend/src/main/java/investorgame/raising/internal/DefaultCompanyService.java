@@ -488,10 +488,15 @@ class DefaultCompanyService implements CompanyService {
   @Override
   @Transactional
   public CompanyView idleBeat(
-      UUID sessionId, String runId, long sequence, String action, List<IdleHit> hits) {
+      UUID sessionId,
+      String runId,
+      long sequence,
+      String action,
+      List<IdleHit> hits,
+      BossCollapse collapsedBoss) {
     CompanyRepository.Row row = lockActive(sessionId);
     engine.mental.initWeapons(row.state());
-    idle.beat(row.state(), runId, sequence, action, hits);
+    idle.beat(row.state(), runId, sequence, action, hits, collapsedBoss);
     companies.update(row.id(), row.state(), false);
     return view(row);
   }
