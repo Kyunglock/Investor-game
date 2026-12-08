@@ -2,6 +2,7 @@ package investorgame.raising.internal;
 
 import investorgame.common.error.InvalidRequestException;
 import investorgame.common.random.SeededRandom;
+import investorgame.raising.CompanyService.BossCollapse;
 import investorgame.raising.CompanyService.IdleHit;
 import investorgame.raising.CompanyView;
 import java.time.Clock;
@@ -40,7 +41,6 @@ class IdleEngine {
    */
   static final long BOSS_EVERY = 50;
 
-  static final int BOSS_SECONDS = 45;
   static final int BOSS_RETREAT = 10;
 
   /**
@@ -658,12 +658,23 @@ class IdleEngine {
   }
 
   void beat(CompanyState c, String runId, long sequence, String action, List<IdleHit> hits) {
+    beat(c, runId, sequence, action, hits, null);
+  }
+
+  void beat(
+      CompanyState c,
+      String runId,
+      long sequence,
+      String action,
+      List<IdleHit> hits,
+      BossCollapse collapsedBoss) {
     CompanyState.Idle s = state(c);
     long now = clock.millis();
     if ("start".equals(action)) {
       if (runId.equals(s.runId)) return; // Retried start must never reset the sequence.
       away(c, now);
       s.hitCredits = new double[KINDS];
+      retreatIfCollapsed(s, collapsedBoss);
       s.runId = runId;
       s.sequence = sequence;
       s.lastBeat = now;
@@ -679,6 +690,7 @@ class IdleEngine {
     if ("stop".equals(action)) {
       // The time since the last beat is paid like any other gap, so nothing is lost at the end.
       away(c, now);
+      retreatIfCollapsed(s, collapsedBoss);
       s.lastBeat = 0;
       s.hitCredits = new double[KINDS];
       return;
@@ -691,8 +703,20 @@ class IdleEngine {
       away(c, now);
       s.hitCredits = new double[KINDS];
     }
+    retreatIfCollapsed(s, collapsedBoss);
     s.lastBeat = now;
     s.serverId = serverId;
+  }
+
+  private static void retreatIfCollapsed(CompanyState.Idle s, BossCollapse collapse) {
+    if (collapse == null
+        || collapse.wall() != s.wall
+        || collapse.epoch() != s.epoch
+        || !bossWall(s.wall)
+        || s.circuitSeconds > 0) return;
+    long boss = s.wall;
+    move(s, boss - BOSS_RETREAT);
+    s.lastDefeatedBoss = boss;
   }
 
   /** Away shorter than this is paid without a notice. */
@@ -1115,10 +1139,6 @@ class IdleEngine {
                                 && !bossWall(hit.wall())
                                 && hit.wall() / BOSS_EVERY == front / BOSS_EVERY)))
             .toList();
-    if (bossWall(front)) {
-      active = Math.min(active, Math.max(0, BOSS_SECONDS - s.bossElapsedSeconds) * SPEED);
-      s.bossElapsedSeconds += active / SPEED;
-    }
     // 불장 (503): bullets come twice as often while it burns. A beat that starts inside it counts.
     // 광고 스킬 (588): 공격속도 2배 is not stacked on the rally; the larger of the two counts.
     double rally =
@@ -1317,7 +1337,6 @@ class IdleEngine {
       if (bossWall(s.wall) || bossWall(s.wall - 1)) {
         java.util.Arrays.fill(queued, 0);
         s.damage = 0;
-        s.bossElapsedSeconds = 0;
       }
       System.arraycopy(queued, 1, queued, 0, queued.length - 1);
       queued[queued.length - 1] = 0;
@@ -1331,10 +1350,6 @@ class IdleEngine {
     s.nextDamage = queued[0];
     s.afterNextDamage = queued[1];
     s.farDamage = java.util.Arrays.copyOfRange(queued, 2, queued.length);
-    if (bossWall(front) && s.wall == front && s.bossElapsedSeconds >= BOSS_SECONDS) {
-      move(s, front - BOSS_RETREAT);
-      s.lastDefeatedBoss = front;
-    }
     s.earned += earned;
     c.capital += earned;
   }
@@ -1421,7 +1436,6 @@ class IdleEngine {
     s.farDamage = null;
     s.circuitSeconds = 0;
     s.hitCredits = new double[KINDS];
-    s.bossElapsedSeconds = 0;
     s.lastDefeatedBoss = 0;
     s.epoch++;
   }
@@ -1809,7 +1823,6 @@ class IdleEngine {
         FIELD_SLOTS,
         SPEED * s.wallDps,
         s.circuitSeconds,
-        bossWall(s.wall) ? Math.max(0, BOSS_SECONDS - s.bossElapsedSeconds) : null,
         s.lastDefeatedBoss,
         List.of(
             new CompanyView.IdleWall(

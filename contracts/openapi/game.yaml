@@ -1093,6 +1093,13 @@ components:
         runId: { type: string, format: uuid }
         sequence: { type: integer, format: int64, minimum: 0 }
         action: { type: string, enum: [start, tick, stop] }
+        collapsedBoss:
+          type: object
+          description: 매수벽이 무너진 준보스전. 해당 스테이지와 진입 기록이 일치할 때 한 번 후퇴한다.
+          required: [wall, epoch]
+          properties:
+            wall: { type: integer, format: int64, minimum: 1 }
+            epoch: { type: integer, format: int64, minimum: 0 }
         hits:
           type: array
           maxItems: 60
@@ -1772,8 +1779,7 @@ components:
             dps: { type: number }
             earned: { type: number, description: 자동 전투로 번 돈. int64를 넘게 커진다 (505번) }
             boss: { type: boolean }
-            bossSecondsLeft: { type: [number, 'null'], description: 준보스 제한 시간 중 남은 실제 전투 초 }
-            lastDefeatedBoss: { type: integer, format: int64, description: 마지막 시간 초과로 후퇴한 준보스 번호 }
+            lastDefeatedBoss: { type: integer, format: int64, description: 매수벽이 무너져 마지막으로 후퇴한 준보스 번호 }
             circuitSeconds: { type: number, description: 서킷브레이커 잔여 게임 시간. 기본 2배속이며 거래 정지 중에는 공격과 보상이 멈춤 }
             sequence: { type: integer, format: int64, description: 서버가 마지막으로 처리한 접속 신호의 순번. 화면은 이 순번까지 보낸 명중을 hp에 반영된 것으로 본다 }
             cleared: { type: integer, format: int64, description: 부순 벽의 수. 화면이 앞에 선 벽이 새 벽인 줄 아는 데 쓴다 (546번) }

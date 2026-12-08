@@ -313,7 +313,7 @@ export function IdleHome({
               role="status"
               style={{ background: '#db765b' }}
             >
-              준보스 시간 초과 · {idle.wall}스테이지로 후퇴
+              매수벽 붕괴 · {idle.wall}스테이지로 후퇴
             </p>
           ) : null}
           <header className="idle-hud">
@@ -368,11 +368,9 @@ export function IdleHome({
             )}
           </header>
           {bossFight && (
-            <div className="idle-boss-clock" role="timer">
-              {halted
-                ? '준보스전 준비'
-                : `남은 시간 ${Math.ceil(idle?.bossSecondsLeft ?? 45)}초`}
-              <small>시간 초과 시 {shown.wall - 10}스테이지로 후퇴</small>
+            <div className="idle-boss-rule" data-testid="boss-rule">
+              {halted ? '준보스전 준비' : '매수벽을 지키세요'}
+              <small>매수벽 붕괴 시 {shown.wall - 10}스테이지로 후퇴</small>
             </div>
           )}
           {/* 전투 통계 (645번): 오른쪽 스킬 줄 위. 위 줄은 320px 화면에서 벽 번호가 잘려 자리가 없다. */}

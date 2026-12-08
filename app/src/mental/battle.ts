@@ -372,7 +372,7 @@ export interface BattleOptions {
   /** 자동 전투에서 고양이를 눌렀다: 그 고양이의 정보를 띄운다. code는 고양이의 코드, 사장냥은 'boss'. */
   onCatSelect?: (code: string) => void
   /** 자동 전투의 매수벽이 무너졌다: 알림을 띄운다. 벽은 그대로다 (584번, 전에는 열 벽 앞으로 돌아갔다). */
-  onBuyWallBreak?: () => void
+  onBuyWallBreak?: (wall: number) => void
 
   /** 처음 배속(gameSpeed.ts). 없으면 1배. */
   speed?: GameSpeed
@@ -4146,6 +4146,15 @@ class BattleScene extends Phaser.Scene {
       // 처음 뜰 때 1.3배로 커졌다 줄어든다: 가장 클 때의 폭으로 잰다.
       note.setX(noteX(note.x, note.width * 1.3, this.view().w))
     }
+    if (broken && this.opts.idle && idleBossWall(this.idleWall)) {
+      this.over = true
+      this.physics.pause()
+      sfx.crumble()
+      haptic.medium()
+      this.drawBuyWall()
+      this.opts.onBuyWallBreak?.(this.idleWall)
+      return
+    }
     if (broken && this.opts.vault?.score) {
       sfx.crumble()
       haptic.medium()
@@ -4167,7 +4176,7 @@ class BattleScene extends Phaser.Scene {
         // 매수벽이 무너져도 지금 벽에 그대로 선다 (584번): 화면의 적은 몬스터까지 모두 사라지고, 벽이 다시 설 때까지 공격이 멈춘다.
         this.clearIdleEnemies()
         this.stuck = 0
-        this.opts.onBuyWallBreak?.()
+        this.opts.onBuyWallBreak?.(this.idleWall)
       }
       sfx.crumble()
       haptic.medium()

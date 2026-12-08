@@ -221,7 +221,7 @@ export class IdlePredictor {
     let stopped = false
     const breakWalls = () => {
       while (halted <= 0 && !stopped && damage + 1e-7 >= maxHp(front)) {
-        // Only the server resolves a boss kill versus the deadline.
+        // Only the server resolves a boss kill versus a buy-wall collapse.
         if (idleBossChallenge(front)) {
           damage = maxHp(front)
           break

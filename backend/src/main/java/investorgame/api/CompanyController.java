@@ -78,13 +78,20 @@ class CompanyController {
                     h ->
                         new CompanyService.IdleHit(
                             h.wall(), h.kind(), h.count(), h.damage(), h.depth()))
-                .toList());
+                .toList(),
+        request.collapsedBoss() == null
+            ? null
+            : new CompanyService.BossCollapse(
+                request.collapsedBoss().wall(), request.collapsedBoss().epoch()));
   }
+
+  record BossCollapseRequest(@Positive long wall, @PositiveOrZero long epoch) {}
 
   record IdleRequest(
       @NotNull UUID runId,
       @PositiveOrZero long sequence,
       @jakarta.validation.constraints.Pattern(regexp = "start|tick|stop") @NotNull String action,
+      @Valid BossCollapseRequest collapsedBoss,
       @jakarta.validation.constraints.Size(max = 60) List<@NotNull @Valid IdleHitRequest> hits,
       @jakarta.validation.constraints.Size(max = 200)
           Map<@NotNull @Size(max = 40) String, @NotNull @Size(max = 16) String> known) {}

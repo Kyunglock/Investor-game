@@ -8,6 +8,7 @@ import investorgame.behavior.internal.TestBehavior;
 import investorgame.common.error.InvalidRequestException;
 import investorgame.common.random.HashSeededRandom;
 import investorgame.content.internal.TestContent;
+import investorgame.raising.CompanyService.BossCollapse;
 import investorgame.raising.CompanyService.IdleHit;
 import java.time.Clock;
 import java.time.Instant;
@@ -846,17 +847,21 @@ class IdleEngineTest {
   }
 
   @Test
-  void bossTimeoutRetreatsTenStagesOnceAndKeepsProgress() {
+  void onlyBossWallCollapseRetreatsTenStagesOnceAndKeepsProgress() {
     for (long boss : List.of(50L, 100L)) {
       start(boss);
       long epoch = state.idle.epoch;
       long diamonds = state.diamonds;
       tick(1000, new IdleHit(boss - 1, "bullet", 1, 100.0, 0));
       assertThat(state.idle.damage).isZero();
-      assertThat(engine.view(state).bossSecondsLeft()).isEqualTo(44);
-      tick(15_000); // A sleeping client does not fight.
-      assertThat(engine.view(state).bossSecondsLeft()).isEqualTo(44);
-      for (int i = 0; i < 44; i++) tick(1000);
+      for (int i = 0; i < 90; i++) tick(1000);
+      assertThat(state.idle.wall).isEqualTo(boss);
+      engine.beat(state, "one", ++sequence, "tick", List.of(), new BossCollapse(boss, epoch + 1));
+      engine.beat(state, "one", ++sequence, "tick", List.of(), new BossCollapse(boss - 1, epoch));
+      assertThat(state.idle.wall).isEqualTo(boss);
+      BossCollapse collapse = new BossCollapse(boss, epoch);
+      engine.beat(state, "one", ++sequence, "tick", List.of(), collapse);
+      engine.beat(state, "one", ++sequence, "tick", List.of(), collapse);
       assertThat(state.idle.wall).isEqualTo(boss - 10);
       assertThat(state.idle.epoch).isEqualTo(epoch + 1);
       assertThat(state.idle.damage).isZero();
@@ -866,6 +871,22 @@ class IdleEngineTest {
       assertThat(state.idle.wall).isEqualTo(boss - 10);
       assertThat(state.idle.damage).isZero();
     }
+  }
+
+  @Test
+  void aLethalBossHitBeforeCollapseWinsTheEncounter() {
+    start(50);
+    state.battleLevels.put("damage", 4_000_000);
+    clock.now += 1000;
+    engine.beat(
+        state,
+        "one",
+        ++sequence,
+        "tick",
+        List.of(new IdleHit(50, "bullet", 1, IdleEngine.maxHp(50), 0)),
+        new BossCollapse(50, state.idle.epoch));
+    assertThat(state.idle.wall).isEqualTo(51);
+    assertThat(state.idle.lastDefeatedBoss).isZero();
   }
 
   @Test

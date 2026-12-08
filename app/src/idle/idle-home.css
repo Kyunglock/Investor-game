@@ -2779,7 +2779,7 @@
   text-align: center;
 }
 
-.idle-boss-clock {
+.idle-boss-rule {
   position: absolute;
   top: max(52px, calc(env(safe-area-inset-top) + 40px));
   left: 50%;
@@ -2791,10 +2791,10 @@
   text-align: center;
   pointer-events: none;
 }
-.idle-home:has(.idle-sandbox-bar) .idle-boss-clock {
+.idle-home:has(.idle-sandbox-bar) .idle-boss-rule {
   top: calc(max(4px, env(safe-area-inset-top)) + 98px);
 }
-.idle-boss-clock small {
+.idle-boss-rule small {
   display: block;
   font-size: 11px;
   color: white;

@@ -6,6 +6,7 @@ import type { ActiveCode } from '../mental/actives'
 import { IDLE_GAME_SPEED, idleAssaultSpec } from '../mental/assault'
 import type { BattleHandle } from '../mental/battle'
 import { heroOf } from '../mental/hero'
+import { idleBossWall } from '../mental/idlePierce'
 import { idleLoadout } from './loadout'
 import { POWER_SAVE_FPS, usePowerSave } from './powerSave'
 
@@ -139,9 +140,16 @@ export function IdleCanvas({ company, connected }: { company: Company; connected
           },
           // 몬스터 습격만 알린다 (decisions.md 500번). 그 밖의 전투 알림은 자동 전투에서 띄우지 않는다.
           onIdleRaid: (text, color) => setRaid((old) => ({ text, color, id: (old?.id ?? 0) + 1 })),
-          // 매수벽이 무너져도 지금 벽에 그대로 머문다 (584번): 다시 설 때까지 공격이 멈출 뿐이다.
-          onBuyWallBreak: () => {
+          onBuyWallBreak: (wall) => {
             if (disposed || !latest.current.connected) return
+            if (idleBossWall(wall)) {
+              window.dispatchEvent(
+                new CustomEvent('idle-boss-collapse', {
+                  detail: { wall, epoch: latest.current.company.idle?.epoch ?? 0 },
+                }),
+              )
+              return
+            }
             setRaid((old) => ({
               text: '매수벽 붕괴! 다시 세우는 중',
               color: '#ff8a5c',

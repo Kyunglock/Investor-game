@@ -177,6 +177,14 @@ try {
       if (route.request().url().endsWith('/idle')) {
         const body = route.request().postDataJSON()
         actions.push(body.action)
+        if (body.collapsedBoss?.wall === company.idle.wall && company.idle.boss) {
+          Object.assign(company.idle, {
+            wall: company.idle.wall - 10,
+            lastDefeatedBoss: company.idle.wall,
+            boss: false,
+            epoch: body.collapsedBoss.epoch + 1,
+          })
+        }
         reportedHits.push(...(body.hits ?? []))
         // The screen breaks walls ahead of the server (decisions.md 532); idleHitCheck covers that.
         // Here the server keeps the wall where the check puts it: it handles every heartbeat (the
@@ -922,20 +930,25 @@ try {
       company.idle.boss = true
       company.idle.circuitSeconds = 4
       await expect(page.getByTestId('idle-wall-number')).toHaveText('거래 정지')
-      await expect(page.getByRole('timer')).toContainText('준보스전 준비')
+      await expect(page.getByTestId('boss-rule')).toContainText('준보스전 준비')
       company.idle.circuitSeconds = 0
       await expect(page.getByTestId('idle-wall-number')).toHaveText('보스 50', { timeout: 10000 })
       await expect(page.getByTestId('idle-wall-number')).toHaveAttribute('data-state', 'boss')
       await expect.poll(queuedWalls).toEqual([])
-      await expect(page.getByRole('timer')).toContainText('45초')
+      await expect(page.getByTestId('boss-rule')).toContainText('매수벽 붕괴 시 40스테이지로 후퇴')
       await page.screenshot({ path: '/tmp/idle-boss.png' })
       // Clearing the boss pays its own reward, told once (549).
       Object.assign(company.idle, { bossReward: { wall: 50, diamonds: 100, money: 123_000_000 } })
       await expect(page.getByTestId('boss-reward')).toContainText('보스 50 클리어!')
       await expect(page.getByTestId('boss-reward')).toContainText('+100')
       await page.screenshot({ path: '/tmp/idle-boss-reward.png' })
-      // The buy wall falls: every enemy is gone and the fight stays at its wall (584). It used to
-      // go ten walls back (546).
+      // A boss fight ends when the buy wall breaks. An ordinary fight rebuilds it.
+      await page.evaluate(() =>
+        (window as unknown as { __mentalBuyWallHit: (n: number) => void }).__mentalBuyWallHit(1e12),
+      )
+      await expect(page.getByTestId('idle-wall-number')).toHaveText('매도벽 40')
+      await expect(page.getByText('매수벽 붕괴 · 40스테이지로 후퇴')).toBeVisible()
+      await page.locator('[data-testid=idle-canvas-loading]').waitFor({ state: 'hidden' })
       await page.waitForTimeout(1500)
       // A just-rebuilt wall may still be protected. Only inspect cleanup after a hit actually
       // breaks it, in the same browser task so the next frame cannot spawn another enemy.
@@ -956,7 +969,7 @@ try {
         )
         .toBe(0)
       await expect(page.getByTestId('idle-raid')).toContainText('매수벽 붕괴! 다시 세우는 중')
-      await expect(page.getByTestId('idle-wall-number')).toHaveText('보스 50')
+      await expect(page.getByTestId('idle-wall-number')).toHaveText('매도벽 40')
       assert.deepEqual(moves, [])
       await page.screenshot({ path: '/tmp/idle-buy-wall-broken.png' })
       company.idle.wall = 11
