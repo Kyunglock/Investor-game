@@ -979,6 +979,8 @@ try {
     await expect
       .poll(async () => (await queuedWalls()).map((wall) => wall.visible))
       .toEqual([true, true])
+    // 보스전에서 돌아오면 새 일반 전장이다. 이후 메뉴·화면 크기를 바꿔도 이 캔버스를 유지한다.
+    const fieldAfterBoss = await page.locator('[data-testid=idle-canvas] canvas').elementHandle()
     // The company tab is switched off (decisions.md 540): no tab, no ☰ button, no office screen.
     await expect(page.getByRole('button', { name: /^회사/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '회사 메뉴' })).toHaveCount(0)
@@ -1122,14 +1124,7 @@ try {
       })
       .toBe(true)
     await page.screenshot({ path: `/tmp/idle-stack-short-${width}.png`, fullPage: true })
-    assert.equal(
-      await page.evaluate(
-        () =>
-          (window as unknown as { idleCanvas: Element }).idleCanvas ===
-          document.querySelector('[data-testid=idle-canvas] canvas'),
-      ),
-      true,
-    )
+    assert.equal(await fieldAfterBoss?.evaluate((canvas) => canvas.isConnected), true)
     await expect(page.getByTestId('idle-battle')).toBeVisible()
     assert.deepEqual(errors, [])
     await page.close()
