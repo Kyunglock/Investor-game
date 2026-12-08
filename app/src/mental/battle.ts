@@ -200,6 +200,7 @@ import {
 } from './magic'
 import { inSight, MATE_LOOKS, mateFormation, spreadTargets } from './mates'
 import { OrderBarrierQueue } from './orderBarrier'
+import { OrderParry, PARRY_HALF_HEIGHT, PARRY_HEAL_RATIO } from './orderParry'
 import { shareLabel } from './shares'
 import {
   AURORA_CAST_SPEED,
@@ -1402,6 +1403,7 @@ class BattleScene extends Phaser.Scene {
       this.watchCatInfo()
       // 자동 전투는 쌓인 벽 앞에서 시작하고, 기존 스테이지는 첫 카드 선택 뒤 벽까지 전진한다.
       if (this.opts.idle) {
+        this.createParryLine()
         this.idleWall = this.opts.idle().wall
         this.idleSerial = this.opts.idle().serial
         this.idleQueue = new IdleWallQueueFx(this)
@@ -3218,6 +3220,9 @@ class BattleScene extends Phaser.Scene {
       bossShots: (this.enemies.getChildren() as Enemy[])
         .filter((enemy) => enemy.active && enemy.bossShot)
         .map((enemy) => ({ texture: enemy.texture.key, x: enemy.x, y: enemy.y })),
+      parry: this.parryBand?.visible
+        ? { y: this.parryBand.y, chain: this.parry.chain, caption: this.parryLabel?.text }
+        : null,
       guardianJetVisible: this.guardianFlames?.jetVisible ?? false,
       simSpeed: this.simSpeed,
       /** 절전 모드 (607번): 전장을 그리고 있는가, 그리고 도는 빈도의 상한(보통은 60, 760번). */
@@ -4111,6 +4116,96 @@ class BattleScene extends Phaser.Scene {
     if (this.mental <= 0) {
       this.finish(false, 'mental')
     }
+  }
+
+  private parry = new OrderParry()
+  private parryBand?: Phaser.GameObjects.Rectangle
+  private parryLabel?: Phaser.GameObjects.Text
+  private parryCaption = ''
+  private parryCaptionUntil = 0
+
+  private createParryLine() {
+    this.parryBand = this.add
+      .rectangle(0, 0, 1, PARRY_HALF_HEIGHT * 2, 0x247c72, 0.15)
+      .setStrokeStyle(1, 0x247c72, 0.75)
+      .setDepth(2.5)
+    this.parryLabel = this.add
+      .text(0, 0, '', {
+        ...WALL_LABEL_STYLE,
+        fontSize: '13px',
+        strokeThickness: 0,
+        backgroundColor: '#245c54',
+        padding: { x: 6, y: 2 },
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(2.6)
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      const band = this.parryBand
+      const wall = this.buyWall
+      if (!band?.visible || !wall || !this.canParry()) return
+      if (pointer.getDuration() > 320 || pointer.getDistance() > 14 * DPR) return
+      const { x, y } = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2
+      if (Math.abs(x - band.x) > band.width / 2) return
+      const result = this.parry.tap(
+        this.enemies.getChildren() as Enemy[],
+        x,
+        y,
+        band.y,
+        this.elapsed,
+      )
+      if (!result) return
+      this.parryCaptionUntil = this.elapsed + 1.1
+      if (!result.ticket) {
+        this.parryCaption = '빗나감 · 매도표를 노려요'
+        return
+      }
+      this.kill(result.ticket, true)
+      if (result.heal) {
+        const before = wall.hp
+        wall.recover(wall.maxHp * PARRY_HEAL_RATIO)
+        this.parryCaption =
+          before < wall.hp ? `3연속! 매수벽 +${shareLabel(wall.hp - before)}` : '3연속! 매수벽 최대'
+        haptic.success()
+      } else {
+        this.parryCaption = `직접 체결 ${this.parry.chain}/3 · 3연속 시 회복`
+        haptic.light()
+      }
+    })
+  }
+
+  private canParry() {
+    return Boolean(
+      this.buyWall?.active &&
+        this.cameras.main.visible &&
+        !this.paused &&
+        !this.circuit &&
+        !this.choosing &&
+        !this.stopped &&
+        !this.over,
+    )
+  }
+
+  private updateParryLine() {
+    const band = this.parryBand
+    const label = this.parryLabel
+    if (!band || !label) return
+    const active = this.canParry()
+    band.setVisible(active)
+    label.setVisible(active)
+    if (!active) return
+    const lane = this.lane()
+    const y = (this.stopY() + this.buyWallY()) / 2
+    if (band.width !== lane.width) band.setSize(lane.width, PARRY_HALF_HEIGHT * 2)
+    band.setPosition(lane.left + lane.width / 2, y)
+    band.setAlpha(this.elapsed < this.parry.readyAt ? 0.4 : 1)
+    label.setPosition(band.x, y - PARRY_HALF_HEIGHT)
+    const caption =
+      this.elapsed < this.parryCaptionUntil
+        ? this.parryCaption
+        : this.parry.chain
+          ? `체결선 · ${this.parry.chain}/3 · 매도표를 탭`
+          : '체결선 · 지나는 매도표를 탭'
+    if (label.text !== caption) label.setText(caption)
   }
 
   private buyWallY() {
@@ -6324,6 +6419,7 @@ class BattleScene extends Phaser.Scene {
     if (this.over && !this.player) return
     const dtMs = realDtMs * this.simSpeed
     this.pushHud()
+    this.updateParryLine()
     if (this.over || this.stopped || this.choosing || this.paused) {
       return
     }
