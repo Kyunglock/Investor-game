@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CredentialOption;
 import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
@@ -20,6 +21,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import java.security.MessageDigest;
@@ -82,6 +84,12 @@ public class GoogleAccountPlugin extends Plugin {
     }
   }
 
+  /**
+   * 계정을 골라 ID 토큰을 받는다. 구글의 길은 둘이다 (decisions.md 762번): 단추용 계정 선택 창(GetSignInWithGoogleOption)과 아래에서
+   * 올라오는 계정 시트(GetGoogleIdOption). 먼저 단추용 창을 띄우고, 사용자가 닫은 것이 아닌데 실패하면 시트로 한 번 더 묻는다.
+   * 단추용 창은 무엇이 틀렸든 "[16] Account reauth failed"만 돌려주지만 시트는 구글 Cloud 설정이 틀렸을 때 "[28444] Developer
+   * console is not set up correctly"처럼 까닭을 가려 준다: 둘 다 실패하면 두 말을 함께 돌려준다.
+   */
   @PluginMethod
   public void signIn(PluginCall call) {
     String clientId = call.getString("clientId", "");
@@ -89,42 +97,75 @@ public class GoogleAccountPlugin extends Plugin {
       call.reject("clientId가 없다", "INVALID");
       return;
     }
+    ask(
+        new GetSignInWithGoogleOption.Builder(clientId).build(),
+        new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+          @Override
+          public void onResult(GetCredentialResponse response) {
+            finish(call, response);
+          }
+
+          @Override
+          public void onError(@NonNull GetCredentialException e) {
+            // 사용자가 창을 닫았으면 CANCELED: 화면은 아무 말도 하지 않는다. 다만 구글은 이 앱의 서명(SHA-1)이 등록되지
+            // 않았을 때도 "[16] ..." 취소로 돌려준다: 그건 실패다 (753번).
+            if (closedByUser(e)) {
+              call.reject(describe(e), "CANCELED");
+              return;
+            }
+            String first = describe(e);
+            ask(
+                new GetGoogleIdOption.Builder()
+                    .setServerClientId(clientId)
+                    .setFilterByAuthorizedAccounts(false)
+                    .build(),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                  @Override
+                  public void onResult(GetCredentialResponse response) {
+                    finish(call, response);
+                  }
+
+                  @Override
+                  public void onError(@NonNull GetCredentialException second) {
+                    call.reject(first + " / " + describe(second), "FAILED");
+                  }
+                });
+          }
+        });
+  }
+
+  private void ask(
+      CredentialOption option,
+      CredentialManagerCallback<GetCredentialResponse, GetCredentialException> callback) {
     GetCredentialRequest request =
-        new GetCredentialRequest.Builder()
-            .addCredentialOption(new GetSignInWithGoogleOption.Builder(clientId).build())
-            .build();
+        new GetCredentialRequest.Builder().addCredentialOption(option).build();
     CredentialManager.create(getContext())
         .getCredentialAsync(
             getActivity(),
             request,
             new CancellationSignal(),
             ContextCompat.getMainExecutor(getContext()),
-            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
-              @Override
-              public void onResult(GetCredentialResponse response) {
-                Credential credential = response.getCredential();
-                if (credential instanceof CustomCredential
-                    && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(
-                        credential.getType())) {
-                  JSObject result = new JSObject();
-                  result.put(
-                      "idToken",
-                      GoogleIdTokenCredential.createFrom(credential.getData()).getIdToken());
-                  call.resolve(result);
-                } else {
-                  call.reject("구글 계정이 아니다", "FAILED");
-                }
-              }
+            callback);
+  }
 
-              @Override
-              public void onError(@NonNull GetCredentialException e) {
-                // 사용자가 창을 닫았으면 CANCELED: 화면은 아무 말도 하지 않는다. 다만 구글은 이 앱의 서명(SHA-1)이 등록되지
-                // 않았을 때도 "[16] ..." 취소로 돌려준다: 그건 실패로 알려 이유가 화면에 보이게 한다 (753번).
-                String message = String.valueOf(e.getMessage());
-                boolean closed =
-                    e instanceof GetCredentialCancellationException && !message.contains("[16]");
-                call.reject(e.getClass().getSimpleName() + ": " + message, closed ? "CANCELED" : "FAILED");
-              }
-            });
+  private static void finish(PluginCall call, GetCredentialResponse response) {
+    Credential credential = response.getCredential();
+    if (credential instanceof CustomCredential
+        && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+      JSObject result = new JSObject();
+      result.put("idToken", GoogleIdTokenCredential.createFrom(credential.getData()).getIdToken());
+      call.resolve(result);
+    } else {
+      call.reject("구글 계정이 아니다", "FAILED");
+    }
+  }
+
+  private static boolean closedByUser(GetCredentialException e) {
+    return e instanceof GetCredentialCancellationException
+        && !String.valueOf(e.getMessage()).contains("[16]");
+  }
+
+  private static String describe(GetCredentialException e) {
+    return e.getClass().getSimpleName() + ": " + e.getMessage();
   }
 }
