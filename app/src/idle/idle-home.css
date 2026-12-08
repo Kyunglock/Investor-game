@@ -2791,6 +2791,9 @@
   text-align: center;
   pointer-events: none;
 }
+.idle-home:has(.idle-sandbox-bar) .idle-boss-clock {
+  top: calc(max(4px, env(safe-area-inset-top)) + 98px);
+}
 .idle-boss-clock small {
   display: block;
   font-size: 11px;
