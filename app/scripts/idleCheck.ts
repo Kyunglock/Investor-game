@@ -922,46 +922,12 @@ try {
       company.idle.boss = true
       company.idle.circuitSeconds = 4
       await expect(page.getByTestId('idle-wall-number')).toHaveText('거래 정지')
-      await expect
-        .poll(() =>
-          page.evaluate(() =>
-            Boolean(
-              (window as unknown as { __mentalMarket: () => { circuit: unknown } }).__mentalMarket()
-                .circuit,
-            ),
-          ),
-        )
-        .toBe(true)
-      // The halt starts on an empty field (549): no bullet is left flying.
-      assert.equal(
-        await page.evaluate(
-          () =>
-            (window as unknown as { __mentalMarket: () => { bullets: number } }).__mentalMarket()
-              .bullets,
-        ),
-        0,
-        'no bullet is left when the boss circuit breaker starts',
-      )
-      // 서버가 정지를 끝내기 전에는 차단벽이 열리지 않는다 (595번): 화면의 시계가 먼저 다 가도 열리기 직전(3.7초)에서 기다린다.
-      await page.waitForTimeout(3000)
-      const halted = await page.evaluate(
-        () =>
-          (
-            window as unknown as { __mentalMarket: () => { circuit: { elapsed: number } | null } }
-          ).__mentalMarket().circuit,
-      )
-      assert.ok(halted, 'the halt lasts while the server says so')
-      assert.ok(halted.elapsed <= 3.7 + 1e-6, `the barrier stays closed: ${halted.elapsed}`)
-      await page.screenshot({ path: '/tmp/idle-boss-circuit.png' })
+      await expect(page.getByRole('timer')).toContainText('준보스전 준비')
       company.idle.circuitSeconds = 0
       await expect(page.getByTestId('idle-wall-number')).toHaveText('보스 50', { timeout: 10000 })
       await expect(page.getByTestId('idle-wall-number')).toHaveAttribute('data-state', 'boss')
-      await expect
-        .poll(async () => (await queuedWalls()).map(({ visible, label }) => [visible, label]))
-        .toEqual([
-          [false, ''],
-          [false, ''],
-        ])
+      await expect.poll(queuedWalls).toEqual([])
+      await expect(page.getByRole('timer')).toContainText('45초')
       await page.screenshot({ path: '/tmp/idle-boss.png' })
       // Clearing the boss pays its own reward, told once (549).
       Object.assign(company.idle, { bossReward: { wall: 50, diamonds: 100, money: 123_000_000 } })

@@ -35,7 +35,9 @@ try {
   const keys = new Set()
   for (; wall <= 550; wall += 50) {
     await page.goto(process.env.APP_URL ?? 'http://localhost:5184/app/')
-    await page.waitForFunction(() => window.__mentalWalls?.().length > 0)
+    await page.locator('[data-testid=idle-canvas] canvas').waitFor()
+    await page.locator('[data-testid=idle-canvas-loading]').waitFor({ state: 'hidden' })
+    assert.deepEqual(await page.evaluate(() => window.__mentalWalls()), [])
     await page.waitForFunction(() => window.__mentalMarket().boss?.name)
     await page.evaluate(() => window.__mentalSpeed(3))
     const volley = await page.waitForFunction(() => {

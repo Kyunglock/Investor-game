@@ -520,50 +520,41 @@ try {
   }
   await page.evaluate(() => window.idleTest.pause(true))
 
-  // Boss health must be independent from wall health, including its death effect.
+  // A solo boss is the only siege target. Progress requires actual hits on it.
   await page.evaluate(async () => {
     window.idleTest.stop()
     window.idleTest = null
     const base = '/app/src/mental/'
-    const [{ startBattle }, { loadoutOf }, { assaultSpec }, { DEFAULT_WEAPON }] = await Promise.all(
-      ['battle.ts', 'cards.ts', 'assault.ts', 'hero.ts'].map((file) => import(base + file)),
-    )
+    const [{ startBattle }, { loadoutOf }, { idleAssaultSpec }, { DEFAULT_WEAPON }] =
+      await Promise.all(
+        ['battle.ts', 'cards.ts', 'assault.ts', 'hero.ts'].map((file) => import(base + file)),
+      )
     const host = document.createElement('div')
     host.style.cssText = 'position:fixed;inset:0;z-index:99999'
     document.body.append(host)
-    const spec = assaultSpec(1)
-    spec.walls = [{ ...spec.walls[0], rows: 1, boss: true, spawnSeconds: 10000 }]
-    spec.bossHp = 3
-    const loadout = { ...loadoutOf(DEFAULT_WEAPON), fireMs: 100, damage: 0.5 }
+    const loadout = { ...loadoutOf(DEFAULT_WEAPON), fireMs: 100 }
     window.actualIdleHits = []
-    let sawBoss = false
-    window.bossTestDone = false
     const handle = startBattle(host, {
       mode: 'assault',
       speed: 2,
-      assault: spec,
+      assault: idleAssaultSpec(50, 5000),
       genre: 'DEFENSE',
-      hero: { name: '큰손 검증', weapon: DEFAULT_WEAPON, upgrades: [] },
+      hero: { name: '준보스 검증', weapon: DEFAULT_WEAPON, upgrades: [] },
       loadout,
-      idle: () => ({ wall: 10, hp: 5000, maxHp: 5000 }),
+      idle: () => ({ wall: 50, hp: 5000, maxHp: 5000 }),
       onIdleHit: (wall, kind) => window.actualIdleHits.push({ wall, kind }),
-      onHud: () => {
-        const boss = window.__mentalMarket?.().boss
-        if (boss) sawBoss = true
-        if (sawBoss && !boss && !window.bossTestDone) {
-          window.bossTestDone = true
-          handle.setPaused(true)
-        }
-      },
+      onHud: () => {},
       onBanner: () => {},
       onHurt: () => {},
       onDone: () => {},
       onLevelUp: () => handle.applyLoadout(loadout),
     })
   })
-  await page.waitForFunction(() => window.bossTestDone)
-  assert.deepEqual(await page.evaluate(() => window.actualIdleHits), [])
-  assert.equal((await page.evaluate(() => window.__mentalWalls()))[0].hp, 5000)
+  await page.waitForFunction(() =>
+    window.actualIdleHits.some((hit) => hit.wall === 50 && hit.kind === 'bullet'),
+  )
+  assert.deepEqual(await page.evaluate(() => window.__mentalWalls()), [])
+  assert.equal(await page.evaluate(() => window.__mentalMarket().boss.name), '매도고래')
   assert.deepEqual(errors, [])
   await page.close()
 

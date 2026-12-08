@@ -818,29 +818,54 @@ class IdleEngineTest {
     assertThat(state.idle.circuitSeconds).isEqualTo(IdleEngine.CIRCUIT_SECONDS);
     assertThat(engine.view(state).bossChallenge()).isTrue();
     double waiting = state.idle.damage;
-    assertThat(waiting).isCloseTo(IdleEngine.maxHp(50) + 5, offset(1e-9));
+    assertThat(waiting).isZero();
     // No hit counts during the halt: two real seconds are three of its four game seconds.
     tick(2000, new IdleHit(50, "bullet", 1, 100.0, 0));
     assertThat(state.idle.circuitSeconds).isEqualTo(1);
     assertThat(state.idle.damage).isEqualTo(waiting);
     assertThat(state.idle.wall).isEqualTo(50);
-    // Trading resumes: what waited on the boss breaks it, and wall 51 does not halt.
+    // Trading resumes with a fresh boss, which must be hit directly.
     tick(1000);
     assertThat(state.idle.circuitSeconds).isZero();
+    assertThat(state.idle.wall).isEqualTo(50);
+    tick(1000, new IdleHit(50, "bullet", 1, IdleEngine.maxHp(50), 0));
     assertThat(state.idle.wall).isEqualTo(51);
-    assertThat(state.idle.damage).isCloseTo(5, offset(1e-9));
+    assertThat(state.idle.damage).isZero();
 
-    // 이미 깬 보스는 다시 지날 때 멈추지 않는다 (663번): 환생한 뒤 49번 벽에서 한 방에 보스까지 뚫는다.
+    // 이미 깬 보스는 다시 지날 때 멈추지 않는다 (663번): 환생한 뒤 49번 벽에서 넘친 피해는 보스에게 넘어가지 않는다.
     assertThat(state.idle.bossCleared).isEqualTo(50);
     start(49);
     tick(1000, new IdleHit(49, "bullet", 1, IdleEngine.maxHp(49) + IdleEngine.maxHp(50) + 5, 0));
     assertThat(state.idle.circuitSeconds).isZero();
-    assertThat(state.idle.wall).isEqualTo(51);
+    assertThat(state.idle.wall).isEqualTo(50);
     // 아직 깨지 않은 다음 보스(100)는 그대로 서킷브레이커로 시작한다.
     start(99);
     tick(1000, new IdleHit(99, "bullet", 1, IdleEngine.maxHp(99) + 5, 0));
     assertThat(state.idle.wall).isEqualTo(100);
     assertThat(state.idle.circuitSeconds).isEqualTo(IdleEngine.CIRCUIT_SECONDS);
+  }
+
+  @Test
+  void bossTimeoutRetreatsTenStagesOnceAndKeepsProgress() {
+    for (long boss : List.of(50L, 100L)) {
+      start(boss);
+      long epoch = state.idle.epoch;
+      long diamonds = state.diamonds;
+      tick(1000, new IdleHit(boss - 1, "bullet", 1, 100.0, 0));
+      assertThat(state.idle.damage).isZero();
+      assertThat(engine.view(state).bossSecondsLeft()).isEqualTo(44);
+      tick(15_000); // A sleeping client does not fight.
+      assertThat(engine.view(state).bossSecondsLeft()).isEqualTo(44);
+      for (int i = 0; i < 44; i++) tick(1000);
+      assertThat(state.idle.wall).isEqualTo(boss - 10);
+      assertThat(state.idle.epoch).isEqualTo(epoch + 1);
+      assertThat(state.idle.damage).isZero();
+      assertThat(state.idle.lastDefeatedBoss).isEqualTo(boss);
+      assertThat(state.diamonds).isEqualTo(diamonds);
+      tick(1000, new IdleHit(boss, "bullet", 1, 100.0, 0));
+      assertThat(state.idle.wall).isEqualTo(boss - 10);
+      assertThat(state.idle.damage).isZero();
+    }
   }
 
   @Test
@@ -1263,7 +1288,7 @@ class IdleEngineTest {
     state.idle.hitCredits = new double[18];
     // 매수 주문은 다섯 장만 센다 (714번): 예산껏(50장) 받으면 벽 100이 깨져 받은 피해를 잴 수 없다.
     int count = "buy".equals(kind) ? 5 : 1000;
-    tick(1000, new IdleHit(100, kind, count, 1e9));
+    tick(1000, new IdleHit(state.idle.wall, kind, count, 1e9));
     return state.idle.damage;
   }
 
@@ -1295,7 +1320,7 @@ class IdleEngineTest {
     // seconds (270 game seconds at 1.5x) with a 180 second cooldown.
     start(1);
     state.idle.best = 100; // 스킬 해금 이후의 사용·대기시간 검사.
-    state.idle.wall = 100;
+    state.idle.wall = 101;
     for (int i = 0; i < 3; i++) tick(1000);
     double bullets = accepted("bullet");
     double buys = accepted("buy");

@@ -2,7 +2,6 @@ import { type Company, setSandboxCode } from '@web/api/client'
 import { useRaisingStore, type WeaponGrade } from '@web/features/raising/store'
 import { type FormEvent, useEffect, useState } from 'react'
 import { idleThreat } from '../mental/assault'
-import { IDLE_RAID_ORDER, type IdleRaidKind } from '../mental/waves'
 import { readFrameMeter, saveFrameMeter } from './frameMeter'
 import { IdleFrameMeter } from './IdleFrameMeter'
 import { SSLabEntry } from './SSLabEntry'
@@ -11,12 +10,6 @@ import { SSLabEntry } from './SSLabEntry'
 const WALL_STEPS = [-10, -1, 1, 10, 50, 100] as const
 const WALL_PRESETS = [1, 50, 100, 200, 500, 1000] as const
 const MAX_WALL = 100000
-const RAID_NAMES: Record<IdleRaidKind, string> = {
-  panic: '패닉셀',
-  dump: '투매',
-  short: '공매도',
-  spec: '투기',
-}
 const CAT_LEVELS = [1, 5, 10, 30] as const
 const WEAPON_GRADES: WeaponGrade[] = [
   'F',
@@ -241,21 +234,6 @@ export function IdleSandbox({ company }: { company: Company }) {
               {WALL_PRESETS.map((to) => (
                 <button key={to} type="button" disabled={busy} onClick={() => void jump(to)}>
                   {to}벽
-                </button>
-              ))}
-            </div>
-            <span className="idle-sandbox-label">몬스터 습격 바로 부르기</span>
-            <div className="idle-sandbox-chips is-four">
-              {IDLE_RAID_ORDER.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => {
-                    window.dispatchEvent(new CustomEvent('idle-test-raid', { detail: kind }))
-                    closePanel()
-                  }}
-                >
-                  {RAID_NAMES[kind]}
                 </button>
               ))}
             </div>

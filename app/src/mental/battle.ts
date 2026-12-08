@@ -173,7 +173,13 @@ import { BREATH_SECONDS, GuardianFlames } from './guardianFlames'
 import { createGuardianJaw, poseGuardianJaw } from './guardianJaw'
 import { DEFAULT_WEAPON, type Hero, type Weapon } from './hero'
 import { BULLET_W, bulletHitbox } from './hitbox'
-import { IDLE_PIERCE, IDLE_PIERCE_FLOOR, idlePierceHits, idlePierceReach } from './idlePierce'
+import {
+  IDLE_PIERCE,
+  IDLE_PIERCE_FLOOR,
+  idleBossWall,
+  idlePierceHits,
+  idlePierceReach,
+} from './idlePierce'
 import { IDLE_WALL_TOP, IdleWallQueueFx, idleWallLayout } from './idleWallQueue'
 import {
   auroraNightStats,
@@ -214,11 +220,6 @@ import { wallBoss } from './wallBoss'
 import { type BossShot, bossAttackArt, bossShotMotion } from './wallBossAttack'
 import { WallFlight } from './wallFlight'
 import {
-  IDLE_RAID,
-  IDLE_RAID_BANNERS,
-  type IdleRaidKind,
-  idleRaidGap,
-  idleRaidKind,
   PANIC_RUSH,
   panicRushGap,
   STAGE_WAVE,
@@ -413,7 +414,6 @@ export interface BattleHandle {
   /** 전투 배속(gameSpeed.ts): 1배가 예전 빠르기의 절반. */
   setSpeed: (speed: GameSpeed) => void
   /** 테스트판: 그 종류의 몬스터 습격을 바로 부른다. */
-  callIdleRaid: (kind: IdleRaidKind) => void
   /** 자동 전투: 액티브 스킬의 연출과 효과를 낸다 (503번). */
   /** left(전투 초)를 주면 이미 돌고 있던 효과를 남은 시간만큼 이어 받는다 (588번). */
   castActive: (code: ActiveCode, left?: number) => void
@@ -966,9 +966,6 @@ class BattleScene extends Phaser.Scene {
   /** 다음 패닉셀 러시 시각(초)과, 러시 중이면 아직 나올 패닉셀 수·다음 한 마리까지 남은 시간. */
   private nextPanicRush: number = PANIC_RUSH.first + panicRushGap(Math.random()) / 2
   private panicRushLeft = 0
-  /** 자동 전투의 다음 몬스터 습격 시각(전투 초)과 지금까지의 습격 수 (500번). */
-  private nextIdleRaid: number = IDLE_RAID.first
-  private idleRaids = 0
   /** 사장냥이 쏜 발 수: 자동 전투에서 혼자일 때 세 발에 한 발은 벽을 노린다 (504번). */
   private leadShots = 0
   /** 액티브 스킬 (503번): 매수세례의 남은 주문 수와 시계, 불장이 끝나는 전투 초, 지금 알리는 명중의 종류. */
@@ -988,7 +985,6 @@ class BattleScene extends Phaser.Scene {
   /** 전투 통계 (645번): 지금 맞히는 총알을 쏜 고양이와 치명타인가. 총알이 맞는 동안만 채운다. */
   private hitOwner: string | null = null
   private hitCrit = false
-  private calledRaid: IdleRaidKind | null = null
   private panicRushClock = 0
   private panicRushEvery = 0
   /** 한 화면에 함께 있는 적의 최대 수(334·340번): 더 있으면 새로 만들지 않는다. */
@@ -1412,7 +1408,7 @@ class BattleScene extends Phaser.Scene {
             .setVisible(false),
         )
       }
-      if (this.opts.vault?.score) {
+      if (this.opts.vault?.score || (this.opts.idle && idleBossWall(this.idleWall))) {
         this.startWhale()
       } else {
         this.addWall(
@@ -2203,16 +2199,21 @@ class BattleScene extends Phaser.Scene {
     const spec = this.assault
     if (!spec || (this.bossEnemy?.active && !this.bossEnemy.dying)) return
     const mid = Boolean(wall?.spec.mid)
-    const e = this.spawn('whale', [this.view().w / 2, (wall?.y ?? 0) - 40], true)
+    const solo = this.opts.idle?.()
+    const e = this.spawn(
+      'whale',
+      [this.view().w / 2, solo ? this.stopY() : (wall?.y ?? 0) - 40],
+      true,
+    )
     if (!e) return
     if (wall) wall.bossStarted = true
     this.tweens.killTweensOf(e)
     e.boss = true
     this.bossMid = mid
-    this.bossMax = mid ? spec.midBossHp : spec.bossHp
-    e.hp = this.bossMax
+    this.bossMax = solo?.maxHp ?? (mid ? spec.midBossHp : spec.bossHp)
+    e.hp = solo?.hp ?? this.bossMax
     e.maxHp = this.bossMax
-    if (wall) {
+    if (wall || solo) {
       e.setScale(unitK('whale') * (mid ? 0.8 : 1))
       e.wallBoss = this.opts.idle ? wallBoss(this.idleWall) : null
       const tile = e.wallBoss?.tile
@@ -2490,6 +2491,12 @@ class BattleScene extends Phaser.Scene {
     if (!this.idleWall) {
       this.idleWall = snapshot.wall
       this.idleSerial = snapshot.serial
+    }
+    // 준보스 입장·퇴장은 IdleHome이 전장을 교체한다. 이전 장면의 탄과 물량은 넘어가지 않는다.
+    if (idleBossWall(this.idleWall) || idleBossWall(snapshot.wall)) {
+      if (this.bossEnemy && snapshot.wall === this.idleWall)
+        this.bossEnemy.hp = Math.max(1e-6, snapshot.hp)
+      return
     }
     const wall = this.walls.find((w) => !w.broken)
     if (!wall) return
@@ -3622,42 +3629,6 @@ class BattleScene extends Phaser.Scene {
     if (banner) this.opts.onBanner('공매도 웨이브! 방패 대열이 밀려온다!', '#9eb7ff')
   }
 
-  /**
-   * 자동 전투의 몬스터 습격 (500번): 몬스터는 평소에 나오지 않고, 이따금 알림과 함께 한 떼가 몰려온다. 종류는 패닉셀 → 투매 → 공매도 → 투기 순으로
-   * 돈다. 거래 정지와 벽이 바뀌는 사이에는 미룬다.
-   */
-  private idleRaidStep(dt: number) {
-    if (this.elapsed >= this.nextIdleRaid && !this.circuit && !this.idleTransition) {
-      // 테스트판이 고른 습격(callIdleRaid)이 있으면 그것을, 아니면 차례대로.
-      const kind = this.calledRaid ?? idleRaidKind(this.idleRaids++)
-      this.calledRaid = null
-      this.nextIdleRaid = this.elapsed + idleRaidGap(Math.random())
-      const [text, color] = IDLE_RAID_BANNERS[kind]
-      this.opts.onIdleRaid?.(text, color)
-      if (kind === 'panic') this.startPanicRush()
-      else if (kind === 'dump') this.waveDump()
-      else if (kind === 'short') this.waveShort()
-      else this.raidSpec()
-      if (kind !== 'panic') sfx.rumble()
-    }
-    this.pourPanicRush(dt)
-  }
-
-  /** 테스트판 (499번): 기다리지 않고 그 종류의 습격을 바로 부른다. 거래 정지나 벽이 바뀌는 중이면 끝나는 대로 온다. */
-  callIdleRaid(kind: IdleRaidKind) {
-    if (!this.opts.idle) return
-    this.calledRaid = kind
-    this.nextIdleRaid = this.elapsed
-  }
-
-  /** 투기 세력: 크고 느린 투기 몬스터 몇과 그 앞의 손절매 한 줄. */
-  private raidSpec() {
-    this.spawn('vaultGolem')
-    this.spawnFormation('spec', Math.min(8, Math.round(3 * this.crowd())), -92)
-    this.spawnFormation('stop', Math.min(12, Math.round(5 * this.crowd())), -24)
-  }
-
-  /** 패닉셀 러시: 판 중간중간 갑자기 "패닉셀이 몰려온다!!" 하고 몇 초 동안 위에서 패닉셀이 쏟아진다. */
   private panicRushStep(dt: number) {
     if (this.panicRushLeft === 0 && this.elapsed >= this.nextPanicRush) {
       // 정해진 파도와 겹치면 조금 미룬다.
@@ -3890,9 +3861,10 @@ class BattleScene extends Phaser.Scene {
       sfx.hit()
       return
     }
-    if (this.opts.idle && e.cell) {
-      // 벽의 체력은 여기서 깎지 않는다: 알린 명중이 예측(idlePredict.ts)에 얹혀 다음 프레임의 스냅샷으로 돌아온다 (532번).
-      if (!this.idleTransition) this.reportIdleHit(this.idleWall, kind, dmg, 0)
+    if (this.opts.idle && (e.cell || e.boss)) {
+      // 벽과 준보스의 체력은 여기서 깎지 않는다: 알린 명중이 예측(idlePredict.ts)에 얹혀 다음 프레임의 스냅샷으로 돌아온다 (532번).
+      if (!this.idleTransition && this.opts.idle().wall === this.idleWall)
+        this.reportIdleHit(this.idleWall, kind, dmg, 0)
     } else {
       if (this.opts.idle && !this.idleTransition) {
         this.reportStatsHit(kind, Math.min(dmg, Math.max(0, e.hp)))
@@ -4280,11 +4252,7 @@ class BattleScene extends Phaser.Scene {
       }
       const boss = this.bossEnemy?.active && !this.bossEnemy.dying ? this.bossEnemy : null
       const wallOf = (i: number) =>
-        boss ??
-        nearestTo(
-          this.magicTargets().filter((e) => Boolean(e.cell)),
-          shooters[i],
-        )
+        boss ?? nearestTo(this.magicTargets().filter(this.isSiege), shooters[i])
       const targets = spreadTargets(shooters, orders, 900).map((t, i) => t ?? wallOf(i))
       // 자동 전투 (504번): 물량이 끊이지 않아도 매도벽은 맞아야 한다. 고양이가 있으면 사장냥은 벽만 쏘고 고양이들이 물량을 맡는다. 혼자면 세 발에
       // 한 발을 벽에 쏜다(물량을 막는 손이 사장냥뿐이라 더 자주 쏘면 매수벽이 못 버틴다). 전에는 물량이 있는 동안 아무도 벽을 쏘지 않아, 깊은 벽에서 벽이 한참 깎이지 않았다.
@@ -4410,7 +4378,7 @@ class BattleScene extends Phaser.Scene {
 
   /** 자동 전투에서 다음 벽으로 가는 중인가 (493번): 벽을 부순 직후의 질주, 벽 전환, 아직 벽에 닿지 않은 동안. 벽 앞에서는 멈춰 선다. */
   private get idleAdvancing() {
-    if (!this.opts.idle) return false
+    if (!this.opts.idle || idleBossWall(this.idleWall)) return false
     return this.runRush > 0 || this.idleTransition || !this.walls.find((w) => !w.broken)?.arrived
   }
 
@@ -5441,7 +5409,7 @@ class BattleScene extends Phaser.Scene {
   }
 
   // 충차는 매도벽만 겨냥한다. 이동 중 일반 적과 보스는 통과한다.
-  private isSiege = (e: Enemy) => Boolean(e.cell)
+  private isSiege = (e: Enemy) => Boolean(e.cell || (this.opts.idle && e.boss))
 
   /**
    * 매도벽이 없는 판(스테이지·수련·EX의 디펜스)에서는 충차가 몬스터를 들이받는다 (698번): 벽만 겨냥하면 충차가 한 번도 나가지 않아
@@ -5693,7 +5661,7 @@ class BattleScene extends Phaser.Scene {
 
   private castLightning(from: { x: number; y: number }, level: number, owner?: string): boolean {
     const st = lightningStats(level)
-    const plans = lightningPlan(this.magicTargets(), from, st, (e) => Boolean(e.cell))
+    const plans = lightningPlan(this.magicTargets(), from, st, this.isSiege)
     if (plans.length === 0) return false
     for (const { target, chain } of plans) this.strike(target, chain, st, from, owner)
     this.playSound('zap')
@@ -6329,6 +6297,8 @@ class BattleScene extends Phaser.Scene {
     }
     this.buyWallFx?.stepFortify(rawDt)
     this.syncIdleWall()
+    if (this.opts.idle && idleBossWall(this.idleWall) && (this.opts.idle().circuitSeconds ?? 0) > 0)
+      return
     const dt = dtMs / 1000
     this.runRush = Math.max(0, this.runRush - dt)
     const circuitDue = this.opts.idle
@@ -6484,8 +6454,8 @@ class BattleScene extends Phaser.Scene {
       const r = Math.random()
       this.spawn(r < 0.6 ? 'panic' : r < 0.82 ? 'dump' : r < 0.95 ? 'stop' : 'spec')
     }
-    if (this.opts.idle) this.idleRaidStep(dt)
-    else if (
+    if (
+      !this.opts.idle &&
       !this.waveTotal &&
       !this.opts.vault?.score &&
       (this.mode === 'defense' || this.assault)
@@ -6774,7 +6744,6 @@ export function startBattle(parent: HTMLElement, opts: BattleOptions): BattleHan
     applyLoadout: (loadout) => scene.applyLoadout(loadout),
     setPaused: (paused) => scene.setPaused(paused),
     setSpeed: (speed) => scene.setGameSpeed(speed),
-    callIdleRaid: (kind) => scene.callIdleRaid(kind),
     castActive: (code, left) => scene.castActive(code, left),
     setPowerSave: (on, fps) => {
       // 그리지 않는다: 카메라를 끄면 전장의 그림을 한 장도 그리지 않는다. 물리와 전투의 셈은 그대로 돈다.

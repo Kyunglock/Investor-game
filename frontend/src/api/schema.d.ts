@@ -1816,6 +1816,13 @@ export interface components {
                 /** @description 자동 전투로 번 돈. int64를 넘게 커진다 (505번) */
                 earned: number;
                 boss: boolean;
+                /** @description 준보스 제한 시간 중 남은 실제 전투 초 */
+                bossSecondsLeft?: number | null;
+                /**
+                 * Format: int64
+                 * @description 마지막 시간 초과로 후퇴한 준보스 번호
+                 */
+                lastDefeatedBoss?: number;
                 /** @description 서킷브레이커 잔여 게임 시간. 기본 2배속이며 거래 정지 중에는 공격과 보상이 멈춤 */
                 circuitSeconds?: number;
                 /**

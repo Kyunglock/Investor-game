@@ -186,6 +186,7 @@ export class IdlePredictor {
       wall === server.wall
         ? server.maxHp
         : (server.upcoming?.find((u) => u.wall === wall)?.maxHp ?? this.curve(wall))
+    if (this.floor && this.epoch !== server.epoch) this.reset()
     const handled = server.sequence ?? -1
     const kept = this.hits.filter(
       (hit) =>
@@ -220,11 +221,17 @@ export class IdlePredictor {
     let stopped = false
     const breakWalls = () => {
       while (halted <= 0 && !stopped && damage + 1e-7 >= maxHp(front)) {
+        // Only the server resolves a boss kill versus the deadline.
+        if (idleBossChallenge(front)) {
+          damage = maxHp(front)
+          break
+        }
         const left = Math.max(0, damage - maxHp(front))
         at++
         front++
         damage = (queued.shift() ?? 0) + left
         queued.push(0)
+        if (idleBossChallenge(front)) damage = 0
         // The boss challenge starts with a circuit breaker (547): it is never passed, and what is
         // left waits on that wall.
         // A boss beaten before (passed again after a rebirth) is walked through (663).
@@ -237,6 +244,13 @@ export class IdlePredictor {
       while (to < this.hits.length && this.hits[to].sequence === this.hits[from].sequence) to++
       let direct = 0
       for (const hit of this.hits.slice(from, to)) {
+        if (
+          hit.wall !== front &&
+          (idleBossChallenge(hit.wall) ||
+            idleBossChallenge(front) ||
+            Math.floor(hit.wall / IDLE_BOSS_EVERY) !== Math.floor(front / IDLE_BOSS_EVERY))
+        )
+          continue
         if (hit.depth === 0) direct += hit.damage
         else {
           // A wall behind keeps its last point until it stands in front (decisions.md 520).

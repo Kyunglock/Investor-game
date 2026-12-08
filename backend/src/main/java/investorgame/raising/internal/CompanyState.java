@@ -47,6 +47,8 @@ class CompanyState {
     double incomeRemainder;
     double activeSeconds;
     double circuitSeconds;
+    double bossElapsedSeconds;
+    long lastDefeatedBoss;
 
     /** 쓰지 않는다 (547번): 546번의 저장에 남은 칸이라 읽기만 한다. */
     boolean circuitFired;
