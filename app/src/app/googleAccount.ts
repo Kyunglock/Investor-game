@@ -53,7 +53,8 @@ export async function linkGoogle(clientId: string): Promise<LinkResult> {
   } catch (e) {
     const { code, message } = e as { code?: string; message?: string }
     if (code === 'CANCELED') return 'canceled'
-    lastError = (message ?? '').slice(0, 160) + (await signatureNote())
+    // 플러그인은 구글의 두 길(단추용 창, 계정 시트)이 낸 말을 ' / '로 이어 보낸다 (762번): 둘 다 보이게 넉넉히 자른다.
+    lastError = (message ?? '').slice(0, 320) + (await signatureNote())
     return 'failed'
   }
   const { data } = await api

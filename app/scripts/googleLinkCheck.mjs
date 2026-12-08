@@ -49,7 +49,10 @@ try {
             throw Object.assign(new Error('closed'), { code: 'CANCELED' })
           if (window.googleSignIn.mode === 'fail')
             throw Object.assign(
-              new Error('GetCredentialCancellationException: [16] Account reauth failed.'),
+              // 플러그인이 구글의 두 길에서 받은 말을 이어 보낸다 (762번).
+              new Error(
+                'GetCredentialCancellationException: [16] Account reauth failed. / GetCredentialCustomException: [28444] Developer console is not set up correctly.',
+              ),
               { code: 'FAILED' },
             )
           return { idToken: 'token-1' }
@@ -77,6 +80,8 @@ try {
     await button.click()
     const note = page.locator('.idle-options-note')
     await expect(note).toContainText('연결하지 못했어요')
+    // 두 번째 길이 낸 말도 잘리지 않고 보인다 (762번).
+    await expect(note).toContainText('[28444] Developer console is not set up correctly.')
     // 까닭 끝에 이 앱의 패키지와 서명 지문을 적는다 (761번): 구글 Cloud에 등록할 값이다. 긴 글도 창 안에서 꺾인다.
     await expect(note).toContainText('이 앱: com.kwaklabs.maedobyeok · SHA-1 AB:CD:EF:01')
     assert.ok(
