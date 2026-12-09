@@ -2968,11 +2968,15 @@ class BattleScene extends Phaser.Scene {
     if (
       this.opts.idle &&
       boss?.wallBoss &&
+      wall &&
       !boss.dying &&
       this.elapsed * 1000 - this.lastSpawn >= 1250
     ) {
       this.lastSpawn = this.elapsed * 1000
-      this.spawn(waveStreamKind(Math.random(), arenaMap(this.idleWall).roster))
+      this.spawn(waveStreamKind(Math.random(), wall.map.roster), [
+        this.spawnPoint()[0],
+        this.frontY(wall) + 6,
+      ])
     }
     if (boss?.active && !boss.dying && this.opts.vault?.score) {
       // 금고 기본 배속에서 6초에 한 번. 전투 시계를 따라 일시정지 중에는 쏘지 않는다.
