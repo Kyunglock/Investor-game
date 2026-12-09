@@ -66,6 +66,7 @@ export interface IdleShown extends IdleWallHealth {
   sequence?: number
   /** Changes whenever another wall stands in front (546). */
   serial: number
+  epoch?: number
 }
 
 export interface IdleLocalHit {
@@ -232,10 +233,7 @@ export class IdlePredictor {
         damage = (queued.shift() ?? 0) + left
         queued.push(0)
         if (idleBossChallenge(front)) damage = 0
-        // The boss challenge starts with a circuit breaker (547): it is never passed, and what is
-        // left waits on that wall.
-        // A boss beaten before (passed again after a rebirth) is walked through (663).
-        if (circuitWall(front) && front > (server.bossReward?.wall ?? 0)) stopped = true
+        if (circuitWall(front)) stopped = true
       }
     }
     breakWalls()
@@ -310,6 +308,7 @@ export class IdlePredictor {
       circuitSeconds,
       sequence: server.sequence,
       serial: shown.at,
+      epoch: server.epoch,
     }
   }
 

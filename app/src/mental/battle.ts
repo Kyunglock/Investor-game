@@ -330,6 +330,7 @@ export interface IdleSnapshot {
   maxHp: number
   /** 앞에 선 벽이 바뀔 때마다 바뀐다 (546번). */
   serial?: number
+  epoch?: number
 }
 
 export interface BattleOptions {
@@ -749,6 +750,7 @@ class BattleScene extends Phaser.Scene {
   private pierceIndex = 0
   private pierceOwners = [{}, {}]
   private idleWall = 0
+  private idleEpoch: number | undefined
   private idleSerial: number | undefined
   /** 앞의 벽이 부서진 것이 아니라 매수벽 붕괴로 물러났다 (546번). */
   private idleMoved = false
@@ -1400,6 +1402,7 @@ class BattleScene extends Phaser.Scene {
       if (this.opts.idle) {
         this.idleWall = this.opts.idle().wall
         this.idleSerial = this.opts.idle().serial
+        this.idleEpoch = this.opts.idle().epoch
         this.idleQueue = new IdleWallQueueFx(this)
         this.pierceShots = Array.from({ length: 16 }, () =>
           this.add
@@ -1408,7 +1411,7 @@ class BattleScene extends Phaser.Scene {
             .setVisible(false),
         )
       }
-      if (this.opts.vault?.score || (this.opts.idle && idleBossWall(this.idleWall))) {
+      if (this.opts.vault?.score) {
         this.startWhale()
       } else {
         this.addWall(
@@ -2154,6 +2157,8 @@ class BattleScene extends Phaser.Scene {
         const snapshot = this.opts.idle?.()
         this.idleWall = snapshot?.wall ?? this.idleWall
         this.idleSerial = snapshot?.serial
+        this.idleEpoch = snapshot?.epoch
+        this.circuitShownAt = ''
         const map = arenaMap(this.idleWall)
         if (this.wallFlight.strength > 0.05) this.rollingMap = map
         else {
@@ -2194,15 +2199,22 @@ class BattleScene extends Phaser.Scene {
     this.pushHud(true)
   }
 
+  private idleBossY() {
+    return Math.min(
+      this.stopY() - this.layerHeight(),
+      Math.max(IDLE_WALL_TOP, this.view().h * 0.17),
+    )
+  }
+
   /** 보스 벽이 화면에 들어오면 큰손도 등장한다. 이동 중 벽을 깨도 보스를 건너뛸 수 없다. */
   private startWhale(wall?: WallState) {
     const spec = this.assault
     if (!spec || (this.bossEnemy?.active && !this.bossEnemy.dying)) return
     const mid = Boolean(wall?.spec.mid)
-    const solo = this.opts.idle?.()
+    const idle = this.opts.idle?.()
     const e = this.spawn(
       'whale',
-      [this.view().w / 2, solo ? this.stopY() : (wall?.y ?? 0) - 40],
+      [this.view().w / 2, idle ? this.idleBossY() : (wall?.y ?? 0) - 40],
       true,
     )
     if (!e) return
@@ -2210,10 +2222,10 @@ class BattleScene extends Phaser.Scene {
     this.tweens.killTweensOf(e)
     e.boss = true
     this.bossMid = mid
-    this.bossMax = solo?.maxHp ?? (mid ? spec.midBossHp : spec.bossHp)
-    e.hp = solo?.hp ?? this.bossMax
+    this.bossMax = idle?.maxHp ?? (mid ? spec.midBossHp : spec.bossHp)
+    e.hp = idle?.hp ?? this.bossMax
     e.maxHp = this.bossMax
-    if (wall || solo) {
+    if (wall || idle) {
       e.setScale(unitK('whale') * (mid ? 0.8 : 1))
       e.wallBoss = this.opts.idle ? wallBoss(this.idleWall) : null
       const tile = e.wallBoss?.tile
@@ -2492,20 +2504,28 @@ class BattleScene extends Phaser.Scene {
       this.idleWall = snapshot.wall
       this.idleSerial = snapshot.serial
     }
-    // 준보스 입장·퇴장은 IdleHome이 전장을 교체한다. 이전 장면의 탄과 물량은 넘어가지 않는다.
-    if (idleBossWall(this.idleWall) || idleBossWall(snapshot.wall)) {
-      if (this.bossEnemy && snapshot.wall === this.idleWall)
-        this.bossEnemy.hp = Math.max(1e-6, snapshot.hp)
-      return
-    }
+    if (this.bossEnemy && snapshot.wall === this.idleWall)
+      this.bossEnemy.hp = Math.max(1e-6, snapshot.hp)
     const wall = this.walls.find((w) => !w.broken)
     if (!wall) return
     // 번호가 같아도 serial이 바뀌면 새 벽이다 (546번).
-    if (snapshot.wall !== this.idleWall || snapshot.serial !== this.idleSerial) {
+    if (
+      snapshot.wall !== this.idleWall ||
+      snapshot.serial !== this.idleSerial ||
+      snapshot.epoch !== this.idleEpoch
+    ) {
       // 번호가 내린 것은 부순 것이 아니라 옮긴 것이다(환생, 테스트판의 벽 고르기).
       this.idleMoved = snapshot.wall < this.idleWall
       if (this.circuit) this.endCircuit()
-      if (this.bossEnemy?.active) this.kill(this.bossEnemy, false)
+      if (this.bossEnemy?.active) {
+        this.clearIdleEnemies()
+        if (this.idleMoved) {
+          this.tweens.killTweensOf(this.bossEnemy)
+          this.bossEnemy.disableBody(true, true)
+          this.bossEnemy = null
+          this.buyWallFx?.clearOrders()
+        } else this.kill(this.bossEnemy, false)
+      }
       for (const cell of [...wall.cells]) if (cell.active && !cell.dying) this.kill(cell, false)
       return
     }
@@ -2945,6 +2965,19 @@ class BattleScene extends Phaser.Scene {
       }
     }
     const boss = this.bossEnemy
+    if (
+      this.opts.idle &&
+      boss?.wallBoss &&
+      wall &&
+      !boss.dying &&
+      this.elapsed * 1000 - this.lastSpawn >= 1250
+    ) {
+      this.lastSpawn = this.elapsed * 1000
+      this.spawn(waveStreamKind(Math.random(), wall.map.roster), [
+        this.spawnPoint()[0],
+        this.frontY(wall) + 6,
+      ])
+    }
     if (boss?.active && !boss.dying && this.opts.vault?.score) {
       // 금고 기본 배속에서 6초에 한 번. 전투 시계를 따라 일시정지 중에는 쏘지 않는다.
       this.guardianBreath(boss)
@@ -3219,6 +3252,7 @@ class BattleScene extends Phaser.Scene {
             hp: this.bossEnemy.hp,
             maxHp: this.bossEnemy.maxHp,
             texture: this.bossEnemy.texture.key,
+            y: this.bossEnemy.y,
             name: this.bossEnemy.wallBoss?.name,
           }
         : null,
@@ -4387,7 +4421,7 @@ class BattleScene extends Phaser.Scene {
 
   /** 자동 전투에서 다음 벽으로 가는 중인가 (493번): 벽을 부순 직후의 질주, 벽 전환, 아직 벽에 닿지 않은 동안. 벽 앞에서는 멈춰 선다. */
   private get idleAdvancing() {
-    if (!this.opts.idle || idleBossWall(this.idleWall)) return false
+    if (!this.opts.idle) return false
     return this.runRush > 0 || this.idleTransition || !this.walls.find((w) => !w.broken)?.arrived
   }
 
@@ -6298,6 +6332,15 @@ class BattleScene extends Phaser.Scene {
       this.drawBuyWall()
       return
     }
+    if (
+      this.over &&
+      this.opts.idle &&
+      (this.opts.idle().wall !== this.idleWall || this.opts.idle().epoch !== this.idleEpoch)
+    ) {
+      // 패배가 저장되면 같은 장면에서 이전 벽으로 돌아간다.
+      this.over = false
+      if (!this.paused && !this.stopped && !this.choosing) this.physics.resume()
+    }
     if (this.over && !this.player) return
     const dtMs = realDtMs * this.simSpeed
     this.pushHud()
@@ -6306,8 +6349,6 @@ class BattleScene extends Phaser.Scene {
     }
     this.buyWallFx?.stepFortify(rawDt)
     this.syncIdleWall()
-    if (this.opts.idle && idleBossWall(this.idleWall) && (this.opts.idle().circuitSeconds ?? 0) > 0)
-      return
     const dt = dtMs / 1000
     this.runRush = Math.max(0, this.runRush - dt)
     const circuitDue = this.opts.idle
@@ -6544,7 +6585,7 @@ class BattleScene extends Phaser.Scene {
         const wall = this.walls.find((wl) => (this.bossMid ? wl.spec.mid : wl.spec.boss))
         const lane = this.lane()
         const tx = lane.left + lane.width / 2 + Math.sin(this.elapsed * 0.55) * lane.width * 0.36
-        const ty = (wall?.y ?? this.stopY()) + 58
+        const ty = this.opts.idle ? this.idleBossY() : (wall?.y ?? this.stopY()) + 58
         e.kbx = 0
         e.kby = 0
         e.setVelocity((tx - e.x) * 2, (ty - e.y) * 3)

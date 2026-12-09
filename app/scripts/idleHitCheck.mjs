@@ -520,7 +520,7 @@ try {
   }
   await page.evaluate(() => window.idleTest.pause(true))
 
-  // A solo boss is the only siege target. Progress requires actual hits on it.
+  // The boss and its sell wall take siege hits in the same arena.
   await page.evaluate(async () => {
     window.idleTest.stop()
     window.idleTest = null
@@ -553,7 +553,7 @@ try {
   await page.waitForFunction(() =>
     window.actualIdleHits.some((hit) => hit.wall === 50 && hit.kind === 'bullet'),
   )
-  assert.deepEqual(await page.evaluate(() => window.__mentalWalls()), [])
+  assert.equal(await page.evaluate(() => window.__mentalWalls().length), 1)
   assert.equal(await page.evaluate(() => window.__mentalMarket().boss.name), '매도고래')
   assert.deepEqual(errors, [])
   await page.close()

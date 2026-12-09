@@ -295,27 +295,13 @@ export function IdleHome({
       {inVault ? (
         <div className="idle-canvas" />
       ) : (
-        <IdleCanvas
-          key={bossFight ? `boss-${shown.wall}-${idle?.epoch}` : `walls-${idle?.epoch}`}
-          company={company}
-          connected={connected}
-        />
+        <IdleCanvas key={company.companyId} company={company} connected={connected} />
       )}
       <BossReward company={company} hidden={managing} />
       {managing ? (
         <div className="idle-office">{office}</div>
       ) : (
         <>
-          {idle?.lastDefeatedBoss && idle.wall === idle.lastDefeatedBoss - 10 ? (
-            <p
-              key={idle.epoch}
-              className="idle-raid"
-              role="status"
-              style={{ background: '#db765b' }}
-            >
-              매수벽 붕괴 · {idle.wall}스테이지로 후퇴
-            </p>
-          ) : null}
           <header className="idle-hud">
             <div
               className="idle-cash"
@@ -367,12 +353,6 @@ export function IdleHome({
               </button>
             )}
           </header>
-          {bossFight && (
-            <div className="idle-boss-rule" data-testid="boss-rule">
-              {halted ? '준보스전 준비' : '매수벽을 지키세요'}
-              <small>매수벽 붕괴 시 {shown.wall - 10}스테이지로 후퇴</small>
-            </div>
-          )}
           {/* 전투 통계 (645번): 오른쪽 스킬 줄 위. 위 줄은 320px 화면에서 벽 번호가 잘려 자리가 없다. */}
           <IdleBattleStats company={company} />
           {/* 업적 (708번): 전투 통계 단추 바로 위. */}

@@ -226,12 +226,12 @@ describe('the screen breaks the wall first (decisions.md 532)', () => {
     expect(shown.hp).toBeCloseTo(curve(51) - 30, 9)
   })
 
-  it('meets a previously beaten boss at full health without the opening halt', () => {
+  it('meets a previously beaten boss at full health after a new circuit breaker', () => {
     const p = new IdlePredictor(curve)
     const s = server(49, 0, 0, [0, 0], 0, { cleared: 48, epoch: 1, bossReward: { wall: 100 } })
     p.add(bullet(49, curve(49) + curve(50) + 30), 1000)
     const shown = p.view(s, 1000)
-    expect(shown).toMatchObject({ wall: 50, circuitSeconds: 0 })
+    expect(shown).toMatchObject({ wall: 50, circuitSeconds: 4 })
     expect(shown.hp).toBeCloseTo(curve(50), 9)
   })
 

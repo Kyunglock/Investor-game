@@ -37,9 +37,13 @@ try {
     await page.goto(process.env.APP_URL ?? 'http://localhost:5184/app/')
     await page.locator('[data-testid=idle-canvas] canvas').waitFor()
     await page.locator('[data-testid=idle-canvas-loading]').waitFor({ state: 'hidden' })
-    assert.deepEqual(await page.evaluate(() => window.__mentalWalls()), [])
+    assert.equal(await page.evaluate(() => window.__mentalWalls().length), 1)
     await page.waitForFunction(() => window.__mentalMarket().boss?.name)
     await page.evaluate(() => window.__mentalSpeed(3))
+    await page.waitForFunction(() => window.__mentalMarket().monsters.length > 0)
+    assert.ok(
+      await page.evaluate(() => window.__mentalMarket().boss.y < window.__mentalWalls()[0].bottom),
+    )
     const volley = await page.waitForFunction(() => {
       const { boss, bossShots } = window.__mentalMarket()
       const xs = bossShots.map((shot) => shot.x)

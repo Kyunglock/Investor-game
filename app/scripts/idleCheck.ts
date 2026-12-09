@@ -762,6 +762,9 @@ try {
               simSpeed: number
               physicsPaused: boolean
               running: boolean
+              arena: { front: string }
+              circuit: object | null
+              boss: { name: string } | null
               catTextures: string[]
             }
           }
@@ -925,17 +928,25 @@ try {
           expect.stringMatching(/^sell-wall-classic-fort-/),
           expect.stringMatching(/^sell-wall-neon-street-wall-/),
         ])
-      // The boss challenge comes by itself and starts with a circuit breaker.
+      const field = await page.locator('[data-testid=idle-canvas] canvas').elementHandle()
+      const arena = (await market()).arena.front
+      // The same battlefield and walls carry through the circuit breaker, boss and retreat.
       company.idle.wall = 50
       company.idle.boss = true
       company.idle.circuitSeconds = 4
       await expect(page.getByTestId('idle-wall-number')).toHaveText('거래 정지')
-      await expect(page.getByTestId('boss-rule')).toContainText('준보스전 준비')
+      await expect.poll(async () => (await market()).circuit).toBeTruthy()
+      assert.equal((await market()).boss, null)
       company.idle.circuitSeconds = 0
       await expect(page.getByTestId('idle-wall-number')).toHaveText('보스 50', { timeout: 10000 })
       await expect(page.getByTestId('idle-wall-number')).toHaveAttribute('data-state', 'boss')
-      await expect.poll(queuedWalls).toEqual([])
-      await expect(page.getByTestId('boss-rule')).toContainText('매수벽 붕괴 시 40스테이지로 후퇴')
+      await expect.poll(async () => (await market()).boss?.name, { timeout: 12000 }).toBeTruthy()
+      await expect
+        .poll(async () => (await queuedWalls()).map((wall) => wall.wall))
+        .toEqual([51, 52])
+      assert.equal((await market()).arena.front, arena)
+      assert.equal(await field?.evaluate((canvas) => canvas.isConnected), true)
+      await expect(page.getByTestId('boss-rule')).toHaveCount(0)
       await page.screenshot({ path: '/tmp/idle-boss.png' })
       // Clearing the boss pays its own reward, told once (549).
       Object.assign(company.idle, { bossReward: { wall: 50, diamonds: 100, money: 123_000_000 } })
@@ -947,7 +958,7 @@ try {
         (window as unknown as { __mentalBuyWallHit: (n: number) => void }).__mentalBuyWallHit(1e12),
       )
       await expect(page.getByTestId('idle-wall-number')).toHaveText('매도벽 40')
-      await expect(page.getByText('매수벽 붕괴 · 40스테이지로 후퇴')).toBeVisible()
+      assert.equal(await field?.evaluate((canvas) => canvas.isConnected), true)
       await page.locator('[data-testid=idle-canvas-loading]').waitFor({ state: 'hidden' })
       await page.waitForTimeout(1500)
       // A just-rebuilt wall may still be protected. Only inspect cleanup after a hit actually
