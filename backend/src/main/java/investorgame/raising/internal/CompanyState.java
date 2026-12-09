@@ -27,6 +27,10 @@ class CompanyState {
 
   boolean tutorialCatClaimed;
   boolean tutorialWeaponClaimed;
+
+  /** 설정의 단추로 안내를 시작했다. 테스트판 회사는 이때만 안내를 진행한다 (764번). */
+  boolean tutorialAsked;
+
   boolean skillGuideSeen;
   boolean onboardingInitialized;
 

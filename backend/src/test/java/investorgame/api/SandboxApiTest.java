@@ -150,6 +150,44 @@ class SandboxApiTest {
     assertThat(left.getMaxAge()).isZero();
   }
 
+  /** 764번: 테스트판 회사는 첫 출근 안내 없이 시작하고, 설정의 단추(start)를 눌렀을 때만 안내를 진행한다. */
+  @Test
+  void 테스트판은_첫_출근_안내_없이_시작하고_설정에서_눌러야_시작한다() throws Exception {
+    DocumentContext main = json(mvc.perform(post("/api/company").cookie(session)).andReturn());
+    assertThat(main.read("$.idle.onboarding.step", Integer.class)).isEqualTo(-1);
+
+    MvcResult entered = mvc.perform(enter("cat-test")).andExpect(status().isOk()).andReturn();
+    Cookie sandbox = entered.getResponse().getCookie(Sandbox.COOKIE);
+    Cookie in = new Cookie(sandbox.getName(), sandbox.getValue());
+    assertThat(json(entered).read("$.idle.onboarding.step", Integer.class)).isEqualTo(8);
+    DocumentContext read = json(mvc.perform(get("/api/company").cookie(session, in)).andReturn());
+    assertThat(read.read("$.sandbox", Boolean.class)).isTrue();
+    assertThat(read.read("$.idle.onboarding.step", Integer.class)).isEqualTo(8);
+
+    // 설정의 단추: 안내가 환영부터 시작하고, 진행한 단계가 다음 요청에도 남는다.
+    DocumentContext started =
+        json(mvc.perform(tutorial("start", 8).cookie(session, in)).andReturn());
+    assertThat(started.read("$.idle.onboarding.step", Integer.class)).isEqualTo(-1);
+    mvc.perform(tutorial("next", -1).cookie(session, in)).andExpect(status().isOk());
+    DocumentContext going = json(mvc.perform(get("/api/company").cookie(session, in)).andReturn());
+    assertThat(going.read("$.idle.onboarding.step", Integer.class)).isEqualTo(1);
+
+    // 처음부터 다시 차린 회사도 안내 없이 시작한다.
+    DocumentContext fresh =
+        json(mvc.perform(post("/api/sandbox/reset").cookie(session, in)).andReturn());
+    assertThat(fresh.read("$.idle.onboarding.step", Integer.class)).isEqualTo(8);
+
+    // 본 게임의 회사는 그대로 안내부터다.
+    DocumentContext untouched = json(mvc.perform(get("/api/company").cookie(session)).andReturn());
+    assertThat(untouched.read("$.idle.onboarding.step", Integer.class)).isEqualTo(-1);
+  }
+
+  private MockHttpServletRequestBuilder tutorial(String action, int step) {
+    return post("/api/company/idle/tutorial")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"action\":\"" + action + "\",\"step\":" + step + "}");
+  }
+
   @Test
   void 테스트판에서는_벽을_건너뛰고_처음부터_다시_할_수_있다() throws Exception {
     mvc.perform(post("/api/company").cookie(session)).andExpect(status().isCreated());

@@ -64,7 +64,8 @@ if (SANDBOX_ENTRY && !readKey(LEFT)) setSandboxCode(readKey(SAVED_CODE))
 
 /**
  * 테스트판 (decisions.md 499번). 입구(SANDBOX_ENTRY)가 열려 있으면 코드 창이 뜨고, 닫아도 머리띠 아래의 "테스트판" 단추로 다시 연다. 테스트판
- * 안에서는 그 단추가 도구 창을 연다: 벽 건너뛰기, 처음부터 다시, 본 게임으로.
+ * 안에서는 그 단추가 도구 창을 연다: 벽 건너뛰기, 처음부터 다시, 본 게임으로. 코드 창과 도구 창이 떠 있는 동안 첫 출근 안내는 물러나고,
+ * 안내 중에도 이 단추와 창은 눌린다 (764번).
  */
 export function IdleSandbox({ company }: { company: Company }) {
   const [open, setOpen] = useState(

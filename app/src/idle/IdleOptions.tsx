@@ -63,7 +63,8 @@ function Panel({ company }: { company?: Company }) {
               disabled={busy}
               onClick={() => void useRaisingStore.getState().tutorial('start', progress.step)}
             >
-              무료 첫 뽑기 안내 시작
+              {/* 테스트판 회사는 안내 없이 시작한다 (764번): 여기서 눌렀을 때만 첫 출근 안내를 한다. */}
+              {company?.sandbox ? '첫 출근 안내 시작' : '무료 첫 뽑기 안내 시작'}
             </button>
           )}
           {error && <p role="alert">{error}</p>}
