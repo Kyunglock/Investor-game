@@ -27,8 +27,8 @@ const WEAPON_GRADES: WeaponGrade[] = [
 ]
 
 /**
- * 테스트판의 입구 (decisions.md 499·624번): 테스트판으로 만든 화면(`VITE_APP_TEST=1`, 화면을 담은 테스트판 APK)이거나 주소에
- * `?test=1`이 붙어 있을 때만 열린다(브라우저, 주소를 띄우는 APK). 보통 앱과 웹에는 입구가 보이지 않는다. 화면이 뜰 때 한 번 읽는다.
+ * 테스트판의 입구 (decisions.md 499·624·765번): 테스트판으로 만든 화면(`VITE_APP_TEST=1`, 테스트판 APK)이거나 주소에
+ * `?test=1`이 붙어 있을 때만 열린다(브라우저, 개발 서버를 띄우는 APK). 보통 앱과 웹에는 입구가 보이지 않는다. 화면이 뜰 때 한 번 읽는다.
  */
 export const SANDBOX_ENTRY =
   import.meta.env.VITE_APP_TEST === '1' ||

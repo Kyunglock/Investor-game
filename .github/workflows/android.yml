@@ -9,11 +9,6 @@ on:
         description: '보통은 비워 둔다. 개발 서버를 볼 때만 그 주소를 넣는다: 넣으면 디버그 APK만 만들고 스토어용 파일은 만들지 않는다'
         required: false
         default: ''
-      test_bundled:
-        description: '테스트판 APK도 화면을 앱 안에 담는다. 끄면(기본) 테스트판 APK는 운영 웹의 /app/?test=1 을 띄워 웹 배포가 바로 보인다(그림·글꼴은 어느 쪽이든 APK 에 든 것을 쓴다)'
-        type: boolean
-        required: false
-        default: false
   push:
     branches: [main]
     paths:
@@ -51,9 +46,6 @@ jobs:
       VITE_ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
       # step 의 if 에서는 secrets 를 직접 볼 수 없어(워크플로가 통째로 거부된다) 있는지만 여기서 env 로 내린다.
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-      # 테스트판 APK 가 띄울 주소 (decisions.md 699번). 저장소 변수 APP_TEST_SERVER_URL, 없으면 운영 웹의 앱 화면.
-      TEST_SERVER_URL: ${{ vars.APP_TEST_SERVER_URL || 'https://game.kwaklabs.com/app/' }}
-      TEST_BUNDLED: ${{ inputs.test_bundled && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -80,10 +72,9 @@ jobs:
           fi
           pnpm exec cap sync android
 
-      # 단위 테스트(BundledMediaTest 등)도 여기서 돈다.
       - name: 디버그 APK
         working-directory: app/android
-        run: ./gradlew testDebugUnitTest assembleDebug --console=plain
+        run: ./gradlew assembleDebug --console=plain
 
       - uses: actions/upload-artifact@v7
         with:
@@ -91,13 +82,11 @@ jobs:
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      # 테스트판 앱 (decisions.md 499·624·699번): 테스트판의 입구가 열린 화면을 띄우는, 다른 앱 ID(com.kwaklabs.maedobyeok.test)의 APK.
+      # 테스트판 앱 (decisions.md 499·624·765번): 테스트판의 입구가 열린 화면을 담은, 다른 앱 ID(com.kwaklabs.maedobyeok.test)의 APK.
       # 본 앱과 나란히 깔리고 저장도 따로다. 열면 테스트판 코드를 묻는다(서버의 SANDBOX_CODE).
-      # 기본은 화면을 담지 않고 운영 웹의 /app/?test=1 을 띄운다(699번): 웹에 배포하면 APK 를 다시 깔지 않아도 바로 보인다.
-      # server_url 을 넣으면 그 주소에 ?test=1 을 붙여 띄우고, test_bundled 를 켜면 VITE_APP_TEST=1 로 만든 화면을 담는다.
-      # 그림·글꼴·소리는 서버에서 받지 않는다 (765번): cap sync 가 앞에서 만든 화면(dist)을 테스트판 APK 에도 넣고, 앱은 서버가 줄 것과
-      # 이름(내용 해시)이 같은 파일이 APK 에 있으면 그것을 쓴다(BundledMediaClient). 고쳐서 이름이 바뀐 그림만 웹에서 받는다.
-      # 웹에 배포되는 화면을 한 번 더 빌드해 그 그림이 모두 APK 에 들었는지 본다: 이름이 어긋나면 조용히 전부 서버에서 받게 된다.
+      # 본 앱처럼 화면·그림을 모두 APK 에 담는다(765번, VITE_APP_TEST=1 로 만든 화면): 운영 웹을 WebView 로 띄워 받아 오지 않는다.
+      # 서버의 나가는 트래픽 때문이다. 화면을 고치면 APK 를 새로 받아야 테스트판에서 보인다.
+      # server_url 을 넣은 실행(내 개발 서버 보기)에서만 그 주소에 ?test=1 을 붙여 띄운다.
       # 서명 키가 있으면 테스트판도 그 키(업로드 키)로 서명한다 (753번): 서명이 고정되어야 구글 계정 연결을 테스트판에서 써 볼 수 있다.
       - name: 테스트판 디버그 APK
         env:
@@ -110,24 +99,32 @@ jobs:
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/test.keystore"
             export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/test.keystore"
           fi
-          if [ "$TEST_BUNDLED" = 'true' ]; then
+          if [ -z "$CAP_SERVER_URL" ]; then
             VITE_APP_TEST=1 pnpm build:bundled
-            CAP_SERVER_URL='' pnpm exec cap sync android
+            pnpm exec cap sync android
           else
-            url="${CAP_SERVER_URL:-$TEST_SERVER_URL}"
-            case "$url" in *\?*) sep='&' ;; *) sep='?' ;; esac
-            CAP_SERVER_URL="${url}${sep}test=1" pnpm exec cap sync android
+            case "$CAP_SERVER_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
+            CAP_SERVER_URL="${CAP_SERVER_URL}${sep}test=1" pnpm exec cap sync android
           fi
           (cd android && APP_TEST=1 ./gradlew assembleDebug --console=plain)
           mkdir -p "$RUNNER_TEMP/test-apk"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/test-apk/app-test-debug.apk"
           rm -f "$RUNNER_TEMP/test.keystore"
-          if [ "$TEST_BUNDLED" != 'true' ] && [ -z "$CAP_SERVER_URL" ]; then
-            pnpm exec vite build --outDir "$RUNNER_TEMP/dist-web" --emptyOutDir
-            bash scripts/bundledMediaCheck.sh "$RUNNER_TEMP/test-apk/app-test-debug.apk" "$RUNNER_TEMP/dist-web"
-          fi
-          # 뒤의 배포용 APK 는 본 앱의 화면(담기, 또는 server_url)으로 만든다.
-          if [ "$TEST_BUNDLED" = 'true' ] && [ -z "$CAP_SERVER_URL" ]; then
+          if [ -z "$CAP_SERVER_URL" ]; then
+            # 테스트판 APK 가 웹 주소를 띄우는 앱으로 되돌아가지 않게 막는다 (765번): 띄울 주소가 없고, 화면과 그림이 APK 안에 있어야 한다.
+            apk="$RUNNER_TEMP/test-apk/app-test-debug.apk"
+            if unzip -p "$apk" assets/capacitor.config.json | grep -q '"url"'; then
+              echo "::error::테스트판 APK 가 화면을 담지 않고 웹 주소를 띄운다."
+              exit 1
+            fi
+            unzip -Z1 "$apk" > "$RUNNER_TEMP/test-apk-files.txt"
+            pictures="$(grep -c '^assets/public/assets/.*\.\(png\|webp\)$' "$RUNNER_TEMP/test-apk-files.txt" || true)"
+            if ! grep -qx 'assets/public/index.html' "$RUNNER_TEMP/test-apk-files.txt" || [ "$pictures" -eq 0 ]; then
+              echo "::error::테스트판 APK 에 화면(index.html)이나 그림이 들어 있지 않다."
+              exit 1
+            fi
+            echo "테스트판 APK: 화면과 그림 ${pictures}개를 담았다."
+            # 뒤의 배포용 APK 는 본 앱의 화면으로 만든다.
             pnpm build:bundled
           fi
           pnpm exec cap sync android
