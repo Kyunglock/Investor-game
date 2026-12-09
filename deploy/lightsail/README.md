@@ -4,7 +4,7 @@
 
 ```
 브라우저·앱 ──HTTPS──▶ nginx ─┬─ /            웹 화면   (/opt/investor-game/current/web)
-                              ├─ /app/        앱 화면   (테스트판 APK가 /app/?test=1을 띄운다)
+                              ├─ /app/        앱 화면   (브라우저용. 앱은 화면을 담고 /api/ 만 부른다)
                               └─ /api/  ──▶ Spring Boot (127.0.0.1:8080, systemd)
                                                 └──▶ Postgres 17 (Docker, 127.0.0.1:5432)
 집 맥 러너(빌드) ──scp + ssh──▶ deploy 계정 ──sudo──▶ deploy.sh
