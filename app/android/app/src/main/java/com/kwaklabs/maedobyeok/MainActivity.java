@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     registerPlugin(GoogleAccountPlugin.class);
     super.onCreate(savedInstanceState);
     fixTextZoom();
+    useBundledMedia();
   }
 
   @Override
@@ -31,6 +32,17 @@ public class MainActivity extends BridgeActivity {
     // WebView는 쿠키를 얼마 뒤에야 디스크에 적는다. 앱을 바로 닫으면 방금 받은 쿠키(세션 연장, 테스트판 쿠키)가 사라져 다시 켤 때
     // 테스트판 코드를 또 물었다. 뒤로 갈 때마다 적어 둔다.
     CookieManager.getInstance().flush();
+  }
+
+  /**
+   * 웹 주소를 띄우는 앱(테스트판, decisions.md 699번)은 그림·글꼴·소리를 서버에서 받지 않고 APK 에 든 것을 쓴다 (765번). 화면을 담은 본
+   * 앱은 띄우는 주소가 없어 손대지 않는다: 그쪽은 Capacitor 가 모든 파일을 APK 에서 준다.
+   */
+  private void useBundledMedia() {
+    if (getBridge() == null) return;
+    String serverUrl = getBridge().getServerUrl();
+    if (serverUrl == null || serverUrl.trim().isEmpty()) return;
+    getBridge().setWebViewClient(new BundledMediaClient(getBridge(), serverUrl));
   }
 
   private void fixTextZoom() {
