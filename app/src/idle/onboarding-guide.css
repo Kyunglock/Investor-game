@@ -93,7 +93,9 @@ body:has(.idle-gear-ghost) .idle-tutorial {
   pointer-events: none;
   opacity: 0.45;
 }
-body:has(.idle-options-panel) [data-tutorial-layer] {
+/* 설정 창과 테스트판의 코드 창·도구 창(764번)이 떠 있는 동안 안내는 물러난다. */
+body:has(.idle-options-panel) [data-tutorial-layer],
+body:has(.idle-sandbox-gate) [data-tutorial-layer] {
   visibility: hidden;
 }
 @media (prefers-reduced-motion: reduce) {

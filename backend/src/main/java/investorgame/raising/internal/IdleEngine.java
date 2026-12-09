@@ -568,6 +568,10 @@ class IdleEngine {
     if (Integer.valueOf(6).equals(c.tutorialStep)) c.tutorialStep = 7;
     // 첫 매도벽 돌파를 지켜보는 단계는 없앴다: 그 단계에 머문 저장은 공격력 강화로 이어진다.
     if (Integer.valueOf(0).equals(c.tutorialStep)) c.tutorialStep = 1;
+    // 테스트판 회사는 첫 출근 안내 없이 시작한다 (764번): 설정의 단추로 시작한 안내만 진행한다. 안내가 저절로 켜진 채 남은 회사도 여기서 끈다.
+    if (c.sandbox && c.tutorialStep != null && c.tutorialStep < 8 && !c.tutorialAsked) {
+      c.tutorialStep = 8;
+    }
     if (!c.onboardingInitialized) {
       // 이미 해금 조건을 달성한 기존 유저에게 새 안내를 강제하지 않는다.
       c.skillGuideSeen = c.tutorialStep == null && c.idle.best >= 100;
@@ -1042,7 +1046,10 @@ class IdleEngine {
     }
     if ("start".equals(action)) {
       if (c.tutorialStep == null || c.tutorialStep >= 8) {
-        if (!c.tutorialCatClaimed || !c.tutorialWeaponClaimed) c.tutorialStep = -1;
+        if (!c.tutorialCatClaimed || !c.tutorialWeaponClaimed) {
+          c.tutorialStep = -1;
+          c.tutorialAsked = true;
+        }
       }
       return;
     }

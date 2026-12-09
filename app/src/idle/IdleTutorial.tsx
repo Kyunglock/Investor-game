@@ -75,10 +75,12 @@ export function IdleTutorial({
       : 12
     : anchoredLeft
   const above = focus.top - height - 12 >= 60
+  // 테스트판 단추 줄(머리띠 아래 가운데)이 있으면 그 아래에 선다 (764번): 전장 위쪽의 말풍선이 단추를 덮지 않게.
+  const bar = document.querySelector('.idle-sandbox-bar')?.getBoundingClientRect().bottom ?? 0
   const top = focus.drop
     ? Math.max(60, Math.min(innerHeight - height - 10, focus.drop.top + focus.drop.height + 16))
     : focus.battle
-      ? Math.min(innerHeight - height - 10, focus.top + 10)
+      ? Math.min(innerHeight - height - 10, Math.max(focus.top + 10, bar + 8))
       : above
         ? focus.top - height - 12
         : Math.min(innerHeight - height - 10, focus.top + focus.height + 12)

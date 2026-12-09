@@ -1,10 +1,12 @@
 import { useLayoutEffect } from 'react'
 
-/** 안내 말풍선과 설정, 뽑기 연출은 늘 누를 수 있다. */
+/** 안내 말풍선과 설정, 뽑기 연출, 테스트판의 단추·코드 창·도구 창(764번)은 늘 누를 수 있다. */
 const ALWAYS = [
   '[data-testid="idle-tutorial"]',
   '[data-testid="idle-options"]',
   '.idle-options-panel',
+  '.idle-sandbox-bar',
+  '.idle-sandbox-gate',
   '[data-testid="cat-reveal"]',
   '[data-testid="weapon-reveal"]',
 ]

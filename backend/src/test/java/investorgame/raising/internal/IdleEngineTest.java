@@ -149,6 +149,25 @@ class IdleEngineTest {
   }
 
   @Test
+  void sandboxCompaniesSkipTheGuideUntilItIsStartedFromSettings() {
+    CompanyState trial = new CompanyState();
+    trial.sandbox = true;
+    trial.tutorialStep = -1;
+    assertThat(engine.view(trial).onboarding().step()).isEqualTo(8);
+    // 764: a sandbox company left in the middle of a guide nobody asked for is released too.
+    trial.tutorialStep = 3;
+    assertThat(engine.view(trial).onboarding().step()).isEqualTo(8);
+    engine.tutorial(trial, "start", 8);
+    assertThat(engine.view(trial).onboarding().step()).isEqualTo(-1);
+    engine.tutorial(trial, "next", -1);
+    assertThat(engine.view(trial).onboarding().step()).isEqualTo(1);
+    // The main game still starts with the guide.
+    CompanyState main = new CompanyState();
+    main.tutorialStep = -1;
+    assertThat(engine.view(main).onboarding().step()).isEqualTo(-1);
+  }
+
+  @Test
   void legacyUnlockedPlayersSkipTheGuideButLaterUnlocksStillGetIt() {
     CompanyState veteran = new CompanyState();
     veteran.idle = new CompanyState.Idle();

@@ -5,6 +5,7 @@ import { FxLayer } from '../fx/FxLayer'
 import { armAudio } from '../fx/sound'
 import { useCompanyFx } from '../fx/useCompanyFx'
 import { CAT_FACES_URL } from '../idle/CatPortrait'
+import { SANDBOX_ENTRY } from '../idle/IdleSandbox'
 import { STAGE_ASSETS } from '../mental/assets'
 import { LoadingScreen, preloadImages } from './LoadingScreen'
 import { OpeningPrologue } from './OpeningPrologue'
@@ -150,7 +151,10 @@ export function App() {
         <OpeningPrologue
           key={company.companyId}
           companyId={company.companyId}
-          firstVisit={company.idle?.onboarding?.step === -1}
+          // 테스트판 입구(?test=1)로 연 본 게임에는 프롤로그를 띄우지 않는다 (764번): 코드 창을 가린다.
+          firstVisit={
+            company.idle?.onboarding?.step === -1 && (!SANDBOX_ENTRY || Boolean(company.sandbox))
+          }
         >
           <Shell company={company} />
           <TutorialGuide key={`${company.companyId}-${tutorialRevision}`} company={company} />
