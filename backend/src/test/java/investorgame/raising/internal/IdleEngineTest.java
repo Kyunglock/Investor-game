@@ -852,12 +852,13 @@ class IdleEngineTest {
     assertThat(state.idle.wall).isEqualTo(51);
     assertThat(state.idle.damage).isZero();
 
-    // 이미 깬 보스는 다시 지날 때 멈추지 않는다 (663번): 환생한 뒤 49번 벽에서 넘친 피해는 보스에게 넘어가지 않는다.
+    // 이미 깬 보스도 같은 거래 정지를 거쳐 온전한 체력으로 등장한다.
     assertThat(state.idle.bossCleared).isEqualTo(50);
     start(49);
     tick(1000, new IdleHit(49, "bullet", 1, IdleEngine.maxHp(49) + IdleEngine.maxHp(50) + 5, 0));
-    assertThat(state.idle.circuitSeconds).isZero();
+    assertThat(state.idle.circuitSeconds).isEqualTo(IdleEngine.CIRCUIT_SECONDS);
     assertThat(state.idle.wall).isEqualTo(50);
+    tick(3000);
     // 아직 깨지 않은 다음 보스(100)는 그대로 서킷브레이커로 시작한다.
     start(99);
     tick(1000, new IdleHit(99, "bullet", 1, IdleEngine.maxHp(99) + 5, 0));
@@ -931,6 +932,7 @@ class IdleEngineTest {
     assertThat(state.capital - before).isBetween(money * 1.2, money * 1.25);
     // The same boss broken again (the jump tool) pays its wall reward only.
     engine.jump(state, 50);
+    tick(3000);
     diamonds = state.diamonds;
     before = state.capital;
     tick(1000, new IdleHit(50, "bullet", 1, IdleEngine.maxHp(50), 0));

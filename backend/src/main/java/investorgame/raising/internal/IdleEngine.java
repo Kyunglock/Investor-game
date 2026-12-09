@@ -1347,9 +1347,8 @@ class IdleEngine {
       }
       System.arraycopy(queued, 1, queued, 0, queued.length - 1);
       queued[queued.length - 1] = 0;
-      // 첫 도전은 잠시 거래를 멈춘 뒤 온전한 체력으로 시작한다.
-      // 이미 깬 보스(환생한 뒤 다시 지나는 벽)는 멈추지 않고 지나간다 (663번).
-      if (CIRCUIT_ENABLED && bossWall(s.wall) && s.wall > s.bossCleared) {
+      // 재도전도 같은 전장에서 거래를 멈춘 뒤 보스가 등장한다.
+      if (CIRCUIT_ENABLED && bossWall(s.wall)) {
         s.circuitSeconds = CIRCUIT_SECONDS;
         s.hitCredits = new double[KINDS];
       }
@@ -1441,7 +1440,7 @@ class IdleEngine {
     s.nextDamage = 0;
     s.afterNextDamage = 0;
     s.farDamage = null;
-    s.circuitSeconds = 0;
+    s.circuitSeconds = CIRCUIT_ENABLED && bossWall(wall) ? CIRCUIT_SECONDS : 0;
     s.hitCredits = new double[KINDS];
     s.lastDefeatedBoss = 0;
     s.epoch++;
